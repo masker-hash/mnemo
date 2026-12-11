@@ -215,7 +215,7 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 .hqi.ra{color:#8a5a9a;border-color:rgba(138,90,154,.35);background:rgba(138,90,154,.12)}
 .hqi.rx{color:var(--mute);opacity:.85}
 .hgo{margin-left:6px;color:var(--mute);font-size:16px;line-height:1}
-.hempty{font-size:13.5px;color:var(--mute);padding:8px 0 10px}
+.hempty{font-size:13.5px;color:var(--mute);padding:8px 0 10px} .hempty a{color:#5b8cff;text-decoration:none;font-weight:600}
 .htab{border-collapse:collapse;font-size:14px}
 .htab td{border-bottom:1px solid var(--line);padding:9px 10px}
 .htab .hk{color:var(--mute);white-space:nowrap}
@@ -801,7 +801,7 @@ function bandHTML(ranks, mt){
   }
   HIST=arr.slice().reverse();
   if(sub) sub.textContent = HIST.length ? ('共 '+HIST.length+' 次') : '';
-  if(!HIST.length){ box.innerHTML='<div class="hempty">还没跑过。跑一次，这里就按时间排出每一次。</div>'; return; }
+  if(!HIST.length){ box.innerHTML='<div class="hempty">还没跑过。<a href="记忆库评测器.html">去跑一次 →</a>　跑完这里就按时间排出每一次。</div>'; return; }
   box.innerHTML=HIST.map(function(h,i){
     return '<button class="hrow" type="button" data-h="'+i+'">'
       +'<span class="hd">'+fmtTs(h.ts)+'</span>'

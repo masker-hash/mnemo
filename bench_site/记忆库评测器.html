@@ -1268,6 +1268,12 @@ function score(text){
     if (o && typeof o === 'object' && !Array.isArray(o)) {
       if (o.id && (o.top || o.ids || o.hits || o.res)) rows = [o];
       else if (o.rows || o.results || o.answers || o.data) rows = o.rows || o.results || o.answers || o.data;
+      // run_bench.py 跑出来的成绩单长这样：{at, corpus, questions, summary, detail:{后端名: [逐题...]}}
+      else if (Array.isArray(o.detail)) rows = o.detail;
+      else if (o.detail && typeof o.detail === 'object') {
+        const ks = Object.keys(o.detail).filter(k => Array.isArray(o.detail[k]));
+        if (ks.length) rows = o.detail[ks[0]];
+      }
       else rows = Object.keys(o).map(k => ({id:k, top:o[k]}));
     } else {
       rows = t.split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l));
@@ -2264,17 +2270,17 @@ function resetHist(){
 </style>
 <div class="fbfoot">
 <button id="fbBtn" onclick="fbOpen()">
-  <span>上传这次成绩，看排第几</span>
-  <small>只传分数和库名</small>
+  <span>生成成绩单，贴到公开榜</span>
+  <small>只写分数和库名，你自己贴</small>
 </button>
 </div>
 <div class="fbMask" id="fbMask">
-  <div class="fbBox" role="dialog" aria-label="上传成绩">
-    <h3>先把「传什么」说清楚，再点上传</h3>
-    <p class="fbsub">点下去才上传。这一页本身不会偷偷传东西。</p>
+  <div class="fbBox" role="dialog" aria-label="生成成绩单">
+    <h3>先把「写什么」说清楚，再点下一步</h3>
+    <p class="fbsub">下面这些会写进成绩单。这一页本身不会自己往外发东西。</p>
 
     <div class="fbWhat">
-      <div class="yes">✅ 会传上去的（就这 8 项）：</div>
+      <div class="yes">✅ 写进成绩单的（就这 8 项）：</div>
       <div>① 你给这个库起的名字；要是填了 GitHub 地址，榜上优先用仓库名（形如 用户名/仓库名）</div>
       <div>② 分数：第一名命中几道 / 共几道、前三条命中率</div>
       <div>③ 14 道「库里答不出来」的题，有几道还是给了条目</div>
@@ -2283,8 +2289,8 @@ function resetHist(){
       <div>⑥ 你这套库的配置（用的是哪个「把意思变成一串数字」的模型、用哪种相似度查找，从你库自己的 /health 自动读，读不到就是空的）</div>
       <div>⑦ 我想说的一句话（可不填）</div>
       <div>⑧ 题库指纹（一串 16 位字母数字，只用来确认我们考的是同一套题；对不上就拒收）</div>
-      <div class="no" style="margin-top:10px">❌ 不会传的：你库里的记忆内容、你平时问过的话、你的姓名、你的文件、任何账号。</div>
-      <div class="tip">一句实话：上传这件事本身，服务器能看到你的网络地址——任何上传都避免不了。我们不存这个地址，也不在榜上显示。</div>
+      <div class="no" style="margin-top:10px">❌ 不会写进去的：你库里的记忆内容、你平时问过的话、你的姓名、你的文件、任何账号。</div>
+      <div class="tip">一句实话：你要是贴到 GitHub，那边能看到你的网络地址——任何发帖都一样，避免不了。我们这边不收、不存。</div>
     </div>
     <div class="fbfp" id="fbFp">题库指纹：算着呢…</div>
 
@@ -2413,11 +2419,11 @@ function resetHist(){
     m.className = 'fbMsg'; m.textContent = '';
     if(!r){
       m.className = 'fbMsg bad';
-      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来上传；或者点「只存到电脑」先留一份。';
+      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来生成成绩单；或者点「只存到电脑」先留一份。';
       document.getElementById('fbGo').disabled = true;
     } else {
       document.getElementById('fbGo').disabled = false;
-      document.getElementById('fbGo').textContent = BASE ? '确认上传，参加排名' : '去 GitHub 发成绩';
+      document.getElementById('fbGo').textContent = BASE ? '确认上传，参加排名' : '生成成绩单，贴到公开榜';
       m.textContent = '这次成绩：' + r.rate + '%（' + r.hit + ' / ' + r.n + ' 道排第一）';
     }
     document.getElementById('fbMask').classList.add('on');
