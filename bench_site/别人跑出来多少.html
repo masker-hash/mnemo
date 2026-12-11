@@ -1083,7 +1083,7 @@ details.fold>summary{padding:10px 14px;font-size:13px}</style>
     try { if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt); copied = true; } } catch(e) {}
     box.className = 'fbMsg ok';
     box.innerHTML = '成绩单好了。下面这段全选复制，去公开榜提一条就行。<br>'
-      + '<textarea id="fbOut" readonly spellcheck="false" style="width:100%;height:160px;margin-top:8px;font:inherit;line-height:1.5;padding:8px;border-radius:8px;background:#fff;color:#333;border:1px solid #d0d0d0"></textarea>'
+      + '<textarea id="fbOut" readonly spellcheck="false" style="width:100%;height:160px;margin-top:8px;font:inherit;line-height:1.5;padding:8px;border-radius:8px;background:var(--card-2,#f3f5f9);color:var(--ink,#16181d);border:1px solid var(--line-2,#d3d9e2)"></textarea>'
       + '<div style="margin-top:8px">' + (copied ? '已经复制到剪贴板。' : '没自动复制的话，上面那段全选复制。')
       + ' 公开榜：<a href="https://github.com/masker-hash/memory-bench-scores/issues/new" target="_blank" rel="noopener">点这里提一条</a>。</div>';
     var ta = document.getElementById('fbOut');

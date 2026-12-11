@@ -348,7 +348,7 @@ h1,h2,h3{letter-spacing:-.01em}
 <div class="qq">复制这段话</div>
 <div class="note">它自己取题库、写库、跑题、把分数报给你，你不用下载任何东西。一般 5 到 10 分钟跑完，绝大部分时间花在把 118 条逐条写进库上。</div>
 <button class="bigbtn" onclick="copyPrompt()">一键复制</button>
-<pre id="aiprompt" class="pre">帮我用一套本地题库测一下我的长期记忆库。题库在 F:\AI-WORK\记忆库\题库-外挂\bench\ 这个文件夹：AGENT.md 是说明；v2\corpus.jsonl 是 118 条要写进库的语料（一个文件，全部写进去）；v2\questions.jsonl 是 78 道真题；v2\questions_absent.jsonl 是 14 道假题。如果你读不到这个路径，先跟我说，我把文件发给你。
+<pre id="aiprompt" class="pre">帮我用一套本地题库测一下我的长期记忆库。题库就在我打开这个网页的那个文件夹里：AGENT.md 是说明；v2\corpus.jsonl 是 118 条要写进库的语料（一个文件，全部写进去）；v2\questions.jsonl 是 78 道真题；v2\questions_absent.jsonl 是 14 道假题。网页文件叫「记忆库评测器.html」，在电脑上搜到这个文件，旁边就是这个题库文件夹；找不到就跟我说，我把整个文件夹发给你。
 
 请按 AGENT.md 做完：把 corpus 里 118 条逐条写进我的记忆库，每条带上 bench-<id> 标记；然后把我下面给你的那些题逐个检索一次、各取前 5 条（题号和数量我都写在最后，别多跑也别少跑）；跑之前先做 AGENT.md 第 3 节的三步自检，自检不过先修别硬跑；最后产出 result.jsonl，并把两件事报给我：真题的第一名命中率、假题里有几道还是给了答案。
 
