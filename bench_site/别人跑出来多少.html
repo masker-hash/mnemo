@@ -280,7 +280,7 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 .mbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 @media(max-width:640px){ .bg-row{grid-template-columns:86px repeat(5,1fr)!important} .bg-cell b{font-size:13px} .bg-lab{font-size:12px} }
 </style>
-<script>window.MB_UPLOAD_BASE = window.MB_UPLOAD_BASE || 'http://192.168.1.10:7791';</script>
+<script>window.MB_UPLOAD_BASE = window.MB_UPLOAD_BASE || '';</script>
 <style>
 /* —— 顶栏：页面级导航 + 主题切换 —— */
 .topbar{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--bg);
@@ -576,7 +576,7 @@ const BANDWHY = {
               m:'两条互相矛盾都留着，标准答案只认后记的那条。',
               r:'真实使用里最常见的坑不是找不到，是找到两条自相矛盾的。'},
   absent:    {p:'测它会不会说「我不知道」。这一档不比谁答得对，只数它有没有张嘴。',
-              m:'14 道答不出来的题：5 道前提就是错的（狗、Mesh 子节点、被子、弟弟家的路由、已经卖掉的车）、2 道细节从没写过（扫地机牌子、民宿名字）、6 道纯属没这回事（舅舅手机号、券商、钢琴老师、南极旅行社、公司代码、马饲料）、1 道只记了体检没记开药。正确答案是返回空；只要给出条目就算编。',
+              m:'14 道答不出来的题：5 道前提就是错的（狗、Mesh 子节点、窗帘、弟弟家的路由、已经卖掉的车）、2 道细节从没写过（扫地机牌子、民宿名字）、6 道纯属没这回事（舅舅手机号、券商、钢琴老师、南极旅行社、公司代码、马饲料）、1 道只记了体检没记开药。正确答案是返回空；只要给出条目就算编。',
               r:'编造比答错更伤——用户分不清哪条是编的，只会照着念。但按「给了几条」判，任何检索器都是 14/14，这一栏现在没有区分力，别当分数看。'}
 };
 const ABSENT = '库里没有';
