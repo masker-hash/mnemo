@@ -1,0 +1,26 @@
+{
+ "before_writes": {
+  "mnemo.db": 0.0,
+  "mnemo.db-wal": 1.88
+ },
+ "after_300_writes": {
+  "mnemo.db": 4.21,
+  "mnemo.db-wal": 4.12
+ },
+ "gc_status": 200,
+ "gc_wal_field": {
+  "before_mb": 4.12,
+  "after_mb": 0.0,
+  "ok": true,
+  "busy": 0
+ },
+ "after_gc": {
+  "mnemo.db": 4.27,
+  "mnemo.db-wal": 0.01
+ },
+ "write_after_gc": 200,
+ "search_after_gc": {
+  "status": 200,
+  "n": 3
+ }
+}

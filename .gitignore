@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 改动前的备份快照，不进版本库
+*.bak
+_beautify_backup_*/
+_上传交付_*/
+
+# 运行时数据
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# 本地密钥
+.env
+.env.*
+*.key
+*.pem

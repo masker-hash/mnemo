@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谁在用记忆库 · 调用留痕</title>
+<style>
+  :root{--bg:#f7f7f8;--card:#fff;--line:#e6e6ea;--txt:#1f2024;--dim:#6b6f76;--accent:#3f6ef0}
+  body.dark{--bg:#16171a;--card:#1e2024;--line:#2e3138;--txt:#e8e9ec;--dim:#9aa0a8;--accent:#7d9bff}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.7 "Microsoft YaHei",-apple-system,"Segoe UI",sans-serif}
+  .wrap{max-width:1040px;margin:0 auto;padding:26px 18px 60px}
+  h1{font-size:21px;margin:0 0 6px}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  input[type=text]{flex:1;min-width:240px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--txt);font-size:13px}
+  button{padding:7px 13px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--txt);cursor:pointer;font-size:13px}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .nums{display:flex;gap:26px;flex-wrap:wrap;margin:4px 0 2px}
+  .num b{font-size:24px;display:block;line-height:1.2}
+  .num span{color:var(--dim);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:normal;font-size:12px}
+  td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{display:inline-block;padding:1px 7px;border-radius:20px;background:rgba(63,110,240,.12);color:var(--accent);font-size:12px;margin-left:6px}
+  .q{color:var(--dim);font-size:12.5px;margin-top:2px}
+  .q b{color:var(--txt);font-weight:normal}
+  .note{color:var(--dim);font-size:12.5px;line-height:1.9}
+  .err{color:#d33;font-size:13px}
+  a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>谁在用记忆库 · 调用留痕</h1>
+  <p class="sub">每次「检索 / 召回」被哪个程序发起的，都记在这里。用于核对 CodeBuddy、AutoClaw、DSH、豆包、助手这些端是不是真的在连这台记忆库。</p>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <input type="text" id="tok" placeholder="访问令牌（Bearer Token，填一次记在这台浏览器里）">
+      <button onclick="saveTok()">记住令牌</button>
+    </div>
+    <div class="row">
+      <span style="color:var(--dim);font-size:12.5px">看最近</span>
+      <button data-h="24" onclick="pick(24,this)">24 小时</button>
+      <button data-h="72" class="on" onclick="pick(72,this)">3 天</button>
+      <button data-h="168" onclick="pick(168,this)">7 天</button>
+      <button data-h="720" onclick="pick(720,this)">30 天</button>
+      <button onclick="load()">刷新</button>
+      <span id="msg" class="err"></span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="nums">
+      <div class="num"><b id="n-calls">–</b><span>检索次数</span></div>
+      <div class="num"><b id="n-clients">–</b><span>涉及端数</span></div>
+      <div class="num"><b id="n-wrote">–</b><span>新写入记忆（条）</span></div>
+      <div class="num"><b id="n-since">–</b><span>统计起点</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="nums">
+      <div class="num"><b id="n-reopen">–</b><span>复现率（返回后又被捞到）</span></div>
+      <div class="num"><b id="n-served">–</b><span>返回条目总数</span></div>
+      <div class="num"><b id="n-traces">–</b><span>取样召回次数</span></div>
+      <div class="num"><b id="n-used">–</b><span>客户端回传“用到了”</span></div>
+    </div>
+    <div style="margin-top:10px;color:var(--dim);font-size:12.5px" id="q-note">
+      复现率＝这条被返回之后，又被后来某次检索再次捞到的比例。它不靠客户端自觉上报，比“用到了”那个数字可信；
+      复现率高说明这条留得住、还会再被问到，低说明可能没人关心。
+    </div>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th style="width:190px">端（谁在用）</th><th style="width:86px">次数</th><th style="width:150px">最后活动</th><th>最近问过什么</th></tr></thead>
+      <tbody id="tb"><tr><td colspan="4" style="color:var(--dim)">正在读取…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div style="margin-bottom:8px;color:var(--dim);font-size:12.5px">下面这张是反方向：谁在往库里<b style="color:var(--txt);font-weight:normal">写</b>。来源是写入时记下的名字，不是猜的。</div>
+    <table>
+      <thead><tr><th style="width:230px">来源（谁写的）</th><th style="width:86px">条数</th><th>说明</th></tr></thead>
+      <tbody id="tw"><tr><td colspan="3" style="color:var(--dim)">正在读取…</td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="card note">
+    <b>怎么看这两张表</b><br>
+    · 端名是这个程序在调用时自己报上来的名字；报的是内部代号，我按对照表翻成了人话（见下）。<br>
+    · 名字后带「未报名」的，表示这个客户端没说自己是谁，只能按它的网络地址猜一个范围，猜错的风险我留着，不硬编。<br>
+    · 「新写入记忆」是窗口内的总条数，下面那张表按来源拆开，两边对得上。<br>
+    · 来源里出现 edgeever、doc_section、imprint、reflection 这类名字，是导入工具或内部炼条流程写进来的，不是哪个聊天工具。<br>
+    <b>代号对照</b><br>
+    dsh＝DSH 桌面助手（DeepSeek Harness）；autoclaw＝AutoClaw；codebuddy／codebuddy-mcp＝CodeBuddy；
+    doubao／doubao-pc＝豆包；persona＝助手（人格服务）；inject＝上下文自动注入；digest＝每日归档；
+    qq／short_qq＝QQ 机器人与其短记忆；pc＝本机脚本（没报名的统一落这里）；unknown-mcp＝客户端没报名字。
+  </div>
+</div>
+
+<script>
+var state = { hours: 72, token: localStorage.getItem("mnemo_token") || "" };
+var FRIENDLY = {
+  "dsh": "DSH 桌面助手",
+  "autoclaw": "AutoClaw",
+  "autoclaw-mcp": "AutoClaw",
+  "codebuddy": "CodeBuddy",
+  "codebuddy-mcp": "CodeBuddy",
+  "doubao": "豆包",
+  "doubao-pc": "豆包（本机）",
+  "persona": "助手 · 人格服务",
+  "inject": "上下文自动注入",
+  "digest": "每日归档",
+  "qq": "QQ 机器人",
+  "short_qq": "QQ 短记忆",
+  "gmem": "群记忆",
+  "imp": "印象",
+  "pc": "本机脚本（未报名）",
+  "mcp": "客户端未报名（MCP 通用名）",
+  "dsh-mcp-client": "DSH 桌面助手",
+  "doubao-workbench": "豆包 · 工作台",
+  "unknown-mcp": "客户端未报名",
+  "chain-probe": "路由体检脚本",
+  "watchdog": "看门狗",
+  "monitor": "监控"
+};
+function nameOf(c) {
+  if (FRIENDLY[c]) return FRIENDLY[c];
+  if (c.indexOf("test:") === 0) return nameOf(c.slice(5)) + "（测试）";
+  if (c.indexOf("unknown-") === 0) return "未报名 · " + c.slice(8);
+  return c;
+}
+function fmt(ts) {
+  if (!ts) return "—";
+  var d = new Date(ts);
+  if (isNaN(d.getTime())) return ts;
+  var p = function (n) { return n < 10 ? "0" + n : "" + n; };
+  return (d.getMonth() + 1) + "月" + d.getDate() + "日 " + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m];
+  });
+}
+var SRC_NOTE = {
+  "user": "用户本人在面板或对话里直接写的",
+  "manual": "手工补录",
+  "edgeever": "EdgeEver 笔记导入",
+  "doc_section": "文档分段导入",
+  "imprint": "印象（人格侧写）",
+  "reflection": "反思炼出来的条",
+  "doubao": "豆包",
+  "doubao-workbench": "豆包 · 工作台",
+  "dsh-pc": "DSH 本机",
+  "pc": "本机脚本",
+  "persona-diary": "助手日记",
+  "t235": "通讯录导入"
+};
+function renderWriters(d) {
+  var w = d.writers || [];
+  if (!w.length) {
+    document.getElementById("tw").innerHTML =
+      '<tr><td colspan="3" style="color:var(--dim)">这个时间窗里没有新写入。</td></tr>';
+    return;
+  }
+  var html = "";
+  for (var i = 0; i < w.length; i++) {
+    var s = w[i].source;
+    var note = SRC_NOTE[s] || (s.indexOf("T") === 0 || /^t\d/i.test(s) ? "某次整理/导入任务" : "");
+    html += "<tr><td>" + esc(s) + "</td><td class=\"n\">" + w[i].n + "</td><td style=\"color:var(--dim)\">" + esc(note) + "</td></tr>";
+  }
+  document.getElementById("tw").innerHTML = html;
+}
+function saveTok() {
+  state.token = document.getElementById("tok").value.trim();
+  localStorage.setItem("mnemo_token", state.token);
+  load();
+}
+function pick(h, btn) {
+  state.hours = h;
+  var bs = document.querySelectorAll("button[data-h]");
+  for (var i = 0; i < bs.length; i++) bs[i].className = "";
+  if (btn) btn.className = "on";
+  load();
+  loadQuality();
+}
+function load() {
+  var msg = document.getElementById("msg");
+  msg.textContent = "";
+  if (!state.token) { msg.textContent = "先填令牌，再刷新。"; return; }
+  var url = location.origin + "/v1/panel/who?hours=" + state.hours;
+  fetch(url, { headers: { "Authorization": "Bearer " + state.token } })
+    .then(function (r) {
+      if (r.status === 401) throw new Error("令牌不对（401），去面板上复制一次。");
+      if (!r.ok) throw new Error("读取出错：" + r.status);
+      return r.json();
+    })
+    .then(function (d) {
+      var total = 0;
+      for (var i = 0; i < d.clients.length; i++) total += d.clients[i].n;
+      document.getElementById("n-calls").textContent = total;
+      document.getElementById("n-clients").textContent = d.clients.length;
+      document.getElementById("n-wrote").textContent = d.wrote;
+      document.getElementById("n-since").textContent = "近 " + d.hours + " 小时";
+      renderWriters(d);
+      if (!d.clients.length) {
+        document.getElementById("tb").innerHTML =
+          '<tr><td colspan="4" style="color:var(--dim)">这个时间窗里没有任何检索记录。</td></tr>';
+        return;
+      }
+      var html = "";
+      for (var j = 0; j < d.clients.length; j++) {
+        var c = d.clients[j];
+        var qs = "";
+        for (var k = 0; k < c.samples.length; k++) {
+          qs += '<div class="q"><b>' + esc(c.samples[k].q) + '</b>　' + fmt(c.samples[k].ts) + '</div>';
+        }
+        html += "<tr><td>" + esc(nameOf(c.client)) + '<span class="tag">' + esc(c.client) + "</span></td>" +
+          '<td class="n">' + c.n + "</td>" +
+          '<td class="n">' + fmt(c.last) + "</td>" +
+          "<td>" + (qs || '<span style="color:var(--dim)">—</span>') + "</td></tr>";
+      }
+      document.getElementById("tb").innerHTML = html;
+    })
+    .catch(function (e) { msg.textContent = e.message; });
+}
+function loadQuality() {
+  var url = location.origin + "/v1/panel/quality?hours=" + state.hours;
+  fetch(url, { headers: { "Authorization": "Bearer " + state.token } })
+    .then(function (r) { if (!r.ok) throw new Error("读取出错：" + r.status); return r.json(); })
+    .then(function (q) {
+      var pct = Math.round((q.reopen_rate || 0) * 1000) / 10;
+      document.getElementById("n-reopen").textContent = pct + "%";
+      document.getElementById("n-served").textContent = q.served;
+      document.getElementById("n-traces").textContent = q.traces;
+      document.getElementById("n-used").textContent = (Math.round((q.used_rate || 0) * 1000) / 10) + "%";
+      document.getElementById("q-note").textContent =
+        "复现率＝条目被返回后又被后续检索捞到的比例（" + q.reopened + " / " + q.served + "）。" +
+        "它不靠客户端自觉上报，比“用到了”可信；后者只有 " + Math.round((q.used_rate || 0) * 100) + "% 的召回带回来。";
+    })
+    .catch(function (e) { document.getElementById("q-note").textContent = "复现率读取失败：" + e.message; });
+}
+document.getElementById("tok").value = state.token;
+load();
+loadQuality();
+</script>
+</body>
+</html>

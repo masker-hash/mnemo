@@ -1,0 +1,116 @@
+{
+ "note": "5 轮：写 40 条后 6 路并发查询期间强杀进程（模拟断电），重启后核对条数、完整性、可用耗时与首问延迟。",
+ "rounds": [
+  {
+   "round": 1,
+   "write_ok": 40,
+   "found_after": 40,
+   "counts_after": {
+    "active": 158
+   },
+   "ready_seconds": 1.1,
+   "ready_restart": 1.2,
+   "first_q_ms": 556,
+   "second_q_ms": 25,
+   "third_q_ms": 14,
+   "results_n": [
+    5,
+    5,
+    5
+   ],
+   "integrity_after": "ok",
+   "integrity_restart": "ok",
+   "wal_after_kill_kb": 4067.7,
+   "wal_after_restart_kb": 4067.7
+  },
+  {
+   "round": 2,
+   "write_ok": 40,
+   "found_after": 40,
+   "counts_after": {
+    "active": 197
+   },
+   "ready_seconds": 1.7,
+   "ready_restart": 1.1,
+   "first_q_ms": 611,
+   "second_q_ms": 15,
+   "third_q_ms": 26,
+   "results_n": [
+    5,
+    5,
+    5
+   ],
+   "integrity_after": "ok",
+   "integrity_restart": "ok",
+   "wal_after_kill_kb": 4067.7,
+   "wal_after_restart_kb": 4067.7
+  },
+  {
+   "round": 3,
+   "write_ok": 40,
+   "found_after": 40,
+   "counts_after": {
+    "active": 235
+   },
+   "ready_seconds": 1.6,
+   "ready_restart": 1.1,
+   "first_q_ms": 562,
+   "second_q_ms": 14,
+   "third_q_ms": 16,
+   "results_n": [
+    5,
+    5,
+    5
+   ],
+   "integrity_after": "ok",
+   "integrity_restart": "ok",
+   "wal_after_kill_kb": 4188.4,
+   "wal_after_restart_kb": 4188.4
+  },
+  {
+   "round": 4,
+   "write_ok": 40,
+   "found_after": 40,
+   "counts_after": {
+    "active": 272
+   },
+   "ready_seconds": 1.7,
+   "ready_restart": 1.1,
+   "first_q_ms": 545,
+   "second_q_ms": 16,
+   "third_q_ms": 16,
+   "results_n": [
+    5,
+    5,
+    5
+   ],
+   "integrity_after": "ok",
+   "integrity_restart": "ok",
+   "wal_after_kill_kb": 4188.4,
+   "wal_after_restart_kb": 4188.4
+  },
+  {
+   "round": 5,
+   "write_ok": 40,
+   "found_after": 40,
+   "counts_after": {
+    "active": 310
+   },
+   "ready_seconds": 1.6,
+   "ready_restart": 1.2,
+   "first_q_ms": 620,
+   "second_q_ms": 27,
+   "third_q_ms": 18,
+   "results_n": [
+    5,
+    5,
+    5
+   ],
+   "integrity_after": "ok",
+   "integrity_restart": "ok",
+   "wal_after_kill_kb": 4188.4,
+   "wal_after_restart_kb": 4188.4
+  }
+ ],
+ "db": "F:\\Temp\\rep22\\mnemo.db"
+}

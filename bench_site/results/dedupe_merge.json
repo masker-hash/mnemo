@@ -1,0 +1,41 @@
+{
+ "note": "近重复合并核验：单实例顺序写，a-004 后写 b-004（数字相同）合并为 1 条、正文取后者、tags 累加；c-004 后写 c-005（数字不同）数值守卫拦下存 2 条。",
+ "same_number_pair": {
+  "rows_after": 1,
+  "tags": [
+   "V_a004",
+   "V_b004"
+  ],
+  "content_kept": "后写的那条 b-004",
+  "id": "mem_d7ce31edd3f048e5"
+ },
+ "diff_number_pair": {
+  "rows_after": 2,
+  "tags": [
+   [
+    "V_a004",
+    "V_b004",
+    "V_c004"
+   ],
+   [
+    "V_c005"
+   ]
+  ]
+ },
+ "threshold": "dedupe.near 默认 0.96（MNEMO_DEDUPE_NEAR）",
+ "api_field": "POST /v1/memories 返回体带 merged=true",
+ "dual_instance": {
+  "boot_b_same_dir": true,
+  "b_sees_a_new": [
+   "A_NEW"
+  ],
+  "a_sees_b_new": [
+   "B_ONE"
+  ],
+  "same_answer": "4/4",
+  "concurrent_40_each": "0.8s 0错 0锁",
+  "rows_written": 102,
+  "rows_final": 79,
+  "merged_pairs": 23
+ }
+}

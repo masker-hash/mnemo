@@ -1,0 +1,74 @@
+[
+ {
+  "tag": "① 默认",
+  "at1": 35.5,
+  "at3": 67.7,
+  "at5": 80.6
+ },
+ {
+  "tag": "② recent=0 important=0",
+  "at1": 53.2,
+  "at3": 87.1,
+  "at5": 93.5
+ },
+ {
+  "tag": "② recent=0 important=0 ·复测",
+  "at1": 53.2,
+  "at3": 87.1,
+  "at5": 93.5
+ },
+ {
+  "tag": "③ recent=.15 important=.15",
+  "at1": 37.1,
+  "at3": 75.8,
+  "at5": 87.1
+ },
+ {
+  "tag": "③ recent=.15 important=.15 ·复测",
+  "at1": 37.1,
+  "at3": 75.8,
+  "at5": 87.1
+ },
+ {
+  "tag": "④ recent=0 important=.4",
+  "at1": 43.5,
+  "at3": 75.8,
+  "at5": 83.9
+ },
+ {
+  "tag": "④ recent=0 important=.4 ·复测",
+  "at1": 43.5,
+  "at3": 75.8,
+  "at5": 83.9
+ },
+ {
+  "tag": "⑤ recent=.3 important=0",
+  "at1": 33.9,
+  "at3": 74.2,
+  "at5": 83.9
+ },
+ {
+  "tag": "⑤ recent=.3 important=0 ·复测",
+  "at1": 33.9,
+  "at3": 74.2,
+  "at5": 83.9
+ },
+ {
+  "tag": "⑥ recent=.1 important=.1",
+  "at1": 38.7,
+  "at3": 79.0,
+  "at5": 90.3
+ },
+ {
+  "tag": "⑥ recent=.1 important=.1 ·复测",
+  "at1": 38.7,
+  "at3": 79.0,
+  "at5": 90.3
+ },
+ {
+  "tag": "⑧ 恢复默认",
+  "at1": 35.5,
+  "at3": 67.7,
+  "at5": 80.6
+ }
+]

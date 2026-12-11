@@ -1,0 +1,22 @@
+{
+ "same": 62,
+ "total": 62,
+ "diff": [],
+ "searchbody": [
+  "query",
+  "k",
+  "limit",
+  "scope",
+  "kinds",
+  "include_archived",
+  "include_superseded",
+  "mode",
+  "explain",
+  "touch",
+  "include_raw",
+  "as_of",
+  "include_ext",
+  "trace",
+  "client"
+ ]
+}

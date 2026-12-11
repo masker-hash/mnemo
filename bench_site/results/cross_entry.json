@@ -1,0 +1,462 @@
+{
+ "texts": {
+  "X01": "我家的净水器滤芯是 2026 年 3 月换的。",
+  "X02": "我家的电费每月大概 180 块。",
+  "X03": "我不喜欢喝冰的。",
+  "X04": "家里进门必须换鞋。",
+  "X05": "备份的步骤：先插上移动硬盘，再打开备份软件，最后点开始。",
+  "X06": "我的身份证后四位是 8842。",
+  "X07": "上周三我去了成都的青城山。",
+  "X08": "我发现早上写代码效率最高。",
+  "X09": "《家庭账本》里记着 2026 年 9 月的支出。",
+  "X10": "家里的 Wi-Fi 密码是 Home-8899。",
+  "X11": "我爸的药是每天早上吃一片。",
+  "X12": "车位在 B2 层 217 号。"
+ },
+ "entries": {},
+ "notes": [],
+ "rows": [
+  {
+   "tag": "X01",
+   "text": "我家的净水器滤芯是 2026 年 3 月换的。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.53,
+    "B": 0.53,
+    "C": 0.53
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X02",
+   "text": "我家的电费每月大概 180 块。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.53,
+    "B": 0.53,
+    "C": 0.53
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X03",
+   "text": "我不喜欢喝冰的。",
+   "kind": {
+    "A": "preference",
+    "B": "preference",
+    "C": "preference"
+   },
+   "importance": {
+    "A": 0.67,
+    "B": 0.67,
+    "C": 0.67
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X04",
+   "text": "家里进门必须换鞋。",
+   "kind": {
+    "A": "preference",
+    "B": "preference",
+    "C": "preference"
+   },
+   "importance": {
+    "A": 0.67,
+    "B": 0.67,
+    "C": 0.67
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X05",
+   "text": "备份的步骤：先插上移动硬盘，再打开备份软件，最后点开始。",
+   "kind": {
+    "A": "procedure",
+    "B": "procedure",
+    "C": "procedure"
+   },
+   "importance": {
+    "A": 0.45,
+    "B": 0.45,
+    "C": 0.45
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X06",
+   "text": "我的身份证后四位是 8842。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.53,
+    "B": 0.53,
+    "C": 0.53
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X07",
+   "text": "上周三我去了成都的青城山。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.45,
+    "B": 0.45,
+    "C": 0.45
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X08",
+   "text": "我发现早上写代码效率最高。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.45,
+    "B": 0.45,
+    "C": 0.45
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X09",
+   "text": "《家庭账本》里记着 2026 年 9 月的支出。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.53,
+    "B": 0.53,
+    "C": 0.53
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X10",
+   "text": "家里的 Wi-Fi 密码是 Home-8899。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.45,
+    "B": 0.45,
+    "C": 0.45
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X11",
+   "text": "我爸的药是每天早上吃一片。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.45,
+    "B": 0.45,
+    "C": 0.45
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  },
+  {
+   "tag": "X12",
+   "text": "车位在 B2 层 217 号。",
+   "kind": {
+    "A": "fact",
+    "B": "fact",
+    "C": "fact"
+   },
+   "importance": {
+    "A": 0.53,
+    "B": 0.53,
+    "C": 0.53
+   },
+   "state": {
+    "A": "active",
+    "B": "active",
+    "C": "active"
+   },
+   "source": {
+    "A": "unknown-local-py",
+    "B": "unknown-local-py",
+    "C": "mcp"
+   },
+   "event_at": {
+    "A": null,
+    "B": null,
+    "C": null
+   },
+   "diffs": {
+    "source": {
+     "A": "unknown-local-py",
+     "B": "unknown-local-py",
+     "C": "mcp"
+    }
+   }
+  }
+ ],
+ "mcp_errors": [],
+ "counts": {
+  "A": 12,
+  "B": 12,
+  "C": 12
+ },
+ "diff_fields": {
+  "source": 12
+ },
+ "consistent": 0
+}

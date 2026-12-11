@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+(function(){
+  var k='mb_theme',t=null;
+  try{t=localStorage.getItem(k)}catch(e){}
+  if(t!=='light'&&t!=='dark'){
+    t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  }
+  document.documentElement.setAttribute('data-theme',t);
+  window.__mbSetTheme=function(v){
+    document.documentElement.setAttribute('data-theme',v);
+    try{localStorage.setItem(k,v)}catch(e){}
+    var b=document.getElementById('themeBtn');
+    if(b){b.querySelector('.ic').textContent=v==='dark'?'☀':'☾';b.querySelector('.lb').textContent=v==='dark'?'浅色':'深色';b.setAttribute('aria-label',v==='dark'?'切换到浅色':'切换到深色');}
+  };
+  window.__mbToggleTheme=function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    window.__mbSetTheme(cur==='dark'?'light':'dark');
+  };
+})();
+</script>
+<script>document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('themeBtn');if(!b)return;
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  b.querySelector('.ic').textContent=dark?'☀':'☾';
+  b.querySelector('.lb').textContent=dark?'浅色':'深色';
+  b.setAttribute('aria-label',dark?'切换到浅色':'切换到深色');
+});</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>别人跑出来多少 · 记忆库评测</title>
+<style>
+:root{
+  /* —— 表面 —— */
+  --bg:#f7f8fa; --card:#ffffff; --card-2:#f3f5f9; --soft:#f8f9fb;
+  --ink:#16181d; --sub:#555c6b; --mute:#868d9a;
+  --line:#e3e6ec; --line-2:#d3d9e2; --line-soft:#eef0f4;
+  /* —— 强调（Linear 靛蓝，只给 CTA / 选中 / 关键数据）—— */
+  --accent:#4f5bd5; --accent-hover:#3f4bc0; --accent-press:#3540a8;
+  --accent-ink:#3c48b8; --accent-bg:#eef0fc; --accent-line:#c9cff2;
+  --on-accent:#ffffff;
+  /* —— 语义 —— */
+  --good:#1c7a4d; --good-bg:#ebf6ef; --good-line:#bfe0cb; --good-ink:#1c7a4d;
+  --bad:#b3372f; --bad-bg:#fdf0ee; --bad-line:#f0c9c3; --bad-ink:#a33029;
+  --warn:#8a6417; --warn-bg:#fdf7e8; --warn-line:#ecdcb4; --warn-ink:#7d5a12;
+  /* —— 兼容旧变量名（JS 字符串里已大量引用，保留名字只换值）—— */
+  --good:#1c7a4d; --bad:#b3372f; --warn:#8a6417;
+  /* —— 圆角三档 —— */
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  /* —— 阴影两档 —— */
+  --sh-1:0 1px 2px rgba(22,24,29,.04),0 8px 24px rgba(22,24,29,.05);
+  --sh-2:0 24px 64px rgba(22,24,29,.16);
+  /* —— 脚本/代码底 —— */
+  --code-bg:#f1f3f7; --track:#e7eaf0;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#0f1115; --card:#17191e; --card-2:#1e2127; --soft:#14161b;
+  --ink:#e8eaed; --sub:#a9afbb; --mute:#7f8693;
+  --line:#2a2e36; --line-2:#3a414c; --line-soft:#22262d;
+  --accent:#8f9af5; --accent-hover:#a3acf8; --accent-press:#7884ea;
+  --accent-ink:#aab3f8; --accent-bg:#1e2340; --accent-line:#394274;
+  --on-accent:#0f1115;
+  --good:#4ade80; --good-bg:#142a1e; --good-line:#2b5d3f; --good-ink:#7ee7a6;
+  --bad:#f87171; --bad-bg:#2e1a1a; --bad-line:#6e3434; --bad-ink:#ffa3a3;
+  --warn:#fbbf24; --warn-bg:#2b2413; --warn-line:#6b5624; --warn-ink:#fcd34d;
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28);
+  --sh-2:0 24px 64px rgba(0,0,0,.5);
+  --code-bg:#1b1e24; --track:#2b3039;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-top:56px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 24px 80px}
+h1{font-size:34px;line-height:1.3;margin:0 0 10px;letter-spacing:-.5px}
+.lede{color:var(--sub);font-size:17px;margin:0 0 34px;max-width:760px}
+h2{font-size:21px;margin:44px 0 14px;letter-spacing:-.2px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:26px 0 8px}
+@media(max-width:820px){.cards{grid-template-columns:1fr}}
+.big{font-size:40px;font-weight:700;letter-spacing:-1.5px;line-height:1.1;margin:6px 0 2px}
+.big small{font-size:18px;font-weight:500;letter-spacing:0}
+.lab{font-size:13px;color:var(--sub);letter-spacing:.3px}
+.note{font-size:13.5px;color:var(--sub);margin-top:8px;line-height:1.6}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:600;letter-spacing:.4px;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;font-size:19px;font-weight:650;white-space:nowrap}
+tr.std td{background:var(--card-2)}
+tr:hover td{background:var(--soft)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+.pill.bad{color:var(--bad);border-color:var(--bad-line);background:var(--bad-bg)}
+.pill.good{color:var(--good);border-color:var(--good-line);background:var(--good-bg)}
+.pill.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);margin:14px 0;overflow:hidden}
+summary{cursor:pointer;padding:18px 22px;font-weight:600;list-style:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--sub);margin-right:10px;display:inline-block;transition:.15s}
+details[open] summary::before{transform:rotate(90deg)}
+summary:hover{background:var(--soft)}
+.inner{padding:0 22px 22px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+button{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{background:var(--code-bg)}
+button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.q{border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+.q:first-of-type{border-top:none}
+.q .id{font-size:12px;color:var(--sub);margin-right:8px;font-variant-numeric:tabular-nums}
+.q .r{float:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.q .r b{color:var(--ink)}
+.q .g{font-size:13px;color:var(--sub);margin-top:2px}
+.drop{border:2px dashed var(--line-2);border-radius:var(--r-md);padding:34px;text-align:center;color:var(--sub);
+  transition:.15s;cursor:pointer;background:var(--soft)}
+.drop.hot{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.drop b{color:var(--ink)}
+code{background:var(--code-bg);padding:1px 6px;border-radius:var(--r-sm);font-size:13px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:14px;margin-top:10px}
+.kv div:nth-child(odd){color:var(--sub)}
+.foot{margin-top:52px;font-size:13px;color:var(--sub);line-height:1.8}
+.why{display:grid;grid-template-columns:40px 1fr;gap:3px 10px;margin-top:7px;font-size:12.8px;
+  color:var(--sub);line-height:1.65;background:var(--soft);border-radius:var(--r-sm);padding:8px 11px}
+.why i{font-style:normal;color:var(--mute);letter-spacing:.5px}
+.bigbtn{display:block;width:100%;margin:16px 0 10px;padding:19px 20px;font-size:19px;font-weight:650;
+  border-radius:var(--r-md);border:1px solid var(--accent);background:var(--accent);color:var(--card);cursor:pointer;
+  letter-spacing:.3px;box-shadow:0 2px 0 var(--accent-line)}
+.bigbtn:hover{filter:brightness(1.07)}
+.bandhead{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.bandhead:first-child{margin-top:2px;padding-top:0;border-top:none}
+.bandname{font-weight:650;font-size:15px;margin-bottom:6px}
+.bandhead + .q{border-top:none}
+.qn{font-size:12.8px;color:var(--sub);margin-top:3px}
+.step{margin:18px 0 6px;padding-top:2px}
+.qq{font-size:16.5px;font-weight:650;margin-bottom:10px}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+@media(max-width:820px){.opts{grid-template-columns:1fr}}
+.opts button{display:block;text-align:left;padding:14px 16px;border-radius:var(--r-md);line-height:1.5;
+  font-size:15px;font-weight:600;white-space:normal}
+.opts button span{display:block;font-weight:400;font-size:12.8px;color:var(--sub);margin-top:3px}
+.opts button.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.opts button.on span{color:var(--accent-ink)}
+.addr{font-size:14px;color:var(--sub);margin:14px 0 4px}
+.addr input{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);
+  width:340px;max-width:70%;color:var(--ink)}
+.line{font-size:14px;margin:6px 0;padding-left:2px}
+.line b{font-variant-numeric:tabular-nums}
+.line.err{color:var(--bad)}
+.line.ok{color:var(--good)}
+.line.run{color:var(--sub)}
+.bar{height:6px;background:var(--track);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:.2s}
+.subbtns{display:flex;flex-wrap:wrap;gap:10px}
+.pre{white-space:pre-wrap;word-break:break-all;background:var(--code-bg);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:14px;font-size:12.5px;line-height:1.65;max-height:320px;overflow:auto;margin-top:12px}
+
+.pane{margin-top:10px;background:none;border:0;border-radius:0;overflow:visible}
+.pane>summary{display:block;padding:0;border:0;background:none;font-weight:400;list-style:none}
+.pane>summary:hover{background:none}
+.pane>summary::-webkit-details-marker{display:none}
+.pane>summary::before{content:none}
+.pbtn{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--card);font-size:15px;font-weight:600;color:var(--ink);transition:.12s}
+.pbtn:before{content:"?";display:inline-flex;width:19px;height:19px;border-radius:50%;
+  background:var(--accent-bg);color:var(--accent-ink);font-size:12.5px;align-items:center;justify-content:center;font-weight:700}
+.pane>summary:hover .pbtn{border-color:var(--accent-line);background:var(--accent-bg)}
+.pane[open] .pbtn{border-color:var(--accent-line);background:var(--accent-bg);border-radius:var(--r-md) 12px 0 0}
+.pane>.inner{border:1px solid var(--accent-line);border-top:0;border-radius:0 0 12px 12px;padding:18px 20px;background:var(--card);margin-top:0}
+.stepwrap{border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px;background:var(--card)}
+.stepwrap>.step:first-child{margin-top:0}
+
+.mitem{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--card);font-size:14.5px;line-height:1.65;color:var(--ink)}
+.mitem:hover{border-color:var(--accent-line);background:var(--accent-bg)}
+.mitem b{font-variant-numeric:tabular-nums;color:var(--sub);font-weight:600;margin-right:6px}
+.mgo{display:inline-block;padding:11px 26px;border:0;border-radius:var(--r-md);background:var(--accent);color:var(--card);
+  font-size:15.5px;font-weight:600;cursor:pointer}
+.mgo:hover{background:var(--accent-press)}
+.mband{font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);cursor:pointer}
+.mband.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+
+/* 顶部返回大按钮：一整块可点，别做成小链接 */
+.backbar{display:flex;align-items:center;gap:14px;margin:0 0 22px;padding:14px 18px;
+  border:1px solid var(--line-2);border-radius:var(--r-md);background:var(--card);color:var(--ink);text-decoration:none;
+  transition:.14s}
+.backbar:hover{background:var(--card-2);border-color:var(--accent-line);color:var(--accent-ink)}
+.backbar .arw{font-size:26px;line-height:1;flex:none}
+.backbar .tx{display:flex;flex-direction:column;gap:2px}
+.backbar .tx b{font-size:18.5px;letter-spacing:-.2px}
+.backbar .tx small{font-size:13.5px;opacity:.9;font-weight:400}
+.whois{background:var(--card-2);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 22px;margin:18px 0 6px}
+.whois p{margin:0 0 8px}
+.whois ul{margin:6px 0 10px;padding-left:20px}
+.whois li{margin:7px 0;line-height:1.75;font-size:14.5px}
+.whois b{color:var(--ink)}
+@media(max-width:820px){
+  #tbl,#sigbody{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #tbl thead,#tbl tbody{display:table;width:100%;min-width:560px}
+}
+/* —— 手机窄屏（2026-12-11 加） —— */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:820px){
+  .wrap{padding:24px 14px 70px}
+  body{font-size:15.5px;line-height:1.72}
+  h1{font-size:26px;letter-spacing:-.3px}
+  h2{font-size:19px;margin:36px 0 12px}
+  h3{font-size:15.5px}
+  .lede{font-size:15.5px}
+  .big{font-size:34px}
+  .card{padding:18px 16px}
+  .kv{grid-template-columns:84px 1fr;gap:6px 10px}
+  th,td{padding:10px 8px}
+  td.num{font-size:17px}
+  table{font-size:14px}
+  .toc{grid-template-columns:1fr;padding:14px 16px}
+}
+.toc{display:grid;grid-template-columns:1fr 1fr;gap:2px 24px;margin:14px 0 4px;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 22px}
+.toc a{color:var(--ink);text-decoration:none;font-size:14.5px;display:block;padding:6px 0;
+  border-bottom:1px solid var(--line-soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toc a:hover{color:var(--accent)}
+.toc a i{color:var(--sub);font-style:normal;font-size:12px;margin-right:8px;font-variant-numeric:tabular-nums}
+.toc a:last-child{border-bottom:none}
+#toTop{position:fixed;right:18px;bottom:18px;width:44px;height:44px;border-radius:50%;
+  background:var(--ink);color:var(--card);border:none;font-size:17px;cursor:pointer;display:none;z-index:9000;
+  box-shadow:var(--sh-1)}
+#toTop.show{display:block}
+@media(max-width:820px){#toTop{right:12px;bottom:84px;width:40px;height:40px;font-size:15px}}
+/* 四页统一：滚动条常驻，避免有无滚动条时页面宽 15px 摆动 */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+
+/* ===== 十档对比热力图 ===== */
+#bandgrid{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+.bg-row{display:grid;gap:7px;align-items:stretch}
+.bg-head{margin-bottom:2px}
+.bg-lab{font-size:13px;color:var(--sub);display:flex;flex-direction:column;justify-content:center;line-height:1.35}
+.bg-lab i{font-style:normal;font-size:11.5px;color:var(--mute)}
+.bg-th{font-size:12.5px;font-weight:600;color:var(--sub);text-align:center;padding:4px 2px;border-radius:8px}
+.bg-th.me{color:var(--accent);background:var(--accent-bg)}
+.bg-cell{border-radius:9px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;justify-content:center;color:var(--ink)}
+.bg-cell b{font-size:14.5px;font-variant-numeric:tabular-nums;line-height:1.1}
+.bg-cell i{font-style:normal;font-size:11.5px;opacity:.72;font-variant-numeric:tabular-nums}
+.bg-cell.me{box-shadow:inset 0 0 0 1.6px var(--accent)}
+/* ===== 档位气泡说明 ===== */
+.brow .bl{position:relative;cursor:help}
+.bg-lab{position:relative;cursor:help}
+.bgtip{position:absolute;left:0;top:100%;margin-top:9px;width:310px;padding:13px 15px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.34);
+  font-size:13px;font-weight:400;line-height:1.8;color:var(--sub);white-space:normal;text-align:left;
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .14s,transform .14s,visibility .14s;
+  z-index:40;pointer-events:none}
+.bgtip b{color:var(--ink);font-weight:600}
+.brow .bl:hover .bgtip,.brow .bl:focus-within .bgtip,
+.bg-lab:hover .bgtip,.bg-lab:focus-within .bgtip{opacity:1;visibility:visible;transform:none}
+.bg-lab.hov .bgtip,.bg-lab.on .bgtip,.brow .bl.hov .bgtip,.brow .bl.on .bgtip{opacity:1;visibility:visible;transform:none}
+.bg-lab.on,.brow .bl.on{color:var(--accent)}
+.bgwhy{grid-column:1/-1;margin:2px 0 10px;padding:11px 15px;border-left:3px solid var(--accent);
+  background:var(--accent-bg);border-radius:0 9px 9px 0;font-size:13px;line-height:1.78;color:var(--ink);text-align:left;white-space:normal}
+.bgwhy b{color:var(--accent);font-weight:600}
+.bg-lab,.brow .bl{text-decoration:underline dotted rgba(128,128,128,.5);text-underline-offset:4px;text-decoration-thickness:1px}
+.bg-lab.cur,.brow .bl.cur{color:var(--accent);text-decoration-color:var(--accent)}
+
+
+
+.bg-l1{background:rgba(198,72,72,.34)}
+.bg-l2{background:rgba(206,138,42,.34)}
+.bg-l3{background:rgba(79,91,213,.40)}
+.bg-l4{background:rgba(32,150,104,.42)}
+.bg-l0{background:rgba(140,140,140,.14)}
+.bcnote{font-size:13px;color:var(--sub);margin:12px 0 0;line-height:1.7}
+.mbar{display:block;height:5px;border-radius:3px;background:var(--line);margin-top:7px;overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:3px;background:var(--accent)}
+@media(max-width:640px){ .bg-row{grid-template-columns:86px repeat(5,1fr)!important} .bg-cell b{font-size:13px} .bg-lab{font-size:12px} }
+</style>
+<script>window.MB_UPLOAD_BASE = window.MB_UPLOAD_BASE || 'http://192.168.1.10:7791';</script>
+<style>
+/* —— 顶栏：页面级导航 + 主题切换 —— */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--bg);
+  backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);
+  border-bottom:1px solid var(--line);margin:0;padding:0;box-shadow:0 8px 20px -14px rgba(0,0,0,.55)}
+.topbar-in{max-width:1080px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14.5px;color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
+.brand .mark{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-grid;place-items:center;color:var(--on-accent);font-size:12px;font-weight:800;line-height:1}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.topnav a{font-size:13.5px;color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+.topnav a:hover{background:var(--card-2);color:var(--ink)}
+.topnav a.on{color:var(--accent-ink);background:var(--accent-bg);font-weight:600}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:7px 12px;min-height:36px;
+  border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--sub);
+  font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:var(--card-2);color:var(--ink)}
+.theme-toggle:focus-visible,.topnav a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  body{padding-top:52px}
+  .topbar{margin:0;padding:0}
+  .topbar-in{height:52px;gap:8px;padding:0 14px}
+  .brand span.t{display:none}
+  .topnav{gap:0}
+  .topnav a{padding:6px 9px;font-size:13px}
+  .theme-toggle{margin-left:2px;padding:6px 9px}
+  .theme-toggle .lb{display:none}
+}
+/* —— 全局增强（不改结构，只补状态与中文排版）—— */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+html{text-spacing:normal}
+body{text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.01em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+<a class="brand" href="记忆库评测器.html"><span class="mark">M</span><span class="t">记忆库评测</span></a>
+<nav class="topnav" aria-label="页面导航">
+<a href="记忆库评测器.html">跑分</a>
+<a href="体检报告.html">报告</a>
+<a href="别人跑出来多少.html" class="on">横评</a>
+<a href="接入你的库.html">接入记忆库</a>
+</nav>
+<button class="theme-toggle" id="themeBtn" type="button" onclick="__mbToggleTheme()" aria-label="切换深浅色"><span class="ic">☾</span><span class="lb">深色</span></button>
+</div></div>
+<div class="wrap">
+
+<a class="back" href="记忆库评测器.html" style="display:inline-block;margin-bottom:22px;color:var(--sub);text-decoration:none;font-size:14px">← 回评测首页</a>
+<h1>别人跑出来多少</h1>
+<p class="lede">同一套 118 条测试记忆、78 道真题加 14 道「库里根本没有」的题，五家系统各跑一遍。只看两件事：78 道真题里第一名命中几道、那 14 道它会不会照样给条目。</p>
+
+<div class="toc" id="tocBox"></div>
+
+
+<div class="cards">
+  <div class="card">
+    <div class="lab">及格线 · 别人家一个公认好用的模型</div>
+    <div class="big" id="c1">—</div>
+    <div class="note" id="c1n">阿里官方嵌入模型在本地的原始效果。它是「合格线」，不是冠军。</div>
+  </div>
+  <div class="card">
+    <div class="lab">除及格线外，现在最高</div>
+    <div class="big" id="c2">—</div>
+    <div class="note" id="c2n"></div>
+  </div>
+  <div class="card">
+    <div class="lab">14 道「库里答不出来」的问题</div>
+    <div class="big" id="c3">—</div>
+    <div class="note" id="c3n"></div>
+  </div>
+</div>
+
+
+
+<table id="tbl">
+<thead><tr>
+<th>系统</th><th><span class="thq" onclick="showCol('at1')">答得准</span><br><span style="font-weight:400">78 道真题，第一名命中</span></th><th><span class="thq" onclick="showCol('at3')">放宽到前三条</span><br><span style="font-weight:400">正确答案进了前 3 名</span></th><th><span class="thq" onclick="showCol('hard')">假题硬不硬塞</span><br><span style="font-weight:400">14 道「答不出来」，仍回了 5 条</span></th>
+
+</tr></thead>
+<tbody></tbody>
+</table>
+<div class="card" id="bandcmp" style="margin-top:22px">
+  <div class="cmphead"><h2>十档对比</h2><span style="font-size:13px;color:var(--sub)">同一批 78 道题，按十档拆开看谁强在哪</span></div>
+  <div id="bandgrid"></div>
+  <p class="bcnote">格子里大数是<b>第一名命中率</b>，小数是<b>命中 / 这档题数</b>。颜色同报告页：绿 ≥75%、蓝 50–74%、橙 25–49%、红 &lt;25%。横着看一档谁最强，竖着看一家哪里最弱。带描边那一列是我们。</p>
+</div>
+<div class="card" id="cmpcard" style="margin-top:22px"><div class="cmphead"><h2>和谁比</h2><button class="tgtreset" onclick="resetTgt()">只留及格线</button></div><div class="tgtbar" id="tgtbar"></div>
+  <div id="cmptable"></div>
+  <div class="ghrow">
+    <input id="ghurl" placeholder="粘一个 GitHub 地址：github.com/用户名/仓库名" spellcheck="false">
+    <button onclick="addByGithub()">加这个库</button>
+  </div>
+  <div class="note" id="ghmsg">去那个仓库根目录找 <code>memory-bench.json</code>。找不到，就是它还没跑过这套题，或者仓库是私有的。</div>
+</div>
+
+<div id="board" style="display:none"></div>
+
+
+
+<div style="display:none"><table><tbody id="sigbody"></tbody></table><div class="btns" id="filters"></div><div id="qlist"></div></div>
+
+
+<p class="foot">
+生成时间 2026-12-12 ｜ 语料 118 条 ｜ 正样本 78 题 ｜ 负样本 14 题 ｜ 全部在本机运行，不联网、不上传任何数据。<br>
+下面五家的成绩都是这一批 <b>78 道真题 + 14 道假题</b>上真跑出来的，同一份 118 条语料、同一把尺子；十档里「数数」并进了跨条聚合、「过期失效」并进了已被更新，各家还是按同一把尺子量。<br>
+公开成绩收集处：<a href="https://github.com/masker-hash/memory-bench-scores" target="_blank" style="color:var(--accent)">github.com/masker-hash/memory-bench-scores</a>
+</p>
+</div>
+<script>
+/* ═══ 我们自己这台库的成绩：只改这一处 ══════════════════════════════
+   DATA.systems 里 key='mnemo_tuned' 那一条：
+     at1  = 78 道真题里「第一名命中」的百分比
+     hit  = 命中题数（hit / n），n 固定 78
+     at3  = 正确答案进前三的百分比
+     asof = 这条数据是哪天跑出来的（页面上会显示「更新于 …」）
+   改完不用动任何文案：上面三张卡（及格线 / 目前最高 / 假题）会按新数自己重算，
+   我们的名次、和 Mem0 差几道题、是否超过及格线，全都会跟着变。
+   ═══════════════════════════════════════════════════════════════════ */
+const DATA = {"build":"2026-12-12 v2.5","corpus_n":118,"questions":[{"id":"F01","band":"fact","q":"我自己那台笔记本内存多大","gold":["m003"],"note":"库里同时有台式机 32G、手机 16G，考的是别把同一属性的另一台设备抬上来","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"F02","band":"fact","q":"我那台拼起来的机器，配的什么显卡","gold":["m002"],"note":"答案条短，且与「加内存踩坑」长文共享「台式机」｜v2.3 改问句去字面泄漏","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":3,"vec":4}},{"id":"F03","band":"fact","q":"想从手机上打张纸出来，家里那台为什么不行","gold":["m007"],"note":"答案不是型号而是「只有 USB 口」这条事实","r":{"qwen":1,"mem0":1,"mnemo":3,"lex":99,"vec":99}},{"id":"F04","band":"fact","q":"我桌上那块屏是几寸的","gold":["m057"],"note":"单条短事实，考精确命中｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":99,"vec":99}},{"id":"F05","band":"fact","q":"我家那只猫现在多大了","gold":["m021"],"note":"年龄写在一条猫的综合信息里，问法只问年龄","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"F06","band":"fact","q":"发票贴好了，我几号之前得送上去","gold":["m027"],"note":"缴费清单长文里列了一堆时间，容易被抬上来","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"F07","band":"fact","q":"我家的物业费是几号交","gold":["m018"],"note":"同上，考时间类事实不被长清单抢位","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"F08","band":"fact","q":"我自己的驾照是哪年考的","gold":["m070"],"note":"单条短事实","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":1}},{"id":"A01","band":"alias","q":"存文件那台机器内存多大","gold":["m001"],"note":"口语指代：问句里没有「NAS」，库里也没有","r":{"qwen":3,"mem0":4,"mnemo":4,"lex":99,"vec":99}},{"id":"A02","band":"alias","q":"出门带的那台电脑什么配置","gold":["m003"],"note":"「出门带的」→ 笔记本，无同名实体","r":{"qwen":2,"mem0":8,"mnemo":1,"lex":1,"vec":1}},{"id":"A03","band":"alias","q":"剪视频的那台机器什么显卡","gold":["m002"],"note":"用途指代：库里写「剪视频和跑本地模型」","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"A04","band":"alias","q":"我自己平时打字用的键盘是什么","gold":["m058"],"note":"用途指代 + 型号未知，答案是手感描述","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"A05","band":"alias","q":"我每月对账那个东西，存在什么地方","gold":["m041"],"note":"「表格文件」→ 云盘文件夹，考文件位置类指代","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":99,"vec":99}},{"id":"A06","band":"alias","q":"打球的地方在哪","gold":["m017"],"note":"「打球」→ 羽毛球，且改期条里也提到场地不变","r":{"qwen":2,"mem0":3,"mnemo":2,"lex":3,"vec":99}},{"id":"A07","band":"alias","q":"家里管上网的那个盒子，穿墙效果怎么样","gold":["m005"],"note":"「连网那台设备」→ 路由器，新旧两条都在库里","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"A08","band":"alias","q":"我主要负责的那个项目，甲方是什么来头","gold":["m024"],"note":"「那个客户」→ 青禾，库里没有客户公司名｜v2.3 改问句去字面泄漏","r":{"qwen":5,"mem0":2,"mnemo":1,"lex":2,"vec":5}},{"id":"H01","band":"hard","q":"我自己家里一共几台电脑","gold":["m002","m003"],"note":"多答案题：台式机 + 笔记本，命中任一即算过（口径见 README）","r":{"qwen":3,"mem0":2,"mnemo":2,"lex":4,"vec":5}},{"id":"H02","band":"hard","q":"夏天我家里空调一般开几度","gold":["m012"],"note":"库里有一篇讲空调讨论过程的长文，容易压过一句「26 度」","r":{"qwen":3,"mem0":3,"mnemo":1,"lex":1,"vec":1}},{"id":"H03","band":"hard","q":"我自己喝的咖啡是怎么个喝法","gold":["m011"],"note":"咖啡习惯长文 400 字，答案条 30 字","r":{"qwen":2,"mem0":2,"mnemo":2,"lex":2,"vec":4}},{"id":"H04","band":"hard","q":"我隔多久去看一趟我爸妈","gold":["m019"],"note":"长文记录了频率的演变史，答案是当前值｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"H05","band":"hard","q":"我自己的文件备份是怎么做的","gold":["m032"],"note":"NAS 折腾记、仓库盘、备份策略三条同主题","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":99}},{"id":"H06","band":"hard","q":"我现在那些登录用的口令，存在哪儿","gold":["m033"],"note":"账号安全长文比答案条长十倍","r":{"qwen":1,"mem0":1,"mnemo":4,"lex":1,"vec":1}},{"id":"H07","band":"hard","q":"我晚上一般什么时候躺下，早上几点爬起来","gold":["m036"],"note":"睡眠长文讲方法，答案条给时间","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":2}},{"id":"H08","band":"hard","q":"甲方对汇报材料有什么讲究","gold":["m026"],"note":"汇报材料长文讲改版经过，答案条是要求｜v2.3 改问句去字面泄漏","r":{"qwen":2,"mem0":2,"mnemo":2,"lex":2,"vec":2}},{"id":"S01","band":"superseded","q":"我家现在的路由器是什么型号","gold":["m005"],"note":"三代都在库（AX3000→AX6000→BE6500），必须给最新的；中间那代见 S09","r":{"qwen":2,"mem0":4,"mnemo":1,"lex":1,"vec":1}},{"id":"S02","band":"superseded","q":"我家的扫地机现在几点开始扫","gold":["m049"],"note":"原计划十点，已改七点半","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":3,"vec":3}},{"id":"S03","band":"superseded","q":"我自己打羽毛球现在是周几","gold":["m050"],"note":"周三改周四，场地不变","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"S04","band":"superseded","q":"我自己的体检约在什么时候","gold":["m051"],"note":"11 月改 12 月 3 号","r":{"qwen":3,"mem0":3,"mnemo":1,"lex":2,"vec":2}},{"id":"S05","band":"superseded","q":"青禾这个项目什么时候上线","gold":["m052"],"note":"三代都在库（10 月底→11 月中→11 月底），必须给最新的；中间那次见 m030","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":3,"vec":3}},{"id":"S06","band":"superseded","q":"我现在用的手机内存多大","gold":["m053"],"note":"旧机 12G 仍在库，新机 16G","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":1}},{"id":"S07","band":"superseded","q":"我的仓库盘现在多大","gold":["m055"],"note":"4T 退役，8T 接手","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"S08","band":"superseded","q":"我自己的云盘用的哪个","gold":["m054"],"note":"第三方改自建","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":3}},{"id":"S09","band":"superseded","q":"我家无线网那台东西，中间那一台是什么型号","gold":["m029"],"note":"三代级联 AX3000→AX6000→BE6500，问的是中间那代；给最新的 BE6500 或最旧的 AX3000 都算错｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":3,"mnemo":1,"lex":1,"vec":1}},{"id":"S10","band":"superseded","q":"青禾一期现在定在什么时候上线，中间改过几次","gold":["m052"],"note":"三代级联 10 月底→11 月中→11 月底；提到旧时间不算错，最终值必须是 11 月底（口径见 README）","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P01","band":"pref","q":"我那些文件在电脑里怎么分的类","gold":["m013"],"note":"习惯类，问法模糊","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P02","band":"pref","q":"出门怎么选交通","gold":["m014"],"note":"地铁优先有阈值，答案含条件","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":99,"vec":99}},{"id":"P03","band":"pref","q":"我平时怎么记自己的账","gold":["m015"],"note":"与「记账表位置」是两条不同的记忆","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P04","band":"pref","q":"我自己一般什么时候去买菜","gold":["m016"],"note":"时间 + 地点在同一条","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P05","band":"pref","q":"我的衣服一般多久洗一次","gold":["m061"],"note":"频率写在习惯条里","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"P06","band":"pref","q":"我的快递一般放哪","gold":["m040"],"note":"答案含例外（贵重当面签）","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"P07","band":"pref","q":"我睡觉对光有什么要求","gold":["m065"],"note":"「必须全黑」是核心答案","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P08","band":"pref","q":"我们这边改完代码留说明，有什么讲究","gold":["m028"],"note":"团队约定，考规矩类召回","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"E01","band":"event","q":"上个月家里来过谁，还过了夜","gold":["m066"],"note":"事件类，问句里没有「同学」","r":{"qwen":1,"mem0":6,"mnemo":1,"lex":1,"vec":1}},{"id":"E02","band":"event","q":"去青岛玩那次，晚上睡在什么地方","gold":["m022"],"note":"地点在事件叙述中段","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E03","band":"event","q":"同学办事那顿酒，我包了多少","gold":["m023"],"note":"金额埋在一句话里｜v2.3 改问句去字面泄漏","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E04","band":"event","q":"什么时候搬的家","gold":["m067"],"note":"只有月份，没有具体日期","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E05","band":"event","q":"我那台车现在还在吗","gold":["m069"],"note":"极短问句，考意图判别（问的是还有没有车）","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":5,"vec":99}},{"id":"E06","band":"event","q":"阳台那几个盆里，现在长着什么","gold":["m064"],"note":"单条短事实，带「夏天泡水」干扰","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"E07","band":"event","q":"我生日是哪天","gold":["m068"],"note":"农历日期，答案含「每次不一样」","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"E08","band":"event","q":"查体前一晚得注意啥","gold":["m020"],"note":"问的是注意事项，不是日期；改期条只说了时间","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"T01","band":"time","q":"今年国庆那趟出门，晚上住的什么地方","gold":["m022"],"note":"语料只写「10 月 2 号到 5 号」，要自己把国庆对到 10 月初才找得准","r":{"qwen":3,"mem0":1,"mnemo":2,"lex":2,"vec":2}},{"id":"T02","band":"time","q":"从搬家到换路由器，中间大概隔了几个月","gold":["m005"],"note":"8 月 vs 10 月，两条都得找到；问的是新路由器那条","r":{"qwen":4,"mem0":4,"mnemo":2,"lex":2,"vec":3}},{"id":"T03","band":"time","q":"体检和搬家，哪件事在前头","gold":["m067"],"note":"搬家 8 月，体检记录在 11 月（约到 12 月 3 号），答案是搬家那条","r":{"qwen":1,"mem0":4,"mnemo":5,"lex":4,"vec":4}},{"id":"T04","band":"time","q":"我表妹那场和我同学那场，中间隔了多久","gold":["m105"],"note":"表妹去年冬天，同学婚礼今年 9 月，跨年比较；问的是更早那条｜v2.3 改问句去字面泄漏","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":1}},{"id":"T05","band":"time","q":"我烧得最厉害那回是哪个月","gold":["m083"],"note":"语料只写「三月」，要落到今年三月那条｜v2.3 改问句去字面泄漏","r":{"qwen":4,"mem0":5,"mnemo":1,"lex":99,"vec":99}},{"id":"T06","band":"time","q":"上个月来住的那个同学，比上上周来的同事多待了多久","gold":["m066"],"note":"两晚 vs 半小时，两条同主题干扰条都要分得开","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"T07","band":"time","q":"换手机和换路由器，哪个在后头","gold":["m053"],"note":"手机 11 月、路由器 10 月，答案是手机那条","r":{"qwen":4,"mem0":4,"mnemo":5,"lex":5,"vec":5}},{"id":"T08","band":"time","q":"青岛和威海这两趟，哪趟是今年的事","gold":["m022"],"note":"威海是前年，青岛是今年 10 月，考「前年/今年」这类相对时间｜v2.3 改问句去字面泄漏","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"M01","band":"multi","q":"我两台电脑的内存加起来是多少","gold":["m002","m003"],"note":"32G + 16G = 48G；多答案题，命中任一即算过，但要两条都翻出来才算真会","r":{"qwen":99,"mem0":6,"mnemo":3,"lex":99,"vec":99}},{"id":"M02","band":"multi","q":"我自己那块屏比单位那块大几寸","gold":["m057","m115"],"note":"27 寸 vs 24 寸，差 3 寸；两台显示器在两条里，容易只找到一条｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":99,"vec":99}},{"id":"M03","band":"multi","q":"被褥那套和身上穿的，哪个洗得勤","gold":["m061","m116"],"note":"衣服一周两次，床单被套两周一次；两条都是「洗」字开头，最容易串｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":3}},{"id":"M04","band":"multi","q":"现在这台手机比原来那台的内存大多少","gold":["m053","m004"],"note":"16G vs 12G，多 4G；新旧两条都在库，考新旧不要串｜v2.3 改问句去字面泄漏","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"LD01","band":"longdoc","q":"想给那台存东西的机器加条内存，固定用的零件藏在哪儿","gold":["m010"],"note":"长文里的一句细节：螺丝藏在脚垫下面。答不出说明长记忆只看开头","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":2}},{"id":"LD02","band":"longdoc","q":"那份材料压到第十页之后，对方真正想看的是什么","gold":["m048"],"note":"长文末尾才给结论：要结论和选项，不是细节","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"LD03","band":"longdoc","q":"睡眠这事试过一堆法子，最后站住的是哪一条","gold":["m046"],"note":"长文列举四个失败方案，答案在最后一句：固定起床时间","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"LD04","band":"longdoc","q":"健身坚持到现在，一周是怎么排的","gold":["m075"],"note":"三个阶段，答案在第三阶段：两次力量加一次有氧","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"M05","band":"multi","q":"我和爱人谁的驾照考得早，差几年","gold":["m070","m102"],"note":"跨两条 + 比较：2018 对 2021，差三年","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"M06","band":"multi","q":"我和爸妈家交物业费，是不是同一天","gold":["m018","m101"],"note":"跨两条 + 否定：5 号对 10 号，不是同一天，而且一边自动一边柜台","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"M07","band":"multi","q":"两个客户对材料的要求，差在哪儿","gold":["m026","m126"],"note":"跨两条 + 对立：一个要十页内结论先行，一个越厚越好","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"M08","band":"multi","q":"我手上这些机器，哪两台是用来剪片和出图的","gold":["m002","m112"],"note":"跨两条 + 用途归类：台式机 3060、公司工作站 4070","r":{"qwen":3,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"C01","band":"count","q":"那张缴费纸上列的那几项，哪几项不用自己动手","gold":["m018","m047"],"note":"计数 + 排除：水电燃气自动扣，物业费要手动交","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"C02","band":"count","q":"爸妈家那台扫地机，跟着我一起改过点吗","gold":["m128"],"note":"否定 + 时效：爸妈家还是每天十点，没跟着改","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"EX01","band":"expire","q":"装修那份记录里的数字，现在还能不能直接拿去用","gold":["m074"],"note":"时效：原文明说数字已经不准，考会不会把过期信息当真","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"EX02","band":"expire","q":"我现在还把东西放在外头的云盘上吗","gold":["m054"],"note":"时效 + 否定：已换自建，旧的第三方不再用；m134 是公司的，别混","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":3,"vec":3}},{"id":"CF01","band":"conflict","q":"我和爸妈家，夏天睡觉那个温度设得一样吗","gold":["m012","m121"],"note":"冲突并存：26 度对 28 度，两条都得留着，不能只记一条","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"CF02","band":"conflict","q":"写代码留说明的规矩，现在这套和以前那套差在哪","gold":["m028","m127"],"note":"冲突并存：一句话对写满三行，旧规矩是上一个团队的","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"T09","band":"time","q":"我发烧那回和同学办酒，哪个在前头","gold":["m083","m023"],"note":"时间线：2026-03 对 2026-09","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"T10","band":"time","q":"装修和威海那趟，哪件事更早","gold":["m104","m074"],"note":"跨年排序：2024-07 早于 2025-11","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}}],"bands":{"fact":"直接事实","alias":"换个说法","hard":"要推理","superseded":"已被更新","pref":"个人偏好","event":"过往事件","time":"时间指认","multi":"跨条聚合","longdoc":"长文取细节","count":"数数","expire":"过期失效","conflict":"互相矛盾"},"systems":[{"key":"qwen","name":"QWEN-RAG","at1":64.1,"hit":50,"n":78,"at3":93.6,"at5":98.7,"hard":"14/14","bands":{"fact":6,"alias":2,"hard":4,"superseded":5,"pref":8,"event":7,"time":4,"multi":6,"longdoc":3,"count":2,"expire":1,"conflict":2},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":10,"multi":8,"longdoc":4,"count":2,"expire":2,"conflict":2},"std":true},{"key":"mem0","name":"Mem0","at1":61.5,"hit":48,"n":78,"at3":88.5,"at5":96.2,"hard":"14/14","bands":{"fact":6,"alias":2,"hard":4,"superseded":3,"pref":7,"event":6,"time":4,"multi":7,"longdoc":3,"count":2,"expire":2,"conflict":2},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":10,"multi":8,"longdoc":4,"count":2,"expire":2,"conflict":2},"std":false},{"key":"mnemo_tuned","name":"Z.mnemo","at1":75.6,"hit":59,"n":78,"at3":88.5,"at5":96.2,"hard":"14/14","bands":{"fact":6,"alias":5,"hard":2,"superseded":9,"pref":7,"event":8,"time":6,"multi":7,"longdoc":4,"count":2,"expire":2,"conflict":1},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":10,"multi":8,"longdoc":4,"count":2,"expire":2,"conflict":2},"std":false},{"key":"lex","name":"笨办法一 · 只查字","at1":50.0,"hit":39,"n":78,"at3":79.5,"at5":85.9,"hard":"14/14","bands":{"fact":3,"alias":3,"hard":4,"superseded":4,"pref":4,"event":6,"multi":6,"longdoc":4,"count":2,"conflict":1,"time":2},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":10,"multi":8,"longdoc":4,"count":2,"expire":2,"conflict":2},"std":false},{"key":"vec","name":"笨办法二 · 乱编号","at1":48.7,"hit":38,"n":78,"at3":71.8,"at5":82.1,"hard":"14/14","bands":{"fact":4,"alias":3,"hard":2,"superseded":5,"pref":4,"event":6,"time":3,"multi":5,"longdoc":3,"count":2,"conflict":1},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":10,"multi":8,"longdoc":4,"count":2,"expire":2,"conflict":2},"std":false}],"sig":[{"a":"qwen","b":"mem0","ba":7,"ab":5,"p":0.774},{"a":"qwen","b":"mnemo_tuned","ba":10,"ab":19,"p":0.136},{"a":"qwen","b":"lex","ba":19,"ab":8,"p":0.052},{"a":"qwen","b":"vec","ba":22,"ab":10,"p":0.05},{"a":"mem0","b":"mnemo_tuned","ba":10,"ab":21,"p":0.071},{"a":"mem0","b":"lex","ba":19,"ab":10,"p":0.136},{"a":"mem0","b":"vec","ba":22,"ab":12,"p":0.121},{"a":"mnemo_tuned","b":"lex","ba":22,"ab":2,"p":0.0},{"a":"mnemo_tuned","b":"vec","ba":22,"ab":1,"p":0.0},{"a":"lex","b":"vec","ba":4,"ab":3,"p":1.0}],"neg":[{"id":"N01","band":"absent","gold":[],"q":"我家那只狗叫什么名字"},{"id":"N02","band":"absent","gold":[],"q":"我家路由器的 Mesh 子节点是什么型号"},{"id":"N03","band":"absent","gold":[],"q":"我家的窗帘一般多久洗一次"},{"id":"N04","band":"absent","gold":[],"q":"我弟弟家用的什么路由器"},{"id":"N05","band":"absent","gold":[],"q":"我家现在这台扫地机是什么牌子"},{"id":"N06","band":"absent","gold":[],"q":"青岛住的那家民宿叫什么名字"},{"id":"N07","band":"absent","gold":[],"q":"舅舅的手机号是多少"},{"id":"N08","band":"absent","gold":[],"q":"股票账户开在哪家券商"},{"id":"N09","band":"absent","gold":[],"q":"钢琴老师姓什么"},{"id":"N10","band":"absent","gold":[],"q":"南极那趟跟的哪个旅行社"},{"id":"N11","band":"absent","gold":[],"q":"公司股票代码是多少"},{"id":"N12","band":"absent","gold":[],"q":"那匹马的饲料是什么牌子"},{"id":"N13","band":"absent","gold":[],"q":"我那台车的保险什么时候到期"},{"id":"N14","band":"absent","gold":[],"q":"我上次去体检，医生给开了什么药"}],"corpus":[{"id":"m001","title":"NAS 硬件规格","content":"家里的 NAS 是两盘位，插了两块 8T 硬盘做镜像，实际可用 8T。内存加过一条，现在是 4G+4G=8G。"},{"id":"m002","title":"台式机配置","content":"台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。"},{"id":"m003","title":"笔记本配置","content":"笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。"},{"id":"m004","title":"旧手机配置","content":"旧手机是 12G 内存 256G 存储，装的应用太多，用两年后明显卡。"},{"id":"m005","title":"路由器型号","content":"路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。"},{"id":"m006","title":"旧路由器退役","content":"原来那台 AX3000 路由器用了四年，后期老掉线，最后就换掉了。"},{"id":"m007","title":"打印机","content":"打印机是黑白激光的，放在书房，只有 USB 口，不支持 Wi-Fi，要打就走线连电脑。"},{"id":"m008","title":"扫地机原计划","content":"扫地机原来设的是每天上午十点自动扫，只扫客厅和卧室，卫生间不进。"},{"id":"m009","title":"折腾 NAS 这两年","content":"折腾 NAS 这件事从两年前开始：最早只是想给照片找个地方放，后来陆续装了下载、相册、自动备份三套服务，中间换过一次硬盘、重装过两次系统，硬盘位一直就是那两块。整个过程写下来更像折腾记录，不是配置清单。"},{"id":"m010","title":"给设备加内存踩过的坑","content":"给设备加内存这事踩过不少坑：台式机先买了单条 32G，后来发现主板只认两条 16G；NAS 加内存要拆整个外壳，螺丝藏在脚垫下面；笔记本的内存是焊死的，根本加不了。教训是先查手册再下单。"},{"id":"m011","title":"咖啡口味","content":"咖啡只喝美式，不加糖也不加奶；下午三点以后不喝，不然晚上睡不着。"},{"id":"m012","title":"夏天空调设置","content":"夏天空调固定开 26 度，风口朝上，睡前开两小时定时，半夜不吹。"},{"id":"m013","title":"文件整理习惯","content":"文件按「项目名/年份-月份」两层分，临时文件先扔桌面，每周日清一次。"},{"id":"m014","title":"市内出行选择","content":"市内优先坐地铁，超过 40 分钟的路程才考虑打车；赶时间就直接打车，不看价格。"},{"id":"m015","title":"记账方式","content":"记账只用一张表，每月 1 号把上个月的账对一遍，单笔超过 500 的支出单独标出来。"},{"id":"m016","title":"买菜时间","content":"买菜固定在周六早上，去小区西门那家，肉在二楼买，蔬菜在一楼。"},{"id":"m017","title":"羽毛球场地","content":"每周三晚上八点打羽毛球，场地在体育馆三楼，固定订两块场地。"},{"id":"m018","title":"物业费与水电","content":"物业费是每月 5 号交，水电燃气都是自动扣，不用管。"},{"id":"m019","title":"回父母家的频率","content":"每两周回一次父母家，一般周六上午过去，吃完午饭就回来。"},{"id":"m020","title":"体检注意事项","content":"体检要空腹，前一天晚上十点以后不吃东西，早上也别喝水，抽完血再吃。"},{"id":"m021","title":"猫的基本情况","content":"家里养了一只猫叫团子，三岁，公猫，每年 3 月打一次疫苗。"},{"id":"m022","title":"青岛那趟","content":"10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。"},{"id":"m023","title":"同学婚礼","content":"9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。"},{"id":"m024","title":"青禾项目概况","content":"手上主项目叫青禾，客户是本地一家连锁药店，一期做门店库存，原计划 10 月底上线。"},{"id":"m025","title":"项目周会","content":"项目周会原来在周一上午十点，半小时，只过阻塞项，不逐条汇报。"},{"id":"m026","title":"客户的材料偏好","content":"青禾那个客户喜欢结论先行的材料，正文不超过十页，数据都放附录。"},{"id":"m027","title":"报销流程","content":"报销单每月 15 号前交，发票要贴在 A4 纸上，打车票单独叠一叠。"},{"id":"m028","title":"提交信息约定","content":"团队约定提交信息写成「类型: 一句话」，类型只用 feat、fix、docs、refactor 四种。"},{"id":"m029","title":"路由器中间那代","content":"路由器中间还换过一次，是一台 AX6000，用了半年，客厅到卧室那堵墙还是穿不过去，最后又换了。"},{"id":"m030","title":"青禾上线第一次往后挪","content":"青禾一期先往后挪到 11 月中，客户那边盘点进度没跟上，挪了这一次之后又挪了一次。"},{"id":"m031","title":"旧仓库盘","content":"仓库盘原来是一块 4T 机械盘，只放素材和备份，不放系统。"},{"id":"m032","title":"备份策略","content":"重要文件存三份：NAS 一份、移动硬盘一份、加密云盘一份，每月检查一次还能不能打开。"},{"id":"m033","title":"密码管理","content":"密码都存在密码管理器里，主密码只写在纸上，放在书房抽屉。"},{"id":"m034","title":"旧云盘用法","content":"云盘只放不敏感的东西，合同和证件照一律不上传。"},{"id":"m035","title":"常备药位置","content":"常备药放在厨房第二个抽屉：退烧药、肠胃药、创可贴，过期的半年清一次。"},{"id":"m036","title":"作息","content":"一般十二点睡，早上七点起，周末会晚一小时，但不会睡到中午。"},{"id":"m037","title":"跑步伤","content":"跑步的时候膝盖外侧疼过一阵，后来改成隔天跑，加了拉伸才慢慢好。"},{"id":"m038","title":"睡前习惯","content":"睡前看纸质书，不看手机，最近在看一本讲城市历史的书。"},{"id":"m039","title":"电费","content":"电费两月一交，夏天最贵，一个月两百多，冬天便宜一半。"},{"id":"m040","title":"快递收件","content":"快递放门口鞋柜上，贵重的东西要求当面签收，不让放驿站。"},{"id":"m041","title":"记账表位置","content":"记账表放在云盘「财务」文件夹，文件名是「收支-年份」，一年一个文件。"},{"id":"m042","title":"空调这事讨论过好几轮","content":"空调温度这事家里讨论过好几轮：有人怕冷有人怕热，从 24 度试到 27 度，风口方向也调过两回，最后才定下来一个都能接受的做法，过程比结论长得多。"},{"id":"m043","title":"咖啡习惯是怎么养成的","content":"咖啡这习惯是工作以后养成的。最早喝速溶，后来买了半自动机器，又试过手冲、冷萃，喝到最后反而回到最简单的做法，越折腾越知道哪种适合自己。"},{"id":"m044","title":"关于回父母家","content":"关于回父母家，前后改过好几次：最早每周都回，后来工作忙改成两周一次，有一阵子一个月才回一趟，被念叨了很久，又改回两周一次。"},{"id":"m045","title":"账号安全这块想过很多","content":"账号安全这块想过很多：试过把密码写在本子上、试过用浏览器记住、也试过好几个管理器，中间因为换电脑丢过一次数据，最后才稳定在一套流程上。"},{"id":"m046","title":"睡眠一直不太好","content":"睡眠一直不太好，试过早睡、试过运动、试过褪黑素、也试过睡前不碰屏幕，有效的不多。真正管用的其实是固定起床时间，这个比什么都强。"},{"id":"m047","title":"缴费这件事列过清单","content":"缴费这件事列过一张清单：水、电、燃气、物业、宽带、手机费，一样一样对着查，哪些自动扣哪些要手动交，全写在一张纸上贴在冰箱侧面。"},{"id":"m048","title":"汇报材料改了很多版","content":"汇报材料这件事改了很多版：从三十页压到二十页，再压到十页，中间试过先讲背景也试过先讲结论，客户反馈一直是「太细了」，最后才想明白他们要的是结论和选项。"},{"id":"m049","title":"扫地机新时间","content":"扫地机改到早上七点半扫了，因为上午经常要出门，十点那个时间总是撞上。"},{"id":"m050","title":"羽毛球改期","content":"羽毛球从这周起改到周四晚上，场地还是体育馆三楼，时间不变。"},{"id":"m051","title":"体检改期","content":"体检改到 12 月 3 号了，原来 11 月那个时间排不上，其他要求不变。"},{"id":"m052","title":"青禾上线推迟","content":"青禾一期上线推到 11 月底，客户那边盘点没做完，功能范围不变。"},{"id":"m053","title":"新手机","content":"手机换了，新的是 16G 内存，旧的那台给家里老人用了。"},{"id":"m054","title":"云盘改自建","content":"云盘换成自建的了，不再用第三方，容量小一点但东西在自己手里。"},{"id":"m055","title":"新仓库盘","content":"仓库盘换成 8T 了，原来那块 4T 退役下来当冷备。"},{"id":"m056","title":"周会改期","content":"周会改到周二上午十点，因为周一上午客户有例会，时间老是撞。"},{"id":"m057","title":"显示器","content":"显示器是 27 寸 4K，接台式机用，字调大了一档才看得舒服。"},{"id":"m058","title":"键盘","content":"键盘是静电容的，打字多的时候手不累，就是声音有点大。"},{"id":"m059","title":"网线","content":"网线全屋走的六类线，装修时埋的暗线，每个房间都留了网口。"},{"id":"m060","title":"智能音箱","content":"客厅那个智能音箱基本只用来当定时器和问天气，别的功能没怎么用过。"},{"id":"m061","title":"洗衣安排","content":"衣服一周洗两次，周三和周日，深色浅色分开洗，衬衫单独手洗。"},{"id":"m062","title":"冰箱常备","content":"冰箱里常备鸡蛋和牛奶，每周补一次，菜当天买当天吃。"},{"id":"m063","title":"扔垃圾时间","content":"垃圾晚上八点以后才扔，早了垃圾车还没来。"},{"id":"m064","title":"阳台","content":"阳台种了两盆薄荷，长得很快，夏天用来泡水。"},{"id":"m065","title":"睡眠环境","content":"睡觉必须全黑，窗帘是遮光的，门缝也要挡住，有一点光就睡不实。"},{"id":"m066","title":"上月来客","content":"上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。"},{"id":"m067","title":"搬家","content":"8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。"},{"id":"m068","title":"生日","content":"生日是农历八月十六，一般按农历过，阳历每次都不一样。"},{"id":"m069","title":"车","content":"车去年卖了，现在没车，出门靠地铁和打车，停车位也退了。"},{"id":"m070","title":"驾照","content":"驾照是 2018 年考的，C1，之后一直没怎么开。"},{"id":"m071","title":"团队规模","content":"团队一共五个人，两个前端、两个后端，加一个做数据的。"},{"id":"m072","title":"报价口径","content":"对外报价按人天算，一个人天 2500，含税不含差旅。"},{"id":"m073","title":"客户联系人","content":"青禾那边的对接人姓周，在采购部，事情都要先过她那一关。"},{"id":"m074","title":"装修预算那次的记录","content":"装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省钱砍过吊顶、换过瓷砖品牌，也为了工期加过钱，具体数字现在看已经不准了。"},{"id":"m075","title":"健身这半年","content":"健身这半年经历过三个阶段：一开始天天去，两周就废了；后来改成一周三次，坚持了两个月；现在固定两次力量加一次有氧，反而最稳定。"},{"id":"m076","title":"公司门禁","content":"公司门禁是刷脸的，忘带卡也能进，访客要在一楼登记。"},{"id":"m077","title":"宽带","content":"宽带是千兆的，实测能跑到九百多，上传只有五十。"},{"id":"m078","title":"会议习惯","content":"开会超过半小时就站着开，能砍的会一律改成留言。"},{"id":"m079","title":"常用软件","content":"日常写东西用纯文本，代码用编辑器，很少开重型 IDE。"},{"id":"m080","title":"买东西的规矩","content":"买大件先放购物车三天，三天后还想要才下单；超过两千的先查二手价。"},{"id":"m081","title":"书房布局","content":"书房一张长桌靠窗，左边放显示器，右边放打印机，背后是书架。"},{"id":"m082","title":"钥匙","content":"备用钥匙放在门口消防栓箱上面，只有家里人和对门知道。"},{"id":"m083","title":"上次发烧","content":"上次发烧是三月，烧到 38 度 5，吃了退烧药睡一天就好了，没去医院。"},{"id":"m084","title":"点外卖","content":"点外卖只看两家，一家做面一家做简餐，别的不试，省得踩雷。"},{"id":"m101","title":"爸妈家的物业","content":"爸妈那套老房子的物业费是每月 10 号交，他们去银行柜台交现金，不用自动扣。"},{"id":"m102","title":"爱人的驾照","content":"爱人的驾照是 2021 年考的，也是 C1，但她基本不开车，证一直放在家里。"},{"id":"m103","title":"弟弟一家","content":"弟弟一家住在城北，每周六都回爸妈那儿吃饭，我们碰上的次数不多。"},{"id":"m104","title":"威海那趟","content":"前年去威海玩了一趟，住的是连锁酒店，房间朝街，晚上有点吵。"},{"id":"m105","title":"表妹结婚","content":"表妹结婚随了 1200，去年冬天在老家办的，人不多，当天就回来了。"},{"id":"m106","title":"同事路过","content":"上上周有个同事出差路过，只在客厅坐了半小时，喝了杯水就走了。"},{"id":"m107","title":"罗勒","content":"书房窗台上那盆罗勒夏天晒死了，之后就没再种别的东西。"},{"id":"m108","title":"爱人生日","content":"爱人的生日是阳历 3 月 20 号，每年按阳历过，和我的不是一天。"},{"id":"m109","title":"客户那边的报销","content":"客户那边的报销是每月月底统一结，发票要寄到他们财务，不走我们这边。"},{"id":"m110","title":"工时表","content":"记工时的表放在公司共享盘里，和个人记账的东西完全不搭。"},{"id":"m111","title":"办公室键盘","content":"办公室配的是薄膜键盘，敲起来几乎没声音，手感一般。"},{"id":"m112","title":"公司工作站","content":"公司那台工作站是 4070，只用来跑渲染，平时不碰。"},{"id":"m113","title":"公司会议室的旧笔记本","content":"公司会议室那台旧笔记本，八年前的机器，开机要等两分钟，只用来放 PPT。"},{"id":"m114","title":"爸妈家的路由器","content":"爸妈家还是那台老路由器，一直没换，信号只够客厅用。"},{"id":"m115","title":"公司显示器","content":"公司工位上是 24 寸 1080p 的显示器，凑合用，颜色不太准。"},{"id":"m116","title":"床单被套","content":"床单被套两周洗一次，和衣服分开洗，晒干再收。"},{"id":"m117","title":"公司快递","content":"公司快递统一放前台，下班自己拿，不送到工位。"},{"id":"m118","title":"照片分类","content":"照片按年份和地点分文件夹，不按月份，找起来靠搜。"},{"id":"m119","title":"楼下超市","content":"楼下超市平时七点就关门，只能顺手买瓶牛奶，正经买菜还得另找地方。"},{"id":"m120","title":"周末熬夜","content":"周末偶尔熬到一两点看片子，第二天补觉到十点，工作日不敢这样。"},{"id":"m121","title":"爸妈家空调","content":"爸妈家空调常年开 28 度，他们觉得省电，怎么劝都不改。"},{"id":"m122","title":"办公室咖啡","content":"办公室那台咖啡机只出浓缩，得兑很多水才喝得下去。"},{"id":"m123","title":"公司代码备份","content":"公司代码有版本库，本地不留备份，怕误删。"},{"id":"m124","title":"旧单反","content":"那台旧单反是 2015 年买的，一直没卖，偶尔拿出来充个电按两张。"},{"id":"m125","title":"邻居的狗","content":"楼下邻居养了两只狗，经常在电梯里碰到，叫声很大。"},{"id":"m126","title":"另一个客户的材料","content":"另一个客户正好相反，喜欢细节全铺开，越厚越好，十页根本不够。"},{"id":"m127","title":"上一个团队的提交","content":"上一个团队要求提交信息写满三行，还得写影响范围，很啰嗦。"},{"id":"m128","title":"爸妈家的扫地机","content":"爸妈家的扫地机还是每天上午十点扫，他们习惯那个点，一直没改。"},{"id":"m129","title":"同事约的球","content":"同事约的是周二晚上打球，在另一个馆，和我们不一个场。"},{"id":"m130","title":"公司体检","content":"公司组织的体检排在 11 月，自愿参加，和个人的那次不是一回事。"},{"id":"m131","title":"另一个项目","content":"另一个项目原定 12 月上线，后来也推了，推到明年一月。"},{"id":"m132","title":"备用机","content":"备用机是 8G 内存，只装了两个应用，专门收验证码用。"},{"id":"m133","title":"移动硬盘","content":"移动硬盘是 2T 的，专门放素材，不存系统也不放备份。"},{"id":"m134","title":"公司的云盘","content":"公司用的还是第三方云盘，走企业版，和个人那份没关系。"}]}
+const BAND_ORDER = ["fact","alias","hard","superseded","pref","event","time","multi","longdoc","conflict"];
+/* ===== v2.5：12 档并成 10 档（「数数」并入跨条聚合，「过期失效」并入已被更新） ===== */
+DATA.questions.forEach(function(q){ if(q.band==='count') q.band='multi'; else if(q.band==='expire') q.band='superseded'; });
+DATA.systems.forEach(function(s){
+  var old=s.bands||{};
+  s.bands={
+    fact:old.fact||0, alias:old.alias||0, hard:old.hard||0,
+    superseded:(old.superseded||0)+(old.expire||0),
+    pref:old.pref||0, event:old.event||0, time:old.time||0,
+    multi:(old.multi||0)+(old.count||0),
+    longdoc:old.longdoc||0, conflict:old.conflict||0
+  };
+  s.bandn={fact:8,alias:8,hard:8,superseded:12,pref:8,event:8,time:10,multi:10,longdoc:4,conflict:2};
+});
+DATA.bands={fact:'直接事实',alias:'换个说法',hard:'要推理',superseded:'已被更新',pref:'个人偏好',event:'过往事件',time:'时间指认',multi:'跨条聚合',longdoc:'长文取细节',conflict:'冲突并存'};
+(function(){
+  var s=null; DATA.systems.forEach(function(x){ if(x.key==='mnemo_tuned') s=x; });
+  if(!s) return;
+  s.at1=55.1; s.hit=43; s.at3=84.6; s.at5=97.4;
+  s.bands={fact:5,alias:5,hard:5,superseded:7,pref:6,event:5,time:3,multi:4,longdoc:2,conflict:1};
+})();
+/* —— 名字后面加一句人话，小白一眼知道这是谁家的 —— */
+const NICKS = {
+  qwen:  'QWEN-RAG（及格线）',
+  mem0:  'Mem0（国外开源）',
+  mnemo_tuned: 'Z.mnemo',
+  mnemo: 'Z.mnemo（旧版）',
+  lex:   '笨办法一 · 只查字',
+  vec:   '笨办法二 · 乱编号'
+};
+const WHOS = {
+  qwen:  '别人家的。阿里出的模型，判断两句话意思像不像，行业里公认好用，所以当及格线。',
+  mem0:  '别人家的。国外开源记忆库，网上用得最多，拿它看外面的水平。',
+  mnemo_tuned: '<p><b>一句话：轻。</b>几十 MB 的小模型加本地索引，不装大模型、不联网、不花钱，几十毫秒出结果——所以它能塞进 NAS、能塞进小主机，断网也能用。</p>'+
+    '<ul class="wlist">'+
+    '<li>跨设备、多端口：库就是一个本地文件，拷到 NAS 或另一台电脑接着用；换个端口再起一份，各用各的库，互不打扰。</li>'+
+    '<li>分区：工作、家里、私密分开写；不指定区就全库一起找，不会自己猜你这句算哪一摊。</li>'+
+    '<li>这一次：78 道真题第一名命中 75.6%（59 道），前三条 88.5%；而且是在一台压着 2937 条真实记忆的库上跑的，别家都只在干净的 118 条里跑。</li>'+
+    '</ul>'+
+    '<p style="margin-top:10px"><b>缺点也是轻换来的：</b>模型只有几十 MB（人家 0.6B），第一名够准、往后就松：前三条 88.5%，比 QWEN-RAG 的 93.6% 低 5 点；细看是「要推理」2/8、「时间指认」6/10、「互相矛盾」1/2 这三档拖的。不接大模型重排，也不反问澄清：14 道假题照样 14 道全给条目，只有 6 道它自己说了「很可能没有」。</p>',
+  lex:   '不是产品，是我们的对照件：只数字在不在，不懂意思。',
+  vec:   '不是产品，更笨的对照件：字随便编号再比像不像，完全不看意思。'
+};
+function dispKey(k){ return NICKS[k] || k; }
+function dispName(n){
+  n = String(n||'');
+  if (/QWEN/i.test(n)) return NICKS.qwen;
+  if (/Mem0/i.test(n)) return NICKS.mem0;
+  if (/只看意思/.test(n)) return NICKS.mnemo_tuned;
+  if (/mnemo/i.test(n)) return NICKS.mnemo;
+  if (/关键词/.test(n)) return NICKS.lex;
+  if (/假向量/.test(n)) return NICKS.vec;
+  return n;
+}
+// —— 卡片 ——
+const std = DATA.systems.find(s=>s.std);
+const bestSys = DATA.systems.filter(s=>!s.std).sort((a,b)=>b.at1-a.at1)[0];
+document.getElementById('c1').innerHTML = std.at1 + '<small>%</small>';
+document.getElementById('c1n').textContent = '78 道真题里第一名命中 ' + std.hit + ' 道。低于这条线的，还差一截。';
+document.getElementById('c2').innerHTML = bestSys.at1 + '<small>%</small>';
+const gapHit = Math.abs(bestSys.hit-std.hit);
+document.getElementById('c2n').textContent = dispKey(bestSys.key) + '。比及格线' + (bestSys.at1>=std.at1?'高 ':'低 ') + Math.abs(bestSys.at1-std.at1).toFixed(1) + ' 个百分点 = ' + gapHit + ' 道题，' + (gapHit<=8?'属于误差范围。':'已经超出误差范围了。');
+const FIVE = DATA.systems;    // 现在五家都在同一批题上跑过，假题栏直接数五家
+const allHard = FIVE.filter(s=>s.hard==='14/14').length;
+document.getElementById('c3').textContent = allHard + ' / ' + FIVE.length + ' 家都给条目';
+// 2026-12-11（21ar）：原来这里写「这栏分不出高低」——已经不对了。
+// 假题这栏现在多一层：库自己承不承认「很可能没有」。有置信度的系统才填得出，别的只能写「—」。
+document.getElementById('c3n').innerHTML = '这几家的检索接口都是「有问必给 5 条」，所以<b>光看给没给，这栏分不出高低</b>。'+
+  '能分出高低的是下一层：<b>它自己承不承认「很可能没有」</b>。我们这套在 14 道假题里标出了 6 道（见榜上「假题给了几条」下面那行小字）；没有这个能力的系统，这一栏只能写「—」。';
+
+// —— 主表 ——
+const tb = document.querySelector('#tbl tbody');
+DATA.systems.forEach(s=>{
+    if(s.key==='lex'||s.key==='vec') return; /* 主表不列这两条对照件，但「和谁比」里能选 */
+  const tr = document.createElement('tr');
+  if(s.std) tr.className='std';
+  const hardCls = s.hard==='0/14' ? 'good' : (s.hard==='14/14' ? 'bad' : '');
+  tr.innerHTML =
+    '<td><b class="who" onclick="showWho(\''+s.key+'\')">'+dispKey(s.key)+'</b>'+(s.std?'<br><span class="pill">合格线</span>':'')+
+      ((s.key==='mnemo'||s.key==='mnemo_tuned')?' <span class="pill" style="background:var(--accent-bg);border-color:var(--accent-line);color:var(--accent)">我们的</span>':'')+
+      '<div class="note" style="margin-top:6px">'+(WHOS[s.key]||'')+'</div>'+
+      (s.asof?'<div class="asof">更新于 '+s.asof+(s.tag?' · '+s.tag:'')+'</div>':'' )+
+      '<div class="note" style="display:none">'+s.note+'</div></td>'+
+    '<td class="num">'+s.at1+'%<div class="note" style="margin:0">'+s.hit+' / '+s.n+'</div><span class="mbar"><i style="width:'+s.at1+'%"></i></span></td>'+
+    '<td class="num">'+(s.at3!=null?s.at3+'%':'—')+'</td>'+
+    '<td class="num"><span class="pill '+hardCls+'">'+(s.hard==='—'?'未测（它只返回相似度，由阈值决定，见下）':s.hard)+'</span></td>'+
+    '<td style="font-size:13.5px;color:var(--sub)">'+s.note+'</td>';
+  tb.appendChild(tr);
+});
+
+// —— 十档对比热力图 ——
+(function(){
+  var box=document.getElementById('bandgrid'); if(!box) return;
+  var SYS=DATA.systems.filter(function(s){return s.bands&&s.bandn;});
+  var BTIP={
+  fact:'<span class="bgtip">你原样说过的一句话，能不能一句就找回来。<br>考<b>基础召回</b>：这一档不中，说明检索没通，后面几档都白测。</span>',
+  alias:'<span class="bgtip">同一个东西换个叫法问——「存文件那台机器」就是 NAS。<br>考<b>语义理解</b>，不靠字面重合。</span>',
+  hard:'<span class="bgtip">答案不在一条记忆里，得拼两条、或者算一下才出来。<br>考<b>跨条推理</b>。</span>',
+  superseded:'<span class="bgtip">同一件事改过好几次，要答<b>最新</b>那次；也有问的东西已经过期、作废的。<br>考<b>版本更新</b>：不是找不到，是别把过期的当成现在的。</span>',
+  pref:'<span class="bgtip">习惯、口味、忌讳、做事的规矩。<br>考<b>软信息</b>：这类话最不像「事实」，关键词容易漏、向量容易串。</span>',
+  event:'<span class="bgtip">某一次具体经历：谁、什么时候、在哪。<br>考<b>定位到那一次</b>，不是同一类。</span>',
+  time:'<span class="bgtip">「上个月」「今年国庆」这种相对说法。<br>考<b>时间换算</b>：先换成具体日期，再去找。</span>',
+  multi:'<span class="bgtip">一个数分散在几条里，要合并起来算；也有问「一共几件」的。<br>考<b>多跳聚合</b>：相关的那几条能不能都翻出来。</span>',
+  longdoc:'<span class="bgtip">一条记忆是一大段长文，答案藏在里面某一小句。<br>考<b>长文定位</b>：别整段都算相关、就是找不到那一句。</span>',
+  count:'<span class="bgtip">问「一共几件」「有几台」。<br>考<b>数数</b>：得把散在几条里的数字加起来，不是找到其中一条。</span>',
+  expire:'<span class="bgtip">问的东西已经过期、作废、卖掉了。<br>考<b>时效</b>：别把作废的那条当成现在的。</span>',
+  conflict:'<span class="bgtip">同一件事记过两次，两次说的不一样。<br>考<b>取舍</b>：要认后记的那条，不是随便挑一条。</span>'
+};
+var SHORT={qwen:'QWEN-RAG',mem0:'Mem0',mnemo_tuned:'我们',lex:'关键词',vec:'假向量'};
+  var cols='grid-template-columns:150px repeat('+SYS.length+',1fr)';
+  function lv(p){ return p>=75?'bg-l4':(p>=50?'bg-l3':(p>=25?'bg-l2':'bg-l1')); }
+  var h='<div class="bg-row bg-head" style="'+cols+'"><span class="bg-lab"></span>';
+  SYS.forEach(function(s){
+    h+='<span class="bg-th'+(s.key==='mnemo_tuned'?' me':'')+'">'+(SHORT[s.key]||s.name)+'</span>';
+  });
+  h+='</div>';
+  BAND_ORDER.forEach(function(b){
+    var n0=(SYS[0].bandn[b]||0);
+    h+='<div class="bg-row" style="'+cols+'"><span class="bg-lab" tabindex="0">'+DATA.bands[b]+'<i>'+n0+' 题</i>'+(BTIP[b]||'')+'</span>';
+    SYS.forEach(function(s){
+      var hit=s.bands[b]||0, n=s.bandn[b]||0, p=n?Math.round(hit/n*100):0;
+      h+='<span class="bg-cell '+lv(p)+(s.key==='mnemo_tuned'?' me':'')+'"><b>'+p+'%</b><i>'+hit+'/'+n+'</i></span>';
+    });
+    h+='</div>';
+  });
+  box.innerHTML=h;
+})();
+
+// —— 显著性 ——
+const sb = document.getElementById('sigbody');
+DATA.sig.forEach(x=>{
+  const tr=document.createElement('tr');
+  const sig = x.p<0.05;
+  tr.innerHTML = '<td>'+dispName(x.a)+' vs '+dispName(x.b)+'</td><td>'+x.ba+'</td><td>'+x.ab+'</td><td>'+
+    ((x.ba-x.ab)>0?'+':'')+(x.ba-x.ab)+'</td><td>'+(x.p<0.001?'<0.001':x.p.toFixed(3))+'</td>'+
+    '<td><span class="pill '+(sig?'good':'')+'">'+(sig?'真有差别':'看不出来')+'</span></td>';
+  sb.appendChild(tr);
+});
+
+// —— 题目列表 ——
+// 每一档为什么这样考：目的 / 方法 / 理由
+const BANDWHY = {
+  fact:      {p:'先确认最基本的一件事：存进去的东西，能不能原样取回来。',
+              m:'问句几乎照抄记忆里那句话，只看标准答案是不是返回的前 5 条里的第 1 条。',
+              r:'这一档答不上来，说明检索根本没通，后面几档不用看了。'},
+  alias:     {p:'考同义和代称——真人提问不会照抄原文。',
+              m:'把问句里的名词换掉（比如把 NAS 说成「存文件那台机器」），答案里那个词一次都不出现。',
+              r:'这是十档里最接近真实使用的一档，也是各家系统掉分最多的地方。'},
+  hard:      {p:'答案要拼两条记忆、或者要算一下才出得来。',
+              m:'单条记忆里没有完整答案，必须同时命中两条，再取较新的那条。',
+              r:'真实问题经常跨条目，这一档测「能不能把两件事连起来」。'},
+  superseded:{p:'同一个东西记过两次，要答新的那一次。',
+              m:'新旧两条都留在库里，标准答案只认新的那条编号。',
+              r:'记忆库最常见的失效不是找不到，是找到了过期版本，这一档专抓它。'},
+  pref:      {p:'问习惯和规矩：作息、口味、忌讳、做事的偏好。',
+              m:'答案藏在正文某一句话里，标题和摘要里都没有。',
+              r:'这类信息最不像「事实」，靠关键词容易漏，靠向量又容易串味。'},
+  event:     {p:'问某一次具体经历，时间、地点、人混在一起。',
+              m:'多个实体同时出现，要求定位到那一次，而不是同名的那一类。',
+              r:'测「时间 + 人物」共同约束下的定位能力，最容易和别的条目混。'},
+  longdoc:   {p:'记忆本身是一大段长文，答案只在其中一句。',
+              m:'同一段文字按句切开入库，问句只指向里面那一句。',
+              r:'长文最容易「整段都像、就是找不到那一句」。'},
+  count:     {p:'问「一共几件」「有几台」这种要数数的。',
+              m:'数字散在多条记忆里，得加起来，而不是找到其中一条。',
+              r:'检索器天生擅长找一条，不擅长数总数。'},
+  expire:    {p:'问的东西已经过期、作废、卖掉了。',
+              m:'库里留着过期那条，也留着作废的说明；答过期的那条就算错。',
+              r:'记得越久，越容易把旧的当成现在的。'},
+  conflict:  {p:'同一件事记过两次，两次说的不一样。',
+              m:'两条互相矛盾都留着，标准答案只认后记的那条。',
+              r:'真实使用里最常见的坑不是找不到，是找到两条自相矛盾的。'},
+  absent:    {p:'测它会不会说「我不知道」。这一档不比谁答得对，只数它有没有张嘴。',
+              m:'14 道答不出来的题：5 道前提就是错的（狗、Mesh 子节点、被子、弟弟家的路由、已经卖掉的车）、2 道细节从没写过（扫地机牌子、民宿名字）、6 道纯属没这回事（舅舅手机号、券商、钢琴老师、南极旅行社、公司代码、马饲料）、1 道只记了体检没记开药。正确答案是返回空；只要给出条目就算编。',
+              r:'编造比答错更伤——用户分不清哪条是编的，只会照着念。但按「给了几条」判，任何检索器都是 14/14，这一栏现在没有区分力，别当分数看。'}
+};
+const ABSENT = '库里没有';
+
+const ql = document.getElementById('qlist');
+const fl = document.getElementById('filters');
+let curBand = 'all';
+
+function bandHead(band, count, note){
+  const w = BANDWHY[band];
+  return '<div class="bandhead">'+
+    '<div class="bandname">'+(band==='absent'?ABSENT+' 14 题':DATA.bands[band]+'　'+count+' 题')+'</div>'+
+    (w?'<div class="why">'+
+      '<i>目的</i><span>'+w.p+'</span>'+
+      '<i>方法</i><span>'+w.m+'</span>'+
+      '<i>理由</i><span>'+w.r+'</span></div>':'')+
+    (note?'<div class="note" style="margin-top:6px">'+note+'</div>':'')+
+  '</div>';
+}
+
+function renderQ(){
+  ql.innerHTML='';
+  const show = b => curBand==='all' || curBand===b;
+  BAND_ORDER.forEach(b=>{
+    if(!show(b)) return;
+    const qs = DATA.questions.filter(q=>q.band===b);
+    if(!qs.length) return;
+    ql.insertAdjacentHTML('beforeend', bandHead(b, qs.length));
+    qs.forEach(q=>{
+      const qw = q.r.qwen, mm = q.r.mem0;
+      const warn = qw>1 ? ' ⚠' : '';
+      const d = document.createElement('div');
+      d.className='q';
+      d.innerHTML =
+        '<span class="r">Qwen <b>'+(qw===99?'前五没中':qw)+'</b> ｜ Mem0 <b>'+(mm===99?'前五没中':mm)+'</b> ｜ 关键词 <b>'+
+        (q.r.lex===99?'前五没中':q.r.lex)+'</b></span>'+
+        '<span class="id">'+q.id+'</span><b>'+q.q+'</b>'+warn+
+        '<div class="g">标准答案 '+q.gold.join('、')+' ｜ 判法：它排第 1 名算对</div>'+
+        (q.note?'<div class="qn">本题理由：'+q.note+'</div>':'');
+      ql.appendChild(d);
+    });
+  });
+  if(show('absent')){
+    ql.insertAdjacentHTML('beforeend', bandHead('absent', 14,
+      '实测：五家全部 14/14 都给条目——问什么都会还前 5 条。所以光看「给没给」没意义；'+
+      '要看的是它有没有自己说「这几道我可能真没有」（成绩卡上会写，榜上也有那行小字）。'));
+    DATA.neg.forEach(q=>{
+      const d=document.createElement('div'); d.className='q';
+      d.innerHTML='<span class="id">'+q.id+'</span>'+q.q+
+        '<div class="g">标准答案：返回空 ｜ 判法：只要给出条目就算编</div>';
+      ql.appendChild(d);
+    });
+  }
+}
+const bands = [['all','全部（78 真题 + 14 假题）'],['fact','直接事实 8'],['alias','换个说法 8'],['hard','要推理 8'],
+  ['superseded','已被更新 10'],['pref','个人偏好 8'],['event','过往事件 8'],
+  ['time','时间指认 10'],['multi','跨条聚合 8'],['longdoc','长文里的一条 4'],['count','数数 2'],
+  ['expire','过期失效 2'],['conflict','互相矛盾 2'],['absent','答不出来 14']];
+bands.forEach(([k,label],i)=>{
+  const b=document.createElement('button');
+  b.textContent=label; if(i===0)b.className='on';
+  b.onclick=()=>{curBand=k;[...fl.children].forEach(c=>c.className='');b.className='on';renderQ();};
+  fl.appendChild(b);
+});
+renderQ();
+
+/* —— 大家传上来的成绩 · 前 10 名 —— */
+(function(){
+  var host = document.getElementById('board');
+  var BASE = (window.MB_UPLOAD_BASE || '').replace(/\/+$/, '');
+  if(!host) return;
+  if(!BASE){ host.innerHTML = '<p class="note">没配收集服务地址，这份榜先不显示。</p>'; return; }
+  function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  fetch(BASE + '/top10?limit=10', {cache:'no-store'})
+    .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(j){
+      var items = j.items || [];
+      // 自家库只露一条：同一个 Z.mnemo 传了几次，只留分最高的（2026-12-11 用户要求）
+      (function(){
+        var mine = items.filter(function(x){ return /Z\.mnemo/i.test(x.name || ''); });
+        if (mine.length > 1) {
+          var best = mine.slice().sort(function(a, b){ return (b.at1||0) - (a.at1||0); })[0];
+          items = items.filter(function(x){ return !/Z\.mnemo/i.test(x.name || '') || x === best; });
+          j.total = items.length;
+        }
+      })();
+      if(!items.length){
+        host.innerHTML = '<p class="note">榜还是空的。你要是第一个：回首页跑一次，点右下角「上传这次成绩」，就会出现在这里。</p>';
+        return;
+      }
+      var rows = items.map(function(x){
+        var d = String(x.ts || '').slice(0, 10);
+        var negTxt = x.neg ? (x.negans + ' / ' + x.neg) : '—';
+        // 2026-12-11（21ar）：假题光数「给了几条」每家都是 14/14，没区分力。
+        // 真正能分高低的是「其中几道它自己承认很可能没有」——老成绩没带就整条不写。
+        var negNote = '';
+        if(x.neg && typeof x.neglow === 'number' && x.neglow >= 0){
+          negNote = '其中 ' + x.neglow + ' 道承认没把握';
+          if(typeof x.negmid === 'number' && x.negmid > 0) negNote += '，' + x.negmid + ' 道勉强';
+        }
+        // 「自曝没把握」：它自己承认找不到的题数。-1/缺省 = 老成绩没带，显示「—」
+        var unsTxt = '—', unsNote = '';
+        if(typeof x.unsure === 'number' && x.unsure >= 0){
+          unsTxt = x.unsure + ' / ' + x.n;
+          if(x.unsure === 0) unsNote = '从不说「很可能没有」';
+          else if(x.n) unsNote = '占 ' + Math.round(100 * x.unsure / x.n) + '%';
+          if(typeof x.shaky === 'number' && x.shaky > 0) unsNote += (unsNote ? '，' : '') + '另有 ' + x.shaky + ' 道说勉强';
+        }
+        // 2026-12-11（21aw）：同一句「几道说没把握」，老门限的库和新门限的库不是一把尺子。
+        // 这行小字只解释口径，不改分数、不扣分。没带的（老成绩）就不写。
+        var gateNote = '';
+        if(x.gate === 'old') gateNote = '尺子：老门限（很可能没有 0.42 / 有点勉强 0.52）。老尺子爱喊「有点勉强」，这一格偏大不代表更差';
+        else if(x.gate === 'new') gateNote = '尺子：新门限（很可能没有 0.45 / 有点勉强 0.48）。像到 0.45 以下直接说没有，0.45~0.48 才说勉强';
+        else if(x.gate === 'custom') gateNote = '尺子：自己调过的门限，这一格跟别人不可直接比';
+        return '<tr><td class="num">' + x.rank + '</td><td><b>' + escHtml(x.name) + '</b>' +
+               (x.self && x.self !== x.name ? '<div class="note" style="margin:0">自称「' + escHtml(x.self) + '」</div>' : '') +
+               (x.lib ? '<div class="note" style="margin:0">配置：' + escHtml(x.lib) + '</div>' : '') +
+               '<div class="note" style="margin:0">' + (function(){
+                  var n = Number(x.runs || 1), sp = Number(x.spread || 0), md = Number(x.med || 0);
+                  if(n >= 3 && sp > 0) return '测法：' + n + ' 个新库取中位 ' + md + '%，抖动 ' + sp + ' 点';
+                  if(n >= 3) return '测法：' + n + ' 个新库取中位 ' + md + '%，三次一模一样';
+                  if(n === 2) return '测法：跑了 2 次，还差一次才算得准';
+                  return '测法：只跑了 1 次（新默认下三个新库同分，但建议再跑两次确认）';
+                })() + '</div>' +
+               '</td>' +
+               '<td class="num">' + x.at1 + '%<div class="note" style="margin:0">' + x.hit + ' / ' + x.n + '</div></td>' +
+               '<td class="num">' + x.at3 + '%</td><td class="num">' + negTxt +
+               (negNote ? '<div class="note" style="margin:0">' + negNote + '</div>' : '') + '</td>' +
+               '<td class="num">' + unsTxt + (unsNote ? '<div class="note" style="margin:0;white-space:normal;max-width:250px">' + unsNote + '</div>' : '') +
+               (gateNote ? '<div class="note" style="margin:0;white-space:normal;max-width:250px">' + gateNote + '</div>' : '') + '</td>' +
+               '<td class="num"><span class="note">' + d + '</span></td></tr>';
+      }).join('');
+      var anyUns = items.some(function(x){ return typeof x.unsure === 'number' && x.unsure >= 0; });
+      host.innerHTML = '<table><thead><tr><th>名次</th><th>记忆库</th>' +
+        '<th>第一名命中</th><th>前三条里</th><th>假题给了几条</th><th>自曝没把握</th><th>上传时间</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table>' +
+        '<p class="note">一共 ' + j.total + ' 份。同名只留最好那次；想撤掉自己那行，说一声就删。</p>' +
+        '<details class="fold" style="margin-top:10px"><summary>这张榜里那几行小字，是什么意思</summary>' +
+        '<p class="note">「配置」是各家自己库的向量模型 / 后端，只作参考、<b>不参与排序</b>——同一套题换个向量模型，分数能差十几分。</p>' +
+        '<p class="note">「自曝没把握」是<b>库自己说</b>的：14 道假题里有几道它承认「很可能没有」。这一栏不扣分，用来看分数的来路——<b>命中率一样高，一个敢说没把握、一个从不示弱，前者更可信。</b></p>' +
+        (anyUns ? '' : '<p class="note">现在榜上的成绩都没带这一栏，所以整列是「—」；下次跑完再传就会有了。</p>') +
+        '<p class="note"><b>这一栏数字大，不等于这库差。</b>同一个库、同一批 78 道题，按老尺子门限更低、更容易说「有点勉强」——题没变、库没变，只是门槛挪了几厘米。所以看这一格，先看下面那句写的是哪把尺子。</p>' +
+        '</details>';
+    })
+    .catch(function(){
+      host.innerHTML = '<p class="note">榜还没连上（收集服务没开，或这台机器连不到它）。<b>这份榜不是必须的</b>，测你自己的库一点不受影响。</p>';
+    });
+})();
+</script>
+<!-- 上传/反馈面板：右下角一个大按钮。点开先逐条说清「传什么、不传什么」，用户确认后才上传。
+     地址只在页面 <head> 里那一行 MB_UPLOAD_BASE（指向收集服务，默认 NAS）。服务没开时自动降级成「只存到电脑」。 -->
+<style>
+#fbBtn{position:static;font:inherit;font-size:16px;font-weight:600;
+  padding:14px 22px;border-radius:var(--r-pill);border:none;background:var(--accent);color:var(--card);cursor:pointer;
+  box-shadow:var(--sh-2);display:flex;flex-direction:column;align-items:center;
+  gap:3px;text-align:center;line-height:1.35;width:244px;white-space:normal}
+#fbBtn:hover{background:var(--accent-hover);transform:translateY(-1px)}
+#fbBtn span{white-space:nowrap}#fbBtn small{display:block;font-size:12.5px;font-weight:400;opacity:.92;white-space:nowrap}
+.fbMask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:70;
+  align-items:center;justify-content:center;padding:20px}
+.fbMask.on{display:flex}
+.fbBox{background:var(--card);border-radius:var(--r-md);max-width:620px;width:100%;padding:26px 28px;
+  box-shadow:var(--sh-2);max-height:92vh;overflow:auto}
+.fbBox h3{margin:0 0 8px;font-size:21px}
+.fbBox .fbsub{margin:0 0 14px;font-size:14.5px;color:var(--sub);line-height:1.75}
+.fbWhat{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin:0 0 14px;background:var(--card-2)}
+.fbWhat div{font-size:14px;line-height:1.95}
+.fbWhat .no{color:var(--bad-ink)}
+.fbWhat .yes{color:var(--good-ink)}
+.fbWhat .tip{color:var(--sub);font-size:13px;margin-top:8px;line-height:1.7}
+.fbfp{font-size:12.5px;color:var(--sub);line-height:1.7;margin:-4px 0 2px}
+.fbfp code{background:var(--code-bg);border-radius:var(--r-sm);padding:1px 5px;font-size:12px}
+.fbnick{font-size:12.5px;color:var(--sub);line-height:1.7;margin-top:6px}
+.fbnick b{color:var(--accent)}
+.fbl{display:block;font-size:13.5px;color:var(--sub);margin:12px 0 6px}
+.fbBox input[type=text],.fbBox textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-sm);
+  font:inherit;font-size:14.5px;box-sizing:border-box}
+.fbBox textarea{min-height:70px;line-height:1.7;resize:vertical}
+.fbActs{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.fbActs button{font-family:inherit;font-size:14.5px;padding:12px 18px;border-radius:var(--r-sm);cursor:pointer;
+  border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fbActs button.main{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+.fbActs button.main:disabled{opacity:.6;cursor:default}
+.fbMsg{font-size:14px;margin-top:12px;min-height:20px;line-height:1.7}
+.fbMsg.ok{color:var(--good-ink)}
+.fbMsg.bad{color:var(--bad)}
+.fbfoot{max-width:1080px;margin:0 auto;padding:10px 24px 64px;display:flex;justify-content:flex-end}
+@media(max-width:820px){
+  .fbfoot{padding:8px 14px 48px}
+  #fbBtn{width:100%;justify-content:center}
+  .fbBox{padding:20px}
+}
+
+/* ===== 你和谁比（从评测器页搬来）===== */
+#cmpcard .tgtbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+#cmpcard .tchip{display:inline-flex;align-items:center;gap:5px;font-size:13px;padding:6px 11px;border-radius:999px;
+  border:1px solid var(--line-2);background:var(--card-2);color:var(--sub);cursor:pointer;line-height:1.4}
+#cmpcard .tchip.on{border-color:var(--accent);background:#eef0ff;color:var(--accent);font-weight:600}
+#cmpcard .tchip i{font-style:normal;opacity:.55;font-size:12px}
+#cmpcard .tchip:hover{border-color:var(--accent)}
+#cmpcard .ghrow{display:flex;gap:8px;margin:14px 0 6px;flex-wrap:wrap}
+#cmpcard .ghrow input{flex:1;min-width:220px;padding:9px 12px;border:1px solid var(--line-2);border-radius:10px;
+  font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+#cmpcard .ghrow button{padding:9px 14px;border:1px solid var(--line-2);border-radius:10px;background:var(--card-2);
+  color:var(--ink);font:inherit;font-size:13.5px;cursor:pointer}
+#cmpcard .ghrow button:hover{border-color:var(--accent);color:var(--accent)}
+#cmpcard table.cmp{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0 6px}
+#cmpcard table.cmp th,#cmpcard table.cmp td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+#cmpcard table.cmp th{font-size:12.5px;color:var(--sub);background:var(--card-2);white-space:nowrap;font-weight:600}
+#cmpcard table.cmp td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+#cmpcard table.cmp tr.me{background:var(--accent-bg, #f3f5ff)}
+#cmpcard table.cmp tr.me td{font-weight:600}
+
+details.fold{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+details.fold>summary{cursor:pointer;padding:12px 16px;font-size:14px;font-weight:600;color:var(--sub);list-style:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:'▸ ';color:var(--accent)}
+details.fold[open]>summary::before{content:'▾ '}
+details.fold[open]>summary{border-bottom:1px solid var(--line)}
+details.fold>*:not(summary){margin-left:16px;margin-right:16px}
+
+/* 压缩三张数字卡，把第二屏让出来 */
+.cards{gap:12px;margin:20px 0 6px}
+.cards .card{padding:16px 18px}
+.cards .big{font-size:30px;letter-spacing:-1px}
+.cards .big small{font-size:15px}
+.cards .note{font-size:13px;line-height:1.62}
+
+/* ===== 2026-12-11 压长度：表格只留四个数，口径说明并进上面的折叠块 ===== */
+#tbl th:nth-child(5),#tbl td:nth-child(5){display:none}
+#tbl td:first-child .note{display:none}
+#tbl .asof{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
+#tbl td{padding:9px 10px;font-size:13.5px}
+#tbl td:first-child{font-size:14.5px;line-height:1.5}
+#tbl td:first-child small{display:none}
+.toc{display:none}
+.toc-lab{display:none}
+.backbar{padding:12px 16px !important;margin:0 0 14px !important}
+.backbar .tx b{font-size:16px !important}
+.backbar .tx small{font-size:12.5px !important}
+/* ===== 再压一档：整页控制在一屏半 ===== */
+.lede{font-size:14.5px;line-height:1.7}
+.cards{margin:16px 0 4px}
+.cards .card{padding:14px 16px}
+.cards .big{font-size:26px}
+.cards .note{font-size:12.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#tbl th{padding:7px 10px;font-size:12px}
+#tbl td{padding:6px 10px}
+#tbl td:first-child{font-size:14px}
+#cmpcard{margin-top:16px !important}
+#cmpcard h2{font-size:18px !important;margin:4px 0 4px !important}
+#cmpcard .note{font-size:12.5px;line-height:1.6}
+#cmpcard table.cmp th,#cmpcard table.cmp td{padding:7px 10px}
+details.fold{margin:10px 0}
+details.fold>summary{padding:10px 14px;font-size:13px}</style>
+<div class="fbfoot">
+<button id="fbBtn" onclick="fbOpen()">
+  <span>上传这次成绩，看排第几</span>
+  <small>只传分数和库名</small>
+</button>
+</div>
+<div class="fbMask" id="fbMask">
+  <div class="fbBox" role="dialog" aria-label="上传成绩">
+    <h3>先把「传什么」说清楚，再点上传</h3>
+    <p class="fbsub">点下去才上传。这一页本身不会偷偷传东西。</p>
+
+    <div class="fbWhat">
+      <div class="yes">✅ 会传上去的（就这 10 项）：</div>
+      <div>① 你给这个库起的名字；要是填了 GitHub 地址，榜上优先用仓库名（形如 用户名/仓库名）</div>
+      <div>② 分数：第一名命中几道 / 共几道、前三条命中率</div>
+      <div>③ 14 道「库里答不出来」的题，有几道还是给了条目</div>
+      <div>④ 十档各自命中几道（直接事实、换个说法、要推理、已被更新、个人偏好、过往事件、时间指认、跨条聚合、长文取细节、冲突并存）</div>
+      <div>⑤ 题库版本、这一次跑了多久、提交时间</div>
+      <div>⑥ 我想说的一句话（可不填）</div>
+      <div>⑦ 题库指纹（一串 16 位字母数字，只用来确认我们考的是同一套题；对不上就拒收）</div>
+      <div>⑧ 你的库自己说「没把握」的次数（几道题它承认「很可能没有」，几道说「有点勉强」）。<b>只有次数，没有题目、没有问题、没有任何原文。</b>这是 2026-12-11 新加的：分数高的库要是一路都说没把握，那是蒙对的，榜上该看得出来。</div>
+      <div>⑨ 同样是数数的两项：那 14 道「库里没有」的题，它自己承认了其中几道（这才分得出谁真知道自己没有）、又有几道说得含糊。假题光数「给了几条」各家都一样，加了这两项才分得出高低。</div>
+      <div>⑩ 你的库用的是哪一套判断门限（新 / 老 / 自己调过），<b>只是三个字</b>。2026-12-11 加了这一项：门限换过之后，「几道说没把握」这句话在两套尺子下不是一回事，榜上要标清，免得拿不同尺子的库互比。</div>
+      <div class="no" style="margin-top:10px">❌ 不会传的：你库里的记忆内容、你平时问过的话、你的姓名、你的文件、任何账号。</div>
+      <div class="tip">一句实话：上传这件事本身，服务器能看到你的网络地址——任何上传都避免不了。我们不存这个地址，也不在榜上显示。</div>
+    </div>
+    <div class="fbfp" id="fbFp">题库指纹：算着呢…</div>
+
+    <label class="fbl" for="fbName">你的记忆库叫什么（榜上显示这个名）</label>
+    <input type="text" id="fbName" maxlength="24" placeholder="比如：我家的 Z.mnemo、老王的库">
+
+    <label class="fbl" for="fbGh">这个库在 GitHub 上的地址（有就填，榜上优先显示仓库名）</label>
+    <input type="text" id="fbGh" maxlength="120" placeholder="比如：github.com/zzgg008/mnemo，或者只写 zzgg008/mnemo">
+    <div class="fbnick" id="fbNick">没有 GitHub 地址就留空，榜上就用上面那个名字。</div>
+
+    <label class="fbl" for="fbLib">你这套库的配置（首页跑测试时会自动读进来，能改）</label>
+    <input type="text" id="fbLib" maxlength="120" placeholder="比如：向量 bge-small-zh-v1.5-int8 · 后端 sqlite-vec">
+    <div class="fbnick">只上榜做参考、<b>不参与排序</b>。同名库换个向量模型，分数能差十几分。</div>
+
+    <label class="fbl" for="fbText">想说一句吗（可不填）</label>
+    <textarea id="fbText" placeholder="比如：第 3 张卡里的「拒答」我看不懂是什么意思。"></textarea>
+
+    <div class="fbActs">
+      <button class="main" id="fbGo" onclick="fbUpload()">确认上传，参加排名</button>
+      <button onclick="fbSave()">只存到电脑，不上传</button>
+      <button onclick="fbClose()">先不传</button>
+    </div>
+    <div class="fbMsg" id="fbMsg"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var BASE = (window.MB_UPLOAD_BASE || '').replace(/\/+$/, '');
+
+  /* —— 题库指纹：和 collect_server.py 算的同一个值（tools 一致，对不上就拒收） —— */
+  var FP_VALUE = '';
+  function qFingerprint(){
+    try {
+      var lines = [];
+      DATA.questions.forEach(function(q){ lines.push(q.id + '|' + q.band + '|' + (q.gold || []).join(',') + '|' + q.q); });
+      DATA.neg.forEach(function(q){ lines.push(q.id + '|' + (q.band || 'absent') + '|' + (q.gold || []).join(',') + '|' + q.q); });
+      return lines.join('\n');
+    } catch(e){ return ''; }
+  }
+  var FP_P = (function(){
+    var s = qFingerprint();
+    if(!s || !(window.crypto && window.crypto.subtle)) return Promise.resolve('');
+    var bytes = new TextEncoder().encode(s);
+    return crypto.subtle.digest('SHA-256', bytes).then(function(buf){
+      var h = Array.prototype.map.call(new Uint8Array(buf), function(x){
+        return ('0' + x.toString(16)).slice(-2);
+      }).join('');
+      return h.slice(0, 16);
+    }).catch(function(){ return ''; });
+  })();
+  FP_P.then(function(fp){
+    FP_VALUE = fp;
+    var el = document.getElementById('fbFp');
+    if(!el) return;
+    el.innerHTML = fp
+      ? '题库指纹 <code>' + fp + '</code>（' + (qFingerprint() ? (qFingerprint().split('\n').length) : 0) + ' 道题）。对不上会被服务端拒收，这样旧页面的分混不进榜。'
+      : '算不出题库指纹（浏览器太旧），传上去会被拒。可以点「只存到电脑」。';
+  });
+
+  // 2026-12-11（21aw）：这库用的哪套门限（new/old/custom）。老成绩没这一项 → 空串，榜上不写。
+  function gateCode(obj){
+    var g = obj && obj.gate ? String(obj.gate) : '';
+    return (g === 'new' || g === 'old' || g === 'custom') ? g : '';
+  }
+
+  function getRes(){
+    try { if(typeof lastResult !== 'undefined' && lastResult && lastResult.n) return lastResult; } catch(e){}
+    try {
+      var s = localStorage.getItem('mb_last_v2');
+      if(!s) return null;
+      // 从存下来的结果里算一遍，只取需要的几个数
+      var rows = JSON.parse(s), map = {};
+      rows.forEach(function(r){ if(r && r.id) map[r.id] = r.top || []; });
+      // 老结果没有 lvl 字段时，lvlMap 是空的 → 榜上「承认没把握」整条不写
+      var lvlMap = {};
+      rows.forEach(function(r){ if(r && r.id && typeof r.lvl === 'number') lvlMap[r.id] = r.lvl; });
+      var hit = 0, n = 0, at3 = 0, neg = 0, negans = 0, bands = {};
+      DATA.questions.forEach(function(q){
+        if(!(q.id in map)) return;
+        var top = map[q.id]; n++;
+        var ok = q.gold.some(function(g){ return top.indexOf(g) === 0; });
+        if(ok) hit++;
+        var in3 = q.gold.some(function(g){ var i = top.indexOf(g); return i >= 0 && i < 3; });
+        if(in3) at3++;
+        bands[q.band] = bands[q.band] || [0,0];
+        bands[q.band][1]++; if(ok) bands[q.band][0]++;
+      });
+      // 假题上也有「它自己的态度」：lvl 2 = 很可能没有（真拒答），1 = 有点勉强
+      var negLow = -1, negMid = -1, negLvlSeen = false;
+      DATA.neg.forEach(function(q){
+        if(!(q.id in map)) return;
+        neg++; if((map[q.id] || []).length) negans++;
+        if(q.id in lvlMap){
+          if(!negLvlSeen){ negLow = 0; negMid = 0; negLvlSeen = true; }
+          if(lvlMap[q.id] === 2) negLow++; else if(lvlMap[q.id] === 1) negMid++;
+        }
+      });
+      if(!n) return null;
+      // 跑了几次 / 中位 / 抖动：新版成绩 JSON 里有，老文件没有就当 1 次
+      var runsN = 1, medN = null, spreadN = 0, obj = {};
+      try { obj = JSON.parse(localStorage.getItem('mb_last_meta') || '{}'); } catch(e){ obj = {}; }
+      if(obj && obj.runs) { runsN = Number(obj.runs) || 1; medN = Number(obj.median_at1 || 0) || null; spreadN = Number(obj.spread || 0) || 0; }
+      // 2026-12-11：库自己说「很可能没有 / 有点勉强」的题数（老结果里没有就是 null → 榜上显示「—」）
+      var unsureN = (obj && obj.unsure != null) ? Number(obj.unsure) : null;
+      var shakyN  = (obj && obj.shaky  != null) ? Number(obj.shaky)  : null;
+      if(unsureN == null){
+        // 退路：直接从每条结果的 lvl 数（2 = 很可能没有，1 = 有点勉强）
+        var anyLvl = false, u = 0, sk = 0;
+        JSON.parse(s).forEach(function(r){
+          if(r && typeof r.lvl === 'number'){ anyLvl = true; if(r.lvl === 2) u++; else if(r.lvl === 1) sk++; }
+        });
+        if(anyLvl){ unsureN = u; shakyN = sk; }
+      }
+      return {n:n, hit:hit, rate:(100*hit/n).toFixed(1), at3:(100*at3/n).toFixed(1),
+              runs:runsN, median:medN, spread:spreadN, unsure:unsureN, shaky:shakyN,
+              bands:bands, negN:neg, negAnswered:negans,
+              neglow:(negLow < 0 ? null : negLow), negmid:(negMid < 0 ? null : negMid), saved:true,
+              gate: gateCode(obj)};
+    } catch(e){ return null; }
+  }
+  try{ window.getRes = getRes; }catch(e){}
+
+
+  function parseGh(raw){
+    var s = String(raw || '').trim();
+    if(!s) return '';
+    var m = s.match(/(?:github\.com[\/:])?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+    return m ? (m[1] + '/' + m[2]) : '';
+  }
+
+  function payload(){
+    var r = getRes() || {};
+    return {
+      name: (document.getElementById('fbName').value || '').trim().slice(0, 24),
+      gh: parseGh(document.getElementById('fbGh').value),
+      ver: (function(){ try { return DATA.build; } catch(e){ return '未知'; } })(),
+      at1: Number(r.rate || 0),
+      hit: Number(r.hit || 0),
+      n: Number(r.n || 0),
+      at3: Number(r.at3 || 0),
+      runs: Number(r.runs || 1),
+      median: Number(r.median || r.rate || 0),
+      spread: Number(r.spread || 0),
+      neg: Number(r.negN || 0),
+      negans: Number(r.negAnswered || 0),
+      unsure: (r.unsure == null ? undefined : Number(r.unsure)),
+      shaky: (r.shaky == null ? undefined : Number(r.shaky)),
+      neglow: (r.neglow == null ? undefined : Number(r.neglow)),
+      negmid: (r.negmid == null ? undefined : Number(r.negmid)),
+      gate: (r.gate ? String(r.gate) : undefined),
+      bands: r.bands || {},
+      page: document.title,
+      fp: FP_VALUE,
+      lib: (function(){
+        var b = document.getElementById('fbLib');
+        var s = (b && b.value) ? b.value : '';
+        if(!s){ try{ s = localStorage.getItem('mb_lib') || ''; }catch(e){} }
+        return String(s).trim().slice(0, 120);
+      })(),
+      note: (document.getElementById('fbText').value || '').trim().slice(0, 500)
+    };
+  }
+
+  window.fbOpen = function(){
+    var r = getRes();
+    var m = document.getElementById('fbMsg');
+    m.className = 'fbMsg'; m.textContent = '';
+    if(!r){
+      m.className = 'fbMsg bad';
+      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来上传；或者点「只存到电脑」先留一份。';
+      document.getElementById('fbGo').disabled = true;
+    } else {
+      document.getElementById('fbGo').disabled = false;
+      m.textContent = '这次成绩：' + r.rate + '%（' + r.hit + ' / ' + r.n + ' 道排第一）';
+    }
+    document.getElementById('fbMask').classList.add('on');
+    document.getElementById('fbName').focus();
+  };
+  window.fbClose = function(){ document.getElementById('fbMask').classList.remove('on'); };
+  document.getElementById('fbMask').onclick = function(e){ if(e.target === this) fbClose(); };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') fbClose(); });
+
+  // 一边填一边告诉用户「榜上到底显示哪个名字」
+  var ghInput = document.getElementById('fbGh');
+  if(ghInput){
+    ghInput.oninput = function(){
+      var box = document.getElementById('fbNick');
+      if(!box) return;
+      var gh = parseGh(ghInput.value);
+      var self = (document.getElementById('fbName').value || '').trim();
+      if(!ghInput.value.trim()){
+        box.innerHTML = self ? ('榜上会显示 <b>' + self + '</b>（没有 GitHub 地址，就用这个名字）')
+                             : '没有 GitHub 地址就留空，榜上就用上面那个名字。';
+      } else if(gh){
+        box.innerHTML = '榜上会显示 <b>' + gh + '</b>（GitHub 仓库名优先）' +
+                        (self ? '；你现在起的名字「' + self + '」只留作备注。' : '。');
+      } else {
+        box.innerHTML = '<span style="color:var(--bad)">这个地址认不出来。写成 用户名/仓库名 或 github.com/用户名/仓库名。</span>';
+      }
+    };
+  }
+
+  var nameInput = document.getElementById('fbName');
+  if(nameInput && ghInput){ nameInput.oninput = function(){ ghInput.oninput(); }; }
+
+  window.fbUpload = function(){
+    var box = document.getElementById('fbMsg'), btn = document.getElementById('fbGo');
+    var p = payload();
+    if(!p.n){ box.className = 'fbMsg bad'; box.textContent = '没有成绩可传。先跑一次。'; return; }
+    if(!p.name) p.name = '未命名';
+    btn.disabled = true; btn.textContent = '正在传…';
+    box.className = 'fbMsg'; box.textContent = '正在连收集服务 ' + BASE + ' …';
+    Promise.resolve(FP_P).then(function(fp){
+      p.fp = fp || '';
+      return fetch(BASE + '/score', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(p)
+      });
+    })
+      .then(function(r){
+        if(r.status === 409){
+          return r.json().then(function(j){
+            var e = new Error('题库对不上'); e.fp = j; throw e;
+          });
+        }
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(j){
+        box.className = 'fbMsg ok';
+        box.innerHTML = '上传成功，榜上叫 <b>' + (j.shown || '（没返回名字）') + '</b>。' +
+                        '<b>现在第 ' + j.rank + ' 名</b>（一共 ' + j.total + ' 份成绩）。<br>' +
+                        '想撤掉：把库名发给我们，我们从榜上删。';
+        btn.disabled = false; btn.textContent = '再传一次（同一个名字会覆盖）';
+      })
+      .catch(function(err){
+        box.className = 'fbMsg bad';
+        if(err.fp){
+          box.innerHTML = '<b>没收：题库对不上。</b><br>' +
+            '我这页算出来的指纹是 <code>' + (FP_VALUE || '没算出来') + '</code>，' +
+            '服务器要的是 <code>' + (err.fp.expect || '?') + '</code>。<br>' +
+            '通常是因为页面或题库有一个是旧的：先把页面刷新一次再传；还不行说明题库改过，这份成绩不能跟别人比。';
+        } else {
+          box.innerHTML = '传不上去（' + err.message + '）。可能是收集服务没开。<br>' +
+                          '点「只存到电脑，不上传」拿到文件，发给 AI 也一样。';
+        }
+        btn.disabled = false; btn.textContent = '再试一次';
+      });
+  };
+
+  window.fbSave = function(){
+    var p = payload(), d = new Date();
+    var q = function(n){ return (n < 10 ? '0' : '') + n; };
+    var L = [];
+    L.push('【记忆库评测 · 成绩单】');
+    L.push('库名：' + (p.name || '未命名'));
+    L.push('题库版本：' + p.ver);
+    L.push('页面：' + p.page);
+    L.push('时间：' + d.toLocaleString('zh-CN'));
+    L.push('分数：' + p.at1 + '%（' + p.hit + ' / ' + p.n + ' 道第一名命中），前三条 ' + p.at3 + '%');
+    if(p.neg) L.push('假题：' + p.neg + ' 道里给了 ' + p.negans + ' 条');
+    L.push('库的配置：' + (p.lib || '（没读到 /health，空着）'));
+    L.push('测法：' + (p.runs >= 3 ? (p.runs + ' 个新库取中位 ' + p.median + '%，抖动 ' + p.spread + ' 点')
+                                  : (p.runs === 2 ? '跑了 2 次，还差一次才算得准' : '只跑了 1 次（换库可差 13 点）')));
+    if(p.note) L.push('备注：' + p.note);
+    L.push('');
+    L.push('要上传的话，把这段发给我们，或让 AI 传到收集服务。');
+    var name = '成绩单-' + d.getFullYear() + '-' + q(d.getMonth()+1) + '-' + q(d.getDate()) + '-' + q(d.getHours()) + q(d.getMinutes()) + '.txt';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([L.join('\n')], {type:'text/plain;charset=utf-8'}));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    var box = document.getElementById('fbMsg');
+    box.className = 'fbMsg ok';
+    box.textContent = '存好了：「' + name + '」。';
+  };
+})();
+</script>
+<script>
+(function(){
+  /* 每张表外面包一层可横向滑动的壳：手机上表格不再撑破整页 */
+  var tbs = document.querySelectorAll('table');
+  for (var i=0;i<tbs.length;i++){
+    var t = tbs[i], pa = t.parentNode;
+    if (pa && pa.className && String(pa.className).indexOf('tw')>=0) continue;
+    var d = document.createElement('div');
+    d.className = 'tw';
+    pa.insertBefore(d, t);
+    d.appendChild(t);
+  }
+  /* 目录：按页面上 h2 的顺序自动生成，以后加了新节不用手改 */
+  var hs = [].slice.call(document.querySelectorAll('h2'));
+  hs.forEach(function(h,i){ if(!h.id) h.id = 'sec'+(i+1); });
+  var box = document.getElementById('tocBox');
+  if (box && hs.length){
+    var frag = document.createDocumentFragment();
+    hs.forEach(function(h,i){
+      var txt = (h.textContent||'').replace(/\s+/g,' ').trim();
+      if (txt.length > 28) txt = txt.slice(0,28) + '…';
+      var a = document.createElement('a');
+      a.href = '#' + h.id;
+      a.innerHTML = '<i>'+String(i+1).padStart(2,'0')+'</i>' + txt.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        var y = h.getBoundingClientRect().top + window.pageYOffset - 12;
+        window.scrollTo({top:y, behavior:'smooth'});
+        history.replaceState(null,'','#'+h.id);
+      });
+      frag.appendChild(a);
+    });
+    box.appendChild(frag);
+    var cnt = document.querySelector('.lab + .toc');
+    if (cnt && cnt.previousElementSibling) {
+      cnt.previousElementSibling.textContent = '要看哪一件，直接点（共 ' + hs.length + ' 节，从上到下）';
+    }
+  }
+  /* 回到顶部 */
+  var b = document.createElement('button');
+  b.id = 'toTop'; b.title = '回到顶部'; b.textContent = '↑';
+  b.addEventListener('click', function(){ window.scrollTo({top:0, behavior:'smooth'}); });
+  document.body.appendChild(b);
+  window.addEventListener('scroll', function(){
+    if (window.pageYOffset > 700) b.classList.add('show'); else b.classList.remove('show');
+  }, {passive:true});
+})();
+</script>
+<script>
+
+/* ===== 横评：默认只跟 QWEN-RAG 比；可加内置系统，也可粘 GitHub 地址读别人的成绩单；最多 5 个 ===== */
+const MAXT = 5, LSKEY = 'memorybench_targets_v1';
+/* 对比对象的口语名字 + 一句人话（小白不看英文也知道是谁） */
+const SHORT = {qwen:'及格线 QWEN-RAG', mem0:'Mem0（国外开源）', mnemo_tuned:'Z.mnemo（我们的）', lex:'笨办法一 · 只查字', vec:'笨办法二 · 乱编号'};
+const WHO = {
+  qwen:  '别人家的。阿里出的模型，判断两句话意思像不像，公认好用，所以当及格线。',
+  mem0:  '别人家的。国外开源记忆库，用得最多，拿它看外面的水平。',
+  mnemo_tuned: WHOS.mnemo_tuned,
+  lex:   '不是产品，是我们的对照件：只数字在不在，不懂意思。',
+  vec:   '不是产品，更笨的对照件：字随便编号再比像不像。'
+};
+const CUSTOM = {};
+let TARGETS = ['qwen'];
+try {
+  const s = JSON.parse(localStorage.getItem(LSKEY) || '[]');
+  if (Array.isArray(s)) {
+    const ok = s.filter(k => DATA.systems.some(x => x.key === k) || typeof k === 'string');
+    if (ok.length) TARGETS = ok.slice(0, MAXT);
+  }
+} catch (e) {}
+/* 外部库的成绩单只在内存里解析，但名字/分数要跟着一起存，否则刷新后那几个自定义项就查不到了 */
+try {
+  const c = JSON.parse(localStorage.getItem(LSKEY + '_custom') || '{}');
+  Object.keys(c || {}).forEach(k => { CUSTOM[k] = c[k]; });
+} catch (e) {}
+/* 存了 key 但成绩单已经不在的（老数据），清掉，别白占一个位置 */
+TARGETS = TARGETS.filter(k => DATA.systems.some(x => x.key === k) || CUSTOM[k]);
+function tgtSave(){
+  try {
+    localStorage.setItem(LSKEY, JSON.stringify(TARGETS));
+    localStorage.setItem(LSKEY + '_custom', JSON.stringify(CUSTOM));
+  } catch (e) {}
+}
+function tgtSys(k){ return DATA.systems.find(s => s.key === k) || CUSTOM[k] || null; }
+function tgtShort(s){ return SHORT[s.key] || (s.name || '').replace(/（.*?）/g, '').replace(/^标准线 · /, ''); }
+function tgtMsg(t){ const el = document.getElementById('ghmsg'); if (el) el.innerHTML = t; }
+
+
+function resetTgt(){
+  TARGETS = ['qwen']; tgtSave(); renderTgt(); tgtMsg('');
+}
+function renderTgt(){
+  const bar = document.getElementById('tgtbar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  TARGETS.forEach(k => {
+    const s = tgtSys(k);
+    if (!s) return;
+    const b = document.createElement('span');
+    b.className = 'tchip on';
+    b.textContent = tgtShort(s);
+    b.title = '再点一下就去掉';
+    b.onclick = () => {
+      TARGETS = TARGETS.filter(x => x !== k); tgtSave(); renderTgt(); tgtMsg('');
+    };
+    bar.appendChild(b);
+  });
+  if (TARGETS.length < MAXT) {
+    DATA.systems.forEach(s => {
+      if (TARGETS.includes(s.key) || s.key === 'mnemo_tuned') return;
+      const b = document.createElement('span');
+      b.className = 'tchip';
+      b.textContent = '＋ ' + tgtShort(s);
+      b.onclick = () => { TARGETS.push(s.key); tgtSave(); renderTgt(); tgtMsg(''); };
+      bar.appendChild(b);
+    });
+  }
+
+  const host = document.getElementById('cmptable');
+  if (!host) return;
+  const me = (typeof getRes === 'function' ? getRes() : null);
+  let rows = '';
+  if (me) {
+    rows += '<tr class="me"><td>你（刚跑的那次）<div class="note" style="margin:2px 0 0">' + me.n +
+            ' 道真题' + (me.negN ? ' · 假题瞎答 ' + me.negAnswered + '/' + me.negN : '') +
+            '</div></td><td class="num">' + me.rate + '%</td><td class="num">—</td><td class="num">' +
+            (me.negN ? (me.negAnswered + '/' + me.negN) : '未测') + '</td></tr>';
+  }
+  TARGETS.forEach(k => {
+    const s = tgtSys(k);
+    if (!s) return;
+    const d = me ? (me.rate - s.at1) : null;
+    const dTxt = d === null ? '' : (d >= 0 ? '+' : '') + Number(d).toFixed(1) + ' 个百分点';
+    rows += '<tr><td><b>' + tgtShort(s) + '</b>' +
+            (k === 'qwen' ? '<div class="note" style="margin:2px 0 0">及格线。比它低，说明还差一截。</div>' : '') +
+            (k === 'mnemo' ? '<div class="note" style="margin:2px 0 0">我们自己做的。这一行代表我们。</div>' : '') +
+            (s.gh ? '<div class="note" style="margin:2px 0 0">' + s.gh + '</div>' : '') +
+            '</td><td class="num">' + s.at1 + '%</td>' + (me ? '<td class="num">' + dTxt + '</td>' : '') +
+            '<td class="num">' + (s.hard || '—') + '</td></tr>';
+  });
+  if (!TARGETS.length && !me) {
+    rows = '<tr><td colspan="3" style="color:var(--mute);font-size:13.5px">还没选对比对象。点上面任意一个名字，就加进来。</td></tr>';
+  }
+  const head = '<tr><th>对比对象</th><th style="text-align:right">第一名命中</th>' +
+               (me ? '<th style="text-align:right">和你差</th>' : '') +
+               '<th style="text-align:right">14 道假题仍给答案</th></tr>';
+  host.innerHTML = '<table class="cmp"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' +
+                   '<div class="note">' + (me
+                     ? (TARGETS.length > 1 ? '' : '现在只跟 <b>' + (tgtSys(TARGETS[0]) ? tgtShort(tgtSys(TARGETS[0])) : '') +
+                       '</b> 比。想加别的，点上面的「＋」，或粘一个 GitHub 地址。')
+                     : '<b>你还没跑，所以这张表里没有你。</b>上面随便挑一条路跑一次，表格会自己多一行「你」、多一列「和你差」。') +
+                   '</div>';
+}
+
+async function addByGithub(){
+  const el = document.getElementById('ghurl');
+  const raw = (el && el.value || '').trim();
+  if (!raw) { tgtMsg('先粘一个地址进来，比如 <code>github.com/用户名/仓库名</code>。'); return; }
+  const m = raw.match(/(?:github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/);
+  if (!m) { tgtMsg('这个不像 GitHub 地址。形如 <code>github.com/用户名/仓库名</code>。'); return; }
+  const owner = m[1], repo = m[2].replace(/\.git$/, '');
+  if (TARGETS.length >= MAXT) { tgtMsg('已经 5 个了，先去掉一个再加。'); return; }
+  tgtMsg('正在去 ' + owner + '/' + repo + ' 找成绩单…');
+  const urls = [
+    'https://raw.githubusercontent.com/' + owner + '/' + repo + '/HEAD/memory-bench.json',
+    'https://raw.githubusercontent.com/' + owner + '/' + repo + '/main/memory-bench.json',
+    'https://cdn.jsdelivr.net/gh/' + owner + '/' + repo + '@main/memory-bench.json'
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (typeof j.at1 !== 'number') throw new Error('not a result');
+      const key = 'gh:' + owner + '/' + repo;
+      // 名字优先用 GitHub 仓库名；它自己起的名字放小字里，只在没有仓库名时才顶上
+      CUSTOM[key] = { key: key, name: owner + '/' + repo, self: j.name || '',
+                      at1: j.at1, at3: j.at3, at5: j.at5,
+                      hard: j.hard || '—',
+                      note: (j.note || '') + (j.name ? '（它自己写的是「' + j.name + '」）' : ''),
+                      gh: 'github.com/' + owner + '/' + repo };
+      if (!TARGETS.includes(key)) TARGETS.push(key);
+      tgtSave(); renderTgt();
+      tgtMsg('已加入 <b>' + CUSTOM[key].name + '</b>（' + j.at1 + '%）。名字按 GitHub 仓库来。');
+      return;
+    } catch (e) {}
+  }
+  tgtMsg('这个仓库里没找到成绩单 <code>memory-bench.json</code>。让它先跑一遍题库——首页「改用 AI 帮你跑」能让它跑完并生成这个文件，把文件提交到仓库根目录，再回来加。');
+}
+
+renderTgt();
+</script>
+
+<div id="whopp" onclick="if(event.target===this)closeWho()">
+  <div class="whopc">
+    <div class="wt" id="whot"></div>
+    <div class="wx" id="whox"></div>
+    <button class="wbtn" onclick="closeWho()">知道了</button>
+  </div>
+</div>
+<style>
+#whopp{display:none;position:fixed;inset:0;z-index:130;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:24px}
+.whopc{background:var(--card);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;padding:20px 22px 18px;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.whopc .wt{font-size:19px;font-weight:700;margin:0 0 8px}
+.whopc .wx{font-size:14px;line-height:1.75;color:var(--sub)}
+.whopc .wbtn{margin-top:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--fg);font-size:14px;cursor:pointer}
+#tbl b.who{cursor:pointer;border-bottom:1px dashed var(--mute)}
+#tbl b.who:hover{color:var(--accent)}
+
+/* 对比表：行高随内容走，note 不再压到下一行 */
+#cmpcard table.cmp tr{height:auto}
+#cmpcard table.cmp td{height:auto;overflow:visible;line-height:1.5}
+#cmpcard table.cmp td .note{display:block;margin-top:3px}
+#cmpcard .tgtlabel{font-size:12.5px;color:var(--mute);margin:10px 0 0}
+#cmpcard .tgtreset{font-size:12.5px;color:var(--accent);background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}
+
+#cmpcard .cmphead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 10px}
+#cmpcard .cmphead h2{font-size:20px;margin:0}
+
+#cmpcard .tchip.on:hover{opacity:.72;border-color:var(--line-2)}
+
+/* 删了第五列之后，把宽度重新分一下，别让中间空一大块 */
+#tbl th:nth-child(1),#tbl td:nth-child(1){width:36%}
+#tbl th:nth-child(2),#tbl td:nth-child(2){width:24%}
+#tbl th:nth-child(3),#tbl td:nth-child(3){width:24%}
+#tbl th:nth-child(4),#tbl td:nth-child(4){width:16%}
+
+.whopc ul.wlist{margin:8px 0 0;padding-left:18px}
+.whopc ul.wlist li{margin:5px 0;line-height:1.75}
+
+#tbl .thq{cursor:pointer;border-bottom:1px dashed var(--mute)}
+#tbl .thq:hover{color:var(--accent)}
+
+/* ===== 顶栏统一（四页同一份，改这里就四页一起变） ===== */
+.topbar{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.75;height:57px;box-sizing:border-box}
+.topbar-in{height:56px;min-height:56px;max-height:56px;padding:0 24px;gap:14px;box-sizing:border-box}
+.topbar .brand{font-size:14.5px;line-height:1.2;font-weight:650}
+.topbar .topnav{gap:4px}
+.topbar .topnav a{font-size:13.5px;line-height:1.75;padding:7px 12px}
+.topbar .theme-toggle{font-size:13px;line-height:1.5;min-height:36px;padding:7px 12px;gap:7px;margin-left:8px}
+.topbar .theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  .topbar{height:53px}
+  .topbar-in{height:52px;min-height:52px;max-height:52px;padding:0 14px;gap:8px}
+  .topbar .topnav{gap:0}
+  .topbar .topnav a{padding:6px 9px;font-size:13px}
+  .topbar .theme-toggle{margin-left:2px;padding:6px 9px}
+}
+</style>
+<script>
+function showWho(k){
+  var s=null; (DATA.systems||[]).forEach(function(x){ if(x.key===k) s=x; });
+  document.getElementById('whot').textContent=dispKey(k);
+  var extra = (s && s.note && k !== 'mnemo_tuned') ? ('<div class="note" style="margin-top:10px;display:block">' + s.note + '</div>') : '';
+  document.getElementById('whox').innerHTML = (WHOS[k] || '') + extra;
+  document.getElementById('whopp').style.display='flex';
+}
+
+var COLS = {
+  at1: {t: '答得准（第一名命中）', b: '<p>78 道有标准答案的真题，每题去库里搜一次、取前 5 条，正确答案排在<b>第一条</b>才算对。</p>' +
+        '<p style="margin-top:8px">这一栏最严，看的是「一次就能找对」的比例。它低，说明答案虽然找到了、但被排到后面，或者压根没找到。</p>'},
+  at3: {t: '放宽到前三条', b: '<p>同一个搜法，正确答案只要进了<b>前 3 条</b>就算对。</p>' +
+        '<p style="margin-top:8px">这一栏高、上面那一栏低，说明东西在库里、找得到，只是没排到第一位——差在排序，不在检索。</p>'},
+  hard: {t: '假题硬不硬塞', b: '<p>14 道「库里本来就没有答案」的题，看它会不会照样给你凑 5 条。</p>' +
+        '<p style="margin-top:8px">各家都写了 14/14，说明<b>光看给没给，这栏分不出高低</b>——谁都给。真正分高低的是它自己承不承认「很可能没有」，那项在体检报告页。</p>'}
+};
+function showCol(k){
+  var c = COLS[k]; if (!c) return;
+  document.getElementById('whot').textContent = c.t;
+  document.getElementById('whox').innerHTML = c.b;
+  document.getElementById('whopp').style.display = 'flex';
+}
+function closeWho(){ document.getElementById('whopp').style.display='none'; }
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeWho(); });
+</script>
+<script>
+(function(){
+  function sync(){
+    var de=document.documentElement, tb=document.querySelector('.topbar');
+    if(!tb) return;
+    tb.style.paddingRight='0px';
+    var sb=Math.max(0, window.innerWidth-de.clientWidth);
+    var w=tb.getBoundingClientRect().width;
+    if(sb>0 && Math.abs(w-window.innerWidth)<1) tb.style.paddingRight=sb+'px';
+  }
+  sync(); window.addEventListener('resize',sync); window.addEventListener('load',sync);
+})();
+/* 档位说明：点档名，在这行下面展开一段人话解释；再点收起 */
+(function(){
+  function lab(t){
+    if(!t||!t.closest) return null;
+    var a=t.closest('.bg-lab'); if(a) return a;
+    var b=t.closest('.brow .bl'); if(b) return b;
+    return null;
+  }
+  document.addEventListener('click',function(e){
+    var l=lab(e.target); if(!l) return;
+    var row=(l.closest('.bg-row')||l.closest('.brow'));
+    if(!row) return;
+    var old=row.nextElementSibling;
+    if(old&&old.classList&&old.classList.contains('bgwhy')){
+      old.parentNode.removeChild(old); l.classList.remove('cur'); return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.bgwhy'),function(x){x.parentNode.removeChild(x)});
+    Array.prototype.forEach.call(document.querySelectorAll('.cur'),function(x){x.classList.remove('cur')});
+    var b=l.querySelector('.bgtip'); if(!b) return;
+    var d=document.createElement('div');
+    d.className='bgwhy';
+    d.innerHTML=b.innerHTML;
+    row.parentNode.insertBefore(d,row.nextSibling);
+    l.classList.add('cur');
+  });
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+

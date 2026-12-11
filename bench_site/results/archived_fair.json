@@ -1,0 +1,173 @@
+{
+ "note": "8 话题 ×（1 正解 + 3 邻居），正解年龄 1/150/400 混排，邻居全 1 天；跑一次 gc 后分别用默认检索与 include_archived 检索。",
+ "state": {
+  "T1": {
+   "days": 1,
+   "state": "active",
+   "ret": 0.991
+  },
+  "T2": {
+   "days": 150,
+   "state": "cold",
+   "ret": 0.268
+  },
+  "T3": {
+   "days": 400,
+   "state": "archived",
+   "ret": 0.03
+  },
+  "T4": {
+   "days": 1,
+   "state": "active",
+   "ret": 0.991
+  },
+  "T5": {
+   "days": 150,
+   "state": "cold",
+   "ret": 0.268
+  },
+  "T6": {
+   "days": 400,
+   "state": "archived",
+   "ret": 0.039
+  },
+  "T7": {
+   "days": 1,
+   "state": "active",
+   "ret": 0.992
+  },
+  "T8": {
+   "days": 400,
+   "state": "archived",
+   "ret": 0.039
+  }
+ },
+ "default": [
+  {
+   "id": "T1",
+   "rank": 0,
+   "n": 5,
+   "top": "T1-gold"
+  },
+  {
+   "id": "T2",
+   "rank": 0,
+   "n": 5,
+   "top": "T2-gold"
+  },
+  {
+   "id": "T3",
+   "rank": null,
+   "n": 5,
+   "top": "T3-d0"
+  },
+  {
+   "id": "T4",
+   "rank": 0,
+   "n": 5,
+   "top": "T4-gold"
+  },
+  {
+   "id": "T5",
+   "rank": 1,
+   "n": 5,
+   "top": "T5-d2"
+  },
+  {
+   "id": "T6",
+   "rank": null,
+   "n": 5,
+   "top": "T6-d0"
+  },
+  {
+   "id": "T7",
+   "rank": 0,
+   "n": 5,
+   "top": "T7-gold"
+  },
+  {
+   "id": "T8",
+   "rank": null,
+   "n": 5,
+   "top": "T8-d0"
+  }
+ ],
+ "include_archived": [
+  {
+   "id": "T1",
+   "rank": 0,
+   "n": 5,
+   "top": "T1-gold"
+  },
+  {
+   "id": "T2",
+   "rank": 0,
+   "n": 5,
+   "top": "T2-gold"
+  },
+  {
+   "id": "T3",
+   "rank": 1,
+   "n": 5,
+   "top": "T3-d0"
+  },
+  {
+   "id": "T4",
+   "rank": 0,
+   "n": 5,
+   "top": "T4-gold"
+  },
+  {
+   "id": "T5",
+   "rank": 1,
+   "n": 5,
+   "top": "T5-d2"
+  },
+  {
+   "id": "T6",
+   "rank": 2,
+   "n": 5,
+   "top": "T6-d0"
+  },
+  {
+   "id": "T7",
+   "rank": 0,
+   "n": 5,
+   "top": "T7-gold"
+  },
+  {
+   "id": "T8",
+   "rank": 2,
+   "n": 5,
+   "top": "T8-d0"
+  }
+ ],
+ "tally_default": {
+  "active": [
+   3,
+   3
+  ],
+  "cold": [
+   2,
+   1
+  ],
+  "archived": [
+   3,
+   0
+  ]
+ },
+ "tally_include": {
+  "active": [
+   3,
+   3
+  ],
+  "cold": [
+   2,
+   1
+  ],
+  "archived": [
+   3,
+   0
+  ]
+ }
+}

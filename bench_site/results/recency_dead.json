@@ -1,0 +1,229 @@
+{
+ "note": "旧答案 365 天前写入且 last_access 同为 365 天前、access_count=3；新答案当天写入；旧答案未标 superseded。base=现有代码，patched=recency_factor 接受数据库行后的行为。",
+ "runs": [
+  {
+   "tag": "b120",
+   "days": 120,
+   "rows": [
+    {
+     "id": "S1",
+     "first": "S1-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S1-new",
+      "S1-old",
+      "S4-old",
+      "S3-new",
+      "S7-old"
+     ]
+    },
+    {
+     "id": "S2",
+     "first": "S2-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S2-new",
+      "S2-old",
+      "S4-old",
+      "S8-old",
+      "S6-new"
+     ]
+    },
+    {
+     "id": "S3",
+     "first": "S3-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S3-new",
+      "S3-old",
+      "S4-old",
+      "S4-new",
+      "S7-new"
+     ]
+    },
+    {
+     "id": "S4",
+     "first": "S4-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S4-new",
+      "S4-old",
+      "S8-new",
+      "S8-old",
+      "S6-new"
+     ]
+    },
+    {
+     "id": "S5",
+     "first": "S5-new",
+     "new": 0,
+     "old": 2,
+     "top5": [
+      "S5-new",
+      "S3-new",
+      "S5-old",
+      "S8-old",
+      "S4-old"
+     ]
+    },
+    {
+     "id": "S6",
+     "first": "S6-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S6-new",
+      "S6-old",
+      "S8-new",
+      "S2-new",
+      "S8-old"
+     ]
+    },
+    {
+     "id": "S7",
+     "first": "S7-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S7-new",
+      "S7-old",
+      "S8-new",
+      "S1-new",
+      "S5-old"
+     ]
+    },
+    {
+     "id": "S8",
+     "first": "S8-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S8-new",
+      "S8-old",
+      "S4-new",
+      "S4-old",
+      "S6-new"
+     ]
+    }
+   ],
+   "new_first": 8,
+   "old_first": 0
+  },
+  {
+   "tag": "p120",
+   "days": 120,
+   "rows": [
+    {
+     "id": "S1",
+     "first": "S1-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S1-new",
+      "S1-old",
+      "S4-old",
+      "S3-new",
+      "S7-new"
+     ]
+    },
+    {
+     "id": "S2",
+     "first": "S2-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S2-new",
+      "S2-old",
+      "S4-old",
+      "S6-new",
+      "S8-new"
+     ]
+    },
+    {
+     "id": "S3",
+     "first": "S4-old",
+     "new": 1,
+     "old": null,
+     "top5": [
+      "S4-old",
+      "S3-new",
+      "S4-new",
+      "S7-new",
+      "S1-new"
+     ]
+    },
+    {
+     "id": "S4",
+     "first": "S4-old",
+     "new": 1,
+     "old": 0,
+     "top5": [
+      "S4-old",
+      "S4-new",
+      "S8-new",
+      "S8-old",
+      "S6-new"
+     ]
+    },
+    {
+     "id": "S5",
+     "first": "S5-new",
+     "new": 0,
+     "old": null,
+     "top5": [
+      "S5-new",
+      "S4-old",
+      "S3-new",
+      "S4-new",
+      "S8-new"
+     ]
+    },
+    {
+     "id": "S6",
+     "first": "S6-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S6-new",
+      "S6-old",
+      "S8-new",
+      "S4-old",
+      "S2-new"
+     ]
+    },
+    {
+     "id": "S7",
+     "first": "S7-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S7-new",
+      "S7-old",
+      "S8-new",
+      "S1-new",
+      "S5-new"
+     ]
+    },
+    {
+     "id": "S8",
+     "first": "S8-new",
+     "new": 0,
+     "old": 1,
+     "top5": [
+      "S8-new",
+      "S8-old",
+      "S4-old",
+      "S4-new",
+      "S6-new"
+     ]
+    }
+   ],
+   "new_first": 6,
+   "old_first": 1
+  }
+ ]
+}

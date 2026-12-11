@@ -1,0 +1,206 @@
+{
+ "v2": {
+  "label": "118 条（现在）",
+  "corpus": 118,
+  "lex": {
+   "at1": 41.935483870967744,
+   "hit": 26,
+   "n": 62,
+   "ms": 1.0,
+   "bands": {
+    "fact": 3,
+    "alias": 3,
+    "hard": 4,
+    "superseded": 4,
+    "pref": 4,
+    "event": 6,
+    "time": 0,
+    "multi": 2
+   }
+  },
+  "vec": {
+   "at1": 41.935483870967744,
+   "hit": 26,
+   "n": 62,
+   "ms": 105.2,
+   "bands": {
+    "fact": 4,
+    "alias": 3,
+    "hard": 2,
+    "superseded": 5,
+    "pref": 4,
+    "event": 6,
+    "time": 1,
+    "multi": 1
+   }
+  },
+  "hybrid": {
+   "at1": 43.54838709677419,
+   "hit": 27,
+   "n": 62,
+   "ms": 113.0,
+   "bands": {
+    "fact": 4,
+    "alias": 3,
+    "hard": 1,
+    "superseded": 3,
+    "pref": 6,
+    "event": 6,
+    "time": 2,
+    "multi": 2
+   }
+  },
+  "qwen": {
+   "at1": 72.58064516129032,
+   "hit": 45,
+   "n": 62,
+   "ms": 752.1,
+   "bands": {
+    "fact": 6,
+    "alias": 5,
+    "hard": 5,
+    "superseded": 6,
+    "pref": 8,
+    "event": 8,
+    "time": 4,
+    "multi": 3
+   }
+  }
+ },
+ "v2_noise200": {
+  "label": "318 条",
+  "corpus": 318,
+  "lex": {
+   "at1": 37.096774193548384,
+   "hit": 23,
+   "n": 62,
+   "ms": 0.9,
+   "bands": {
+    "fact": 3,
+    "alias": 3,
+    "hard": 3,
+    "superseded": 4,
+    "pref": 4,
+    "event": 5,
+    "time": 0,
+    "multi": 1
+   }
+  },
+  "vec": {
+   "at1": 32.25806451612903,
+   "hit": 20,
+   "n": 62,
+   "ms": 281.5,
+   "bands": {
+    "fact": 2,
+    "alias": 2,
+    "hard": 2,
+    "superseded": 4,
+    "pref": 4,
+    "event": 5,
+    "time": 1,
+    "multi": 0
+   }
+  },
+  "hybrid": {
+   "at1": 35.483870967741936,
+   "hit": 22,
+   "n": 62,
+   "ms": 301.2,
+   "bands": {
+    "fact": 2,
+    "alias": 3,
+    "hard": 1,
+    "superseded": 3,
+    "pref": 5,
+    "event": 5,
+    "time": 2,
+    "multi": 1
+   }
+  },
+  "qwen": {
+   "at1": 54.83870967741935,
+   "hit": 34,
+   "n": 62,
+   "ms": 815.2,
+   "bands": {
+    "fact": 3,
+    "alias": 4,
+    "hard": 4,
+    "superseded": 6,
+    "pref": 6,
+    "event": 7,
+    "time": 3,
+    "multi": 1
+   }
+  }
+ },
+ "v2_noise1000": {
+  "label": "1118 条",
+  "corpus": 1118,
+  "lex": {
+   "at1": 40.32258064516129,
+   "hit": 25,
+   "n": 62,
+   "ms": 3.2,
+   "bands": {
+    "fact": 3,
+    "alias": 3,
+    "hard": 4,
+    "superseded": 4,
+    "pref": 4,
+    "event": 5,
+    "time": 1,
+    "multi": 1
+   }
+  },
+  "vec": {
+   "at1": 35.483870967741936,
+   "hit": 22,
+   "n": 62,
+   "ms": 836.2,
+   "bands": {
+    "fact": 4,
+    "alias": 2,
+    "hard": 2,
+    "superseded": 4,
+    "pref": 4,
+    "event": 5,
+    "time": 1,
+    "multi": 0
+   }
+  },
+  "hybrid": {
+   "at1": 38.70967741935484,
+   "hit": 24,
+   "n": 62,
+   "ms": 874.7,
+   "bands": {
+    "fact": 3,
+    "alias": 3,
+    "hard": 2,
+    "superseded": 4,
+    "pref": 5,
+    "event": 5,
+    "time": 2,
+    "multi": 0
+   }
+  },
+  "qwen": {
+   "at1": 54.83870967741935,
+   "hit": 34,
+   "n": 62,
+   "ms": 3264.6,
+   "bands": {
+    "fact": 3,
+    "alias": 4,
+    "hard": 4,
+    "superseded": 6,
+    "pref": 6,
+    "event": 7,
+    "time": 3,
+    "multi": 1
+   }
+  }
+ }
+}

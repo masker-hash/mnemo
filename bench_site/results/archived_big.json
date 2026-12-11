@@ -1,0 +1,19 @@
+{
+ "note": "F:\\Temp\\big2 复制成 big3，把全部条目 state 改成 archived（不动索引），测默认检索与 include_archived 的耗时；8 个问句各跑两遍，丢第一轮。",
+ "rows_before": {
+  "active": 9885
+ },
+ "rows_after": {
+  "archived": 9885
+ },
+ "default": {
+  "median_ms": 13,
+  "p95_ms": 16,
+  "avg_results": 0.0
+ },
+ "include_archived": {
+  "median_ms": 31,
+  "p95_ms": 44,
+  "avg_results": 5.0
+ }
+}

@@ -1,0 +1,339 @@
+{
+ "note": "同一数据目录同时起两个实例（8001/8002），测可见性、并发写、是否丢条。",
+ "boot_b_same_dir": true,
+ "total_a": {
+  "db_path": "F:\\Temp\\dual\\mnemo.db",
+  "db_bytes": 2949120,
+  "counts": {
+   "active": 79
+  },
+  "by_kind": {
+   "fact": 79
+  },
+  "kind_gap": {
+   "uncovered": {},
+   "count": 0,
+   "fallback_days": 21.0,
+   "ok": true
+  },
+  "trace_clients": {
+   "window": "7d",
+   "total": 0,
+   "scaffold": 0,
+   "scaffold_share": 0.0,
+   "human_total": 0,
+   "top_human": [],
+   "note": "recall_trace 里回放/评测端（replay:*/eval*/probe*）占了大头。凡是按 trace 算使用量、注入率、死知识的数，都要先剔掉 scaffold；否则会把回放读成真实使用（实测 83%）。"
+  },
+  "by_scope": {
+   "dual": 79
+  },
+  "edges": {
+   "semantic": 225,
+   "temporal": 78
+  },
+  "avg_retention": 1.0,
+  "embed_model": "bge-small-zh-v1.5-int8",
+  "embed_quality": "onnx-bge-small-zh-v1.5-int8",
+  "embed_remote": false,
+  "report_repo": "",
+  "vector_backend": "sqlite-vec",
+  "schema_version": "14",
+  "writes_since_grow": 10,
+  "last_grow": "2026-12-10T18:27:49Z",
+  "last_gc": null,
+  "by_source": {
+   "unknown-local-py": 79
+  },
+  "by_client": {
+   "window": "7d",
+   "all": {
+    "total": 79,
+    "unknown": 79,
+    "unknown_ratio": 1.0,
+    "by_client": {},
+    "scaffold": {},
+    "human_by_client": {}
+   },
+   "http": {
+    "total": 79,
+    "unknown": 79,
+    "unknown_ratio": 1.0,
+    "by_client": {},
+    "scaffold": {},
+    "human_by_client": {}
+   }
+  },
+  "writes_24h": 79,
+  "cross_scope_duplicates": 0,
+  "conflicts": {},
+  "merge_shadow": true,
+  "forgetting": {
+   "mode": "decay",
+   "cold_threshold": 0.35,
+   "archive_threshold": 0.12,
+   "immunity_importance": 0.82,
+   "capacity": {
+    "max_active": 20000,
+    "used": 79,
+    "exempt_bench_ext": 0,
+    "ratio": 0.004,
+    "exempt_prefixes": [
+     "bench:",
+     "ext:"
+    ]
+   },
+   "last_gc_at": null,
+   "hours_since_gc": null,
+   "next_due_at": null,
+   "last_gc": null
+  },
+  "vis": {
+   "by_level": {
+    "owner": 0,
+    "sealed": 0,
+    "digest": 0,
+    "open": 79,
+    "family": 0,
+    "untagged": 0
+   },
+   "list_counts": {
+    "sealed": 0,
+    "owner": 1
+   },
+   "list_stale": {
+    "sealed": 0,
+    "owner": 1
+   },
+   "overlap_owner_sealed": 0,
+   "tag_only_sealed": 0,
+   "list_only_sealed": 0,
+   "sealed_in_owner_list": 0,
+   "owner_tag_missing_in_list": 0,
+   "ok": true,
+   "note": "档位由清单与标签双源生效，owner 优先、装载时自愈剔除交集。ok 判「active 记忆上标签与名单是否零缺口」；清单里指向墓碑/归档的过期 id 记在 list_stale，是维护噪音不算缺口（2026-12-10 修）。overlap 与 sealed_in_owner_list 是 W1-#110 的多桶双保险，属设计内交集，不算缺陷。"
+  },
+  "index_health": {
+   "fts_rows": 79,
+   "fts_ghost": 0,
+   "vec_rows": 79,
+   "vec_ghost": 0,
+   "active": 79,
+   "ok": true,
+   "note": "幽灵行=索引里有、记忆已删（state='deleted'）的行。不为 0 说明有删除路径没走 _drop_indexes，gc 下一轮会自愈；fts 清理后会顺手 optimize。"
+  }
+ },
+ "total_b": {
+  "db_path": "F:\\Temp\\dual\\mnemo.db",
+  "db_bytes": 2949120,
+  "counts": {
+   "active": 79
+  },
+  "by_kind": {
+   "fact": 79
+  },
+  "kind_gap": {
+   "uncovered": {},
+   "count": 0,
+   "fallback_days": 21.0,
+   "ok": true
+  },
+  "trace_clients": {
+   "window": "7d",
+   "total": 0,
+   "scaffold": 0,
+   "scaffold_share": 0.0,
+   "human_total": 0,
+   "top_human": [],
+   "note": "recall_trace 里回放/评测端（replay:*/eval*/probe*）占了大头。凡是按 trace 算使用量、注入率、死知识的数，都要先剔掉 scaffold；否则会把回放读成真实使用（实测 83%）。"
+  },
+  "by_scope": {
+   "dual": 79
+  },
+  "edges": {
+   "semantic": 225,
+   "temporal": 78
+  },
+  "avg_retention": 1.0,
+  "embed_model": "bge-small-zh-v1.5-int8",
+  "embed_quality": "onnx-bge-small-zh-v1.5-int8",
+  "embed_remote": false,
+  "report_repo": "",
+  "vector_backend": "sqlite-vec",
+  "schema_version": "14",
+  "writes_since_grow": 8,
+  "last_grow": "2026-12-10T18:27:49Z",
+  "last_gc": null,
+  "by_source": {
+   "unknown-local-py": 79
+  },
+  "by_client": {
+   "window": "7d",
+   "all": {
+    "total": 79,
+    "unknown": 79,
+    "unknown_ratio": 1.0,
+    "by_client": {},
+    "scaffold": {},
+    "human_by_client": {}
+   },
+   "http": {
+    "total": 79,
+    "unknown": 79,
+    "unknown_ratio": 1.0,
+    "by_client": {},
+    "scaffold": {},
+    "human_by_client": {}
+   }
+  },
+  "writes_24h": 79,
+  "cross_scope_duplicates": 0,
+  "conflicts": {},
+  "merge_shadow": true,
+  "forgetting": {
+   "mode": "decay",
+   "cold_threshold": 0.35,
+   "archive_threshold": 0.12,
+   "immunity_importance": 0.82,
+   "capacity": {
+    "max_active": 20000,
+    "used": 79,
+    "exempt_bench_ext": 0,
+    "ratio": 0.004,
+    "exempt_prefixes": [
+     "bench:",
+     "ext:"
+    ]
+   },
+   "last_gc_at": null,
+   "hours_since_gc": null,
+   "next_due_at": null,
+   "last_gc": null
+  },
+  "vis": {
+   "by_level": {
+    "owner": 0,
+    "sealed": 0,
+    "digest": 0,
+    "open": 79,
+    "family": 0,
+    "untagged": 0
+   },
+   "list_counts": {
+    "sealed": 0,
+    "owner": 1
+   },
+   "list_stale": {
+    "sealed": 0,
+    "owner": 1
+   },
+   "overlap_owner_sealed": 0,
+   "tag_only_sealed": 0,
+   "list_only_sealed": 0,
+   "sealed_in_owner_list": 0,
+   "owner_tag_missing_in_list": 0,
+   "ok": true,
+   "note": "档位由清单与标签双源生效，owner 优先、装载时自愈剔除交集。ok 判「active 记忆上标签与名单是否零缺口」；清单里指向墓碑/归档的过期 id 记在 list_stale，是维护噪音不算缺口（2026-12-10 修）。overlap 与 sealed_in_owner_list 是 W1-#110 的多桶双保险，属设计内交集，不算缺陷。"
+  },
+  "index_health": {
+   "fts_rows": 79,
+   "fts_ghost": 0,
+   "vec_rows": 79,
+   "vec_ghost": 0,
+   "active": 79,
+   "ok": true,
+   "note": "幽灵行=索引里有、记忆已删（state='deleted'）的行。不为 0 说明有删除路径没走 _drop_indexes，gc 下一轮会自愈；fts 清理后会顺手 optimize。"
+  }
+ },
+ "concurrent": {
+  "seconds": 0.77,
+  "err_a": 0,
+  "err_b": 0,
+  "lock_a": 0,
+  "lock_b": 0,
+  "sample": []
+ },
+ "same_answer": [
+  {
+   "q": "甲写的零碎记录 A05",
+   "a": [
+    "A05",
+    "A06",
+    "A02"
+   ],
+   "b": [
+    "A05",
+    "A06",
+    "A02"
+   ],
+   "same": true
+  },
+  {
+   "q": "她家的猫叫什么 三岁",
+   "a": [
+    "B_ONE",
+    "C_a033",
+    "C_b039"
+   ],
+   "b": [
+    "B_ONE",
+    "C_a033",
+    "C_b039"
+   ],
+   "same": true
+  },
+  {
+   "q": "窗台多肉浇水",
+   "a": [
+    "C_b039",
+    "C_a025",
+    "C_b038"
+   ],
+   "b": [
+    "C_b039",
+    "C_a025",
+    "C_b038"
+   ],
+   "same": true
+  },
+  {
+   "q": "阳台小番茄换盆",
+   "a": [
+    "A_NEW",
+    "C_b039",
+    "C_a032"
+   ],
+   "b": [
+    "A_NEW",
+    "C_b039",
+    "C_a032"
+   ],
+   "same": true
+  }
+ ],
+ "b_sees_a_old": [
+  "A05",
+  "A06",
+  "A02"
+ ],
+ "b_sees_a_new": [
+  "A_NEW",
+  "A06",
+  "A09",
+  "A03"
+ ],
+ "a_sees_b_new": [
+  "B_ONE",
+  "A03",
+  "A_NEW",
+  "A14"
+ ],
+ "files": [
+  "logs8001",
+  "logs8002",
+  "mnemo.db",
+  "mnemo.db-shm",
+  "mnemo.db-wal"
+ ],
+ "correction": "79 不是丢条：40 对里 23 对内容只差编号（a-0xx / b-0xx 数字相同），余弦>=0.96 被近重复合并，tags 累加成两个。单实例顺序写同样复现，与并发无关。"
+}

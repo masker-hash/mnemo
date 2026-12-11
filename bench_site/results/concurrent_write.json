@@ -1,0 +1,81 @@
+{
+ "A": {
+  "codes": [
+   200,
+   200,
+   200,
+   200,
+   200,
+   200,
+   200,
+   200
+  ],
+  "ms": [
+   36,
+   31,
+   38,
+   35,
+   38,
+   38,
+   38,
+   39
+  ],
+  "revision_before": 1,
+  "revision_after": 9,
+  "final": "仓库第 8 版：货架上摆着三箱旧书，编号 8。",
+  "history": 8,
+  "history_versions": [
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三",
+   "仓库第 0 版：货架上摆着三"
+  ]
+ },
+ "B": {
+  "codes": [
+   200,
+   200,
+   200,
+   200,
+   200,
+   200,
+   200,
+   200
+  ],
+  "merged_flags": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   null
+  ],
+  "distinct_ids": 1,
+  "rows_in_db": 1,
+  "before_total": 1,
+  "after_total": 2
+ },
+ "C": {
+  "returns": [
+   [
+    "del",
+    200,
+    "{\"id\": \"mem_b832c6abd36644b7\", \"forgotten\": true, \"hard\": fa"
+   ],
+   [
+    "patch",
+    200,
+    "{\"id\": \"mem_b832c6abd36644b7\", \"updated\": true}"
+   ]
+  ],
+  "state": "deleted",
+  "content": "阳台水龙头换了新的。",
+  "deleted_at": "2026-12-10T19:55:41Z"
+ }
+}

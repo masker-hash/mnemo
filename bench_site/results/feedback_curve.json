@@ -1,0 +1,107 @@
+{
+ "useful曲线": [
+  {
+   "第几次": 1,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 2,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 3,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 4,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 5,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 6,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 7,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 8,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 9,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  },
+  {
+   "第几次": 10,
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:46Z",
+   "retention": 1.0,
+   "importance": 0.47000000000000003
+  }
+ ],
+ "useless曲线": [
+  {
+   "第几次": 1,
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 0.8,
+   "importance": 0.42000000000000004
+  },
+  {
+   "第几次": 2,
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 0.7999936569482041,
+   "importance": 0.42000000000000004
+  },
+  {
+   "第几次": 3,
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 0.7999936569482041,
+   "importance": 0.42000000000000004
+  }
+ ],
+ "样本": "rep39 里三条（电费户号/宽带账号/燃气卡）",
+ "stats片段": {
+  "counts": {
+   "active": 3
+  },
+  "by_kind": {
+   "fact": 3
+  },
+  "avg_retention": 0.933
+ }
+}

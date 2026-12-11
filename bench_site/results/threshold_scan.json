@@ -1,0 +1,116 @@
+{
+ "plans": [
+  {
+   "name": "现役 0.52 / 0.42",
+   "p": {
+    "weak_match_sim": 0.42,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.52,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 9,
+   "real_low": 0,
+   "neg_low": 5,
+   "neg_any": 9
+  },
+  {
+   "name": "lvl1 → 0.50",
+   "p": {
+    "weak_match_sim": 0.42,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.5,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 6,
+   "real_low": 0,
+   "neg_low": 5,
+   "neg_any": 9
+  },
+  {
+   "name": "lvl1 → 0.48",
+   "p": {
+    "weak_match_sim": 0.42,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.48,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 5,
+   "real_low": 0,
+   "neg_low": 5,
+   "neg_any": 9
+  },
+  {
+   "name": "lvl2 → 0.44",
+   "p": {
+    "weak_match_sim": 0.44,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.52,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 9,
+   "real_low": 0,
+   "neg_low": 5,
+   "neg_any": 9
+  },
+  {
+   "name": "lvl2 → 0.45",
+   "p": {
+    "weak_match_sim": 0.45,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.52,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 9,
+   "real_low": 0,
+   "neg_low": 6,
+   "neg_any": 9
+  },
+  {
+   "name": "0.50 + 0.44",
+   "p": {
+    "weak_match_sim": 0.44,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.5,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 6,
+   "real_low": 0,
+   "neg_low": 5,
+   "neg_any": 9
+  },
+  {
+   "name": "0.48 + 0.45",
+   "p": {
+    "weak_match_sim": 0.45,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.48,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 5,
+   "real_low": 0,
+   "neg_low": 6,
+   "neg_any": 9
+  },
+  {
+   "name": "收紧 0.55 / 0.45",
+   "p": {
+    "weak_match_sim": 0.45,
+    "weak_match_mean_sim": 0.38,
+    "weak_match_sim_cap": 0.5,
+    "uncertain_sim": 0.55,
+    "uncertain_mean_sim": 0.44
+   },
+   "real_any": 17,
+   "real_low": 0,
+   "neg_low": 6,
+   "neg_any": 10
+  }
+ ]
+}

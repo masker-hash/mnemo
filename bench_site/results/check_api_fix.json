@@ -1,0 +1,53 @@
+{
+ "event_time": {
+  "write_t_status": 200,
+  "echo_t": "2026-11-05T08:00:00Z",
+  "readback_meta_event_at": "2026-11-05T08:00:00Z",
+  "write_event_at_status": 200,
+  "echo_event_at": "2026-12-03T00:00:00Z"
+ },
+ "bad_time": {
+  "status": 422,
+  "body": "{\"detail\":\"时间写法不对（event_at/t）：要 2026-11-05 或 2026-11-05T08:00:00Z 这种样子，收到的是 '去年某个时候'\"}"
+ },
+ "batch_event_time": {
+  "status": 200,
+  "first_event_at": null
+ },
+ "ignored_params": {
+  "status": 200,
+  "ignored": [
+   "status"
+  ],
+  "hint": "这些参数没生效、已被忽略：status（你想用的是 state 吧）。这个接口认的是 kind、limit、offset、order、scope、state。",
+  "n": 3
+ },
+ "limit_over": {
+  "status": 422,
+  "body": "{\"detail\":\"参数不对 —— limit：Input should be less than or equal to 500。每个接口收什么，看 GET /help。\",\"errors\":[{\"type\":\"less_than_equal\",\"loc\":[\"query\",\"limit\"],\"msg\":\"Input should be less than or equal to 500\",\""
+ },
+ "search_limit_alias": {
+  "limit=2 -> n": 2,
+  "k=1 -> n": 1,
+  "kk=3(打错) -> n": 3,
+  "kk_ignored": [
+   "kk"
+  ],
+  "kk_hint": "这些参数没生效、已被忽略：kk。这个接口认的是 include_ext、k、limit、mode、q、scope。"
+ },
+ "wording": {
+  "401": {
+   "status": 401,
+   "body": "{\"detail\":\"令牌不对（invalid token）：请求头要带 Authorization: Bearer <令牌>。令牌在库的面板首页能看到，忘了就重启时重新设一个。\"}"
+  },
+  "404": {
+   "status": 404,
+   "body": "{\"detail\":\"没这条记忆（not found）：id 写错了，或者它已经被删掉/归档到别处了。要找 id，先 GET /v1/memories 列一遍。\"}"
+  }
+ },
+ "no_noise": {
+  "has_ignored": false,
+  "n": 3,
+  "total": 3
+ }
+}

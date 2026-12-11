@@ -1,0 +1,73 @@
+{
+ "synonym_typo_full": {
+  "原话": {
+   "@1": 56.5,
+   "hit": 35,
+   "n": 62,
+   "weak_flag": 16
+  },
+  "口语化": {
+   "@1": 53.2,
+   "hit": 33,
+   "n": 62,
+   "weak_flag": 14
+  },
+  "错一个字": {
+   "@1": 58.1,
+   "hit": 36,
+   "n": 62,
+   "weak_flag": 29
+  }
+ },
+ "long_doc": {
+  "write_status": 200,
+  "chars": 1089,
+  "top3": [
+   {
+    "id": "m200",
+    "sim": 0.5282
+   },
+   {
+    "id": "m064",
+    "sim": 0.5113
+   },
+   {
+    "id": "m055",
+    "sim": 0.3396
+   }
+  ],
+  "hit": true,
+  "confidence": {
+   "top_sim": 0.5282,
+   "weak_match": true,
+   "threshold": 0.55,
+   "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。"
+  }
+ },
+ "weak_match_split": {
+  "neg_flagged": 9,
+  "neg_total": 12,
+  "pos_flagged": 16,
+  "pos_total": 62
+ },
+ "absent_new": {
+  "我家狗叫什么名字": {
+   "top1": "m125",
+   "sim": 0.4929,
+   "weak_match": true,
+   "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。"
+  },
+  "我的车是什么牌子的": {
+   "top1": "m080",
+   "sim": 0.3699,
+   "weak_match": true,
+   "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。"
+  },
+  "我几点睡觉": {
+   "top1": "m036",
+   "sim": 0.6024,
+   "weak_match": false,
+   "hint": ""
+  }
+ }
+}

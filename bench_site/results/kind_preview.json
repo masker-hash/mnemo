@@ -1,0 +1,180 @@
+{
+ "old": {
+  "right": 73,
+  "total": 118,
+  "rate": 61.9,
+  "confusion": {
+   "fact": {
+    "fact": 67,
+    "procedure": 7,
+    "preference": 5,
+    "identity": 2
+   },
+   "doc": {
+    "procedure": 5,
+    "preference": 2,
+    "fact": 4
+   },
+   "preference": {
+    "preference": 6,
+    "fact": 10,
+    "procedure": 3
+   },
+   "event": {
+    "fact": 6,
+    "preference": 1
+   }
+  }
+ },
+ "new": {
+  "right": 71,
+  "total": 118,
+  "rate": 60.2,
+  "confusion": {
+   "fact": {
+    "fact": 60,
+    "doc": 2,
+    "procedure": 7,
+    "rule": 1,
+    "preference": 5,
+    "identity": 2,
+    "event": 4
+   },
+   "doc": {
+    "doc": 3,
+    "procedure": 2,
+    "preference": 2,
+    "fact": 3,
+    "event": 1
+   },
+   "preference": {
+    "preference": 6,
+    "fact": 7,
+    "procedure": 3,
+    "event": 1,
+    "rule": 2
+   },
+   "event": {
+    "fact": 4,
+    "preference": 1,
+    "event": 2
+   }
+  }
+ },
+ "samples": [
+  {
+   "id": "m003",
+   "old": "fact",
+   "new": "doc",
+   "text": "笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。"
+  },
+  {
+   "id": "m009",
+   "old": "procedure",
+   "new": "doc",
+   "text": "折腾 NAS 这件事从两年前开始：最早只是想给照片找个地方放，后来陆续装了下载、相册、自动备份三套服"
+  },
+  {
+   "id": "m010",
+   "old": "procedure",
+   "new": "doc",
+   "text": "给设备加内存这事踩过不少坑：台式机先买了单条 32G，后来发现主板只认两条 16G；NAS 加内存要"
+  },
+  {
+   "id": "m015",
+   "old": "fact",
+   "new": "event",
+   "text": "记账只用一张表，每月 1 号把上个月的账对一遍，单笔超过 500 的支出单独标出来。"
+  },
+  {
+   "id": "m019",
+   "old": "fact",
+   "new": "preference",
+   "text": "每两周回一次父母家，一般周六上午过去，吃完午饭就回来。"
+  },
+  {
+   "id": "m022",
+   "old": "fact",
+   "new": "event",
+   "text": "10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。"
+  },
+  {
+   "id": "m034",
+   "old": "preference",
+   "new": "rule",
+   "text": "云盘只放不敏感的东西，合同和证件照一律不上传。"
+  },
+  {
+   "id": "m036",
+   "old": "fact",
+   "new": "preference",
+   "text": "一般十二点睡，早上七点起，周末会晚一小时，但不会睡到中午。"
+  },
+  {
+   "id": "m047",
+   "old": "fact",
+   "new": "doc",
+   "text": "缴费这件事列过一张清单：水、电、燃气、物业、宽带、手机费，一样一样对着查，哪些自动扣哪些要手动交，全"
+  },
+  {
+   "id": "m065",
+   "old": "preference",
+   "new": "rule",
+   "text": "睡觉必须全黑，窗帘是遮光的，门缝也要挡住，有一点光就睡不实。"
+  },
+  {
+   "id": "m066",
+   "old": "fact",
+   "new": "event",
+   "text": "上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。"
+  },
+  {
+   "id": "m069",
+   "old": "fact",
+   "new": "event",
+   "text": "车去年卖了，现在没车，出门靠地铁和打车，停车位也退了。"
+  },
+  {
+   "id": "m074",
+   "old": "procedure",
+   "new": "event",
+   "text": "装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省钱砍过吊顶、换过瓷砖"
+  },
+  {
+   "id": "m078",
+   "old": "preference",
+   "new": "rule",
+   "text": "开会超过半小时就站着开，能砍的会一律改成留言。"
+  },
+  {
+   "id": "m105",
+   "old": "fact",
+   "new": "event",
+   "text": "表妹结婚随了 1200，去年冬天在老家办的，人不多，当天就回来了。"
+  },
+  {
+   "id": "m106",
+   "old": "fact",
+   "new": "event",
+   "text": "上上周有个同事出差路过，只在客厅坐了半小时，喝了杯水就走了。"
+  },
+  {
+   "id": "m111",
+   "old": "fact",
+   "new": "preference",
+   "text": "办公室配的是薄膜键盘，敲起来几乎没声音，手感一般。"
+  },
+  {
+   "id": "m113",
+   "old": "fact",
+   "new": "doc",
+   "text": "公司会议室那台旧笔记本，八年前的机器，开机要等两分钟，只用来放 PPT。"
+  },
+  {
+   "id": "m130",
+   "old": "fact",
+   "new": "event",
+   "text": "公司组织的体检排在 11 月，自愿参加，和个人的那次不是一回事。"
+  }
+ ]
+}

@@ -1,0 +1,326 @@
+{
+ "源库": {
+  "memory": 118,
+  "edge": 378,
+  "stats": {
+   "db_path": "F:\\Temp\\rep1\\mnemo.db",
+   "db_bytes": 3264512,
+   "counts": {
+    "active": 118
+   },
+   "by_kind": {
+    "fact": 82,
+    "identity": 2,
+    "preference": 16,
+    "procedure": 18
+   },
+   "kind_gap": {
+    "uncovered": {},
+    "count": 0,
+    "fallback_days": 21.0,
+    "ok": true
+   },
+   "trace_clients": {
+    "window": "7d",
+    "total": 0,
+    "scaffold": 0,
+    "scaffold_share": 0.0,
+    "human_total": 0,
+    "top_human": [],
+    "note": "recall_trace 里回放/评测端（replay:*/eval*/probe*）占了大头。凡是按 trace 算使用量、注入率、死知识的数，都要先剔掉 scaffold；否则会把回放读成真实使用（实测 83%）。"
+   },
+   "by_scope": {
+    "bench": 118
+   },
+   "edges": {
+    "causal": 3,
+    "entity": 2,
+    "semantic": 256,
+    "temporal": 117
+   },
+   "avg_retention": 1.0,
+   "embed_model": "bge-small-zh-v1.5-int8",
+   "embed_quality": "onnx-bge-small-zh-v1.5-int8",
+   "embed_remote": false,
+   "report_repo": "",
+   "vector_backend": "sqlite-vec",
+   "schema_version": "15",
+   "writes_since_grow": 0,
+   "last_grow": "2026-12-10T17:03:42Z",
+   "last_gc": null,
+   "by_source": {
+    "unknown-local": 118
+   },
+   "by_client": {
+    "window": "7d",
+    "all": {
+     "total": 118,
+     "unknown": 118,
+     "unknown_ratio": 1.0,
+     "by_client": {},
+     "scaffold": {},
+     "human_by_client": {}
+    },
+    "http": {
+     "total": 118,
+     "unknown": 118,
+     "unknown_ratio": 1.0,
+     "by_client": {},
+     "scaffold": {},
+     "human_by_client": {}
+    }
+   },
+   "writes_24h": 118,
+   "cross_scope_duplicates": 0,
+   "conflicts": {},
+   "merge_shadow": true,
+   "forgetting": {
+    "mode": "decay",
+    "cold_threshold": 0.35,
+    "archive_threshold": 0.12,
+    "immunity_importance": 0.82,
+    "capacity": {
+     "max_active": 20000,
+     "used": 118,
+     "exempt_bench_ext": 0,
+     "ratio": 0.006,
+     "exempt_prefixes": [
+      "bench:",
+      "ext:"
+     ]
+    },
+    "last_gc_at": null,
+    "hours_since_gc": null,
+    "next_due_at": null,
+    "last_gc": null
+   },
+   "vis": {
+    "by_level": {
+     "owner": 0,
+     "sealed": 0,
+     "digest": 2,
+     "open": 116,
+     "family": 0,
+     "untagged": 0
+    },
+    "list_counts": {
+     "sealed": 0,
+     "owner": 7
+    },
+    "list_stale": {
+     "sealed": 0,
+     "owner": 7
+    },
+    "overlap_owner_sealed": 0,
+    "tag_only_sealed": 0,
+    "list_only_sealed": 0,
+    "sealed_in_owner_list": 0,
+    "owner_tag_missing_in_list": 0,
+    "ok": true,
+    "note": "档位由清单与标签双源生效，owner 优先、装载时自愈剔除交集。ok 判「active 记忆上标签与名单是否零缺口」；清单里指向墓碑/归档的过期 id 记在 list_stale，是维护噪音不算缺口（2026-12-10 修）。overlap 与 sealed_in_owner_list 是 W1-#110 的多桶双保险，属设计内交集，不算缺陷。"
+   },
+   "index_health": {
+    "fts_rows": 118,
+    "fts_ghost": 0,
+    "vec_rows": 118,
+    "vec_ghost": 0,
+    "active": 118,
+    "ok": true,
+    "note": "幽灵行=索引里有、记忆已删（state='deleted'）的行。不为 0 说明有删除路径没走 _drop_indexes，gc 下一轮会自愈；fts 清理后会顺手 optimize。"
+   }
+  }
+ },
+ "回灌": {
+  "成功": 118,
+  "失败": 0,
+  "耗时秒": 2.1,
+  "错误样例": [],
+  "新库stats": {
+   "db_path": "F:\\Temp\\rep37\\mnemo.db",
+   "db_bytes": 3158016,
+   "counts": {
+    "active": 118
+   },
+   "by_kind": {
+    "fact": 82,
+    "identity": 2,
+    "preference": 16,
+    "procedure": 18
+   },
+   "kind_gap": {
+    "uncovered": {},
+    "count": 0,
+    "fallback_days": 21.0,
+    "ok": true
+   },
+   "trace_clients": {
+    "window": "7d",
+    "total": 0,
+    "scaffold": 0,
+    "scaffold_share": 0.0,
+    "human_total": 0,
+    "top_human": [],
+    "note": "recall_trace 里回放/评测端（replay:*/eval*/probe*）占了大头。凡是按 trace 算使用量、注入率、死知识的数，都要先剔掉 scaffold；否则会把回放读成真实使用（实测 83%）。"
+   },
+   "by_scope": {
+    "bench": 118
+   },
+   "edges": {
+    "causal": 3,
+    "entity": 2,
+    "semantic": 256,
+    "temporal": 117
+   },
+   "avg_retention": 1.0,
+   "embed_model": "bge-small-zh-v1.5-int8",
+   "embed_quality": "onnx-bge-small-zh-v1.5-int8",
+   "embed_remote": false,
+   "report_repo": "",
+   "vector_backend": "sqlite-vec",
+   "schema_version": "13",
+   "writes_since_grow": 14,
+   "last_grow": "2026-12-10T19:59:25Z",
+   "last_gc": null,
+   "by_source": {
+    "unknown-local-py": 118
+   },
+   "by_client": {
+    "window": "7d",
+    "all": {
+     "total": 118,
+     "unknown": 118,
+     "unknown_ratio": 1.0,
+     "by_client": {},
+     "scaffold": {},
+     "human_by_client": {}
+    },
+    "http": {
+     "total": 118,
+     "unknown": 118,
+     "unknown_ratio": 1.0,
+     "by_client": {},
+     "scaffold": {},
+     "human_by_client": {}
+    }
+   },
+   "writes_24h": 118,
+   "cross_scope_duplicates": 0,
+   "conflicts": {},
+   "merge_shadow": true,
+   "forgetting": {
+    "mode": "decay",
+    "cold_threshold": 0.35,
+    "archive_threshold": 0.12,
+    "immunity_importance": 0.82,
+    "capacity": {
+     "max_active": 20000,
+     "used": 118,
+     "exempt_bench_ext": 0,
+     "ratio": 0.006,
+     "exempt_prefixes": [
+      "bench:",
+      "ext:"
+     ]
+    },
+    "last_gc_at": null,
+    "hours_since_gc": null,
+    "next_due_at": null,
+    "last_gc": null
+   },
+   "vis": {
+    "by_level": {
+     "owner": 0,
+     "sealed": 0,
+     "digest": 2,
+     "open": 116,
+     "family": 0,
+     "untagged": 0
+    },
+    "list_counts": {
+     "sealed": 0,
+     "owner": 7
+    },
+    "list_stale": {
+     "sealed": 0,
+     "owner": 7
+    },
+    "overlap_owner_sealed": 0,
+    "tag_only_sealed": 0,
+    "list_only_sealed": 0,
+    "sealed_in_owner_list": 0,
+    "owner_tag_missing_in_list": 0,
+    "ok": true,
+    "note": "档位由清单与标签双源生效，owner 优先、装载时自愈剔除交集。ok 判「active 记忆上标签与名单是否零缺口」；清单里指向墓碑/归档的过期 id 记在 list_stale，是维护噪音不算缺口（2026-12-10 修）。overlap 与 sealed_in_owner_list 是 W1-#110 的多桶双保险，属设计内交集，不算缺陷。"
+   },
+   "index_health": {
+    "fts_rows": 118,
+    "fts_ghost": 0,
+    "vec_rows": 118,
+    "vec_ghost": 0,
+    "active": 118,
+    "ok": true,
+    "note": "幽灵行=索引里有、记忆已删（state='deleted'）的行。不为 0 说明有删除路径没走 _drop_indexes，gc 下一轮会自愈；fts 清理后会顺手 optimize。"
+   }
+  },
+  "新库条数": 0,
+  "id 保持": "0/118",
+  "created_at 仍是 12-10 的": "0/1"
+ },
+ "检索一致性": {
+  "同题数": 6,
+  "top1 一致": 4,
+  "明细": [
+   {
+    "id": "F01",
+    "q": "我自己那台笔记本内存多大",
+    "src": "给设备加内存踩过的坑。给设备加内存这事踩过不少坑：台式机先买",
+    "dst": "笔记本配置。笔记本是 M2 Air，16G 内存，出门就带这",
+    "same": false
+   },
+   {
+    "id": "F02",
+    "q": "我那台拼起来的机器，配的什么显卡",
+    "src": "台式机配置。台式机是自己装的，32G 内存，显卡 3060，",
+    "dst": "台式机配置。台式机是自己装的，32G 内存，显卡 3060，",
+    "same": true
+   },
+   {
+    "id": "F03",
+    "q": "想从手机上打张纸出来，家里那台为什么不行",
+    "src": "书房布局。书房一张长桌靠窗，左边放显示器，右边放打印机，背后",
+    "dst": "新手机。手机换了，新的是 16G 内存，旧的那台给家里老人用",
+    "same": false
+   },
+   {
+    "id": "F04",
+    "q": "我桌上那块屏是几寸的",
+    "src": "书房布局。书房一张长桌靠窗，左边放显示器，右边放打印机，背后",
+    "dst": "书房布局。书房一张长桌靠窗，左边放显示器，右边放打印机，背后",
+    "same": true
+   },
+   {
+    "id": "F05",
+    "q": "我家那只猫现在多大了",
+    "src": "猫的基本情况。家里养了一只猫叫团子，三岁，公猫，每年 3 月",
+    "dst": "猫的基本情况。家里养了一只猫叫团子，三岁，公猫，每年 3 月",
+    "same": true
+   },
+   {
+    "id": "F06",
+    "q": "发票贴好了，我几号之前得送上去",
+    "src": "报销流程。报销单每月 15 号前交，发票要贴在 A4 纸上，",
+    "dst": "报销流程。报销单每月 15 号前交，发票要贴在 A4 纸上，",
+    "same": true
+   }
+  ]
+ },
+ "塞 id/时间/状态回去": {
+  "status": 200,
+  "got_id": "mem_50e1a5d8529b4d7c",
+  "want_id": "mem_80da4a3456904440",
+  "got_created": null,
+  "want_created": "2026-12-10T17:03:40Z",
+  "raw": "{\"id\": \"mem_50e1a5d8529b4d7c\", \"created\": true, \"kind\": \"fact\", \"scope\": \"bench\", \"importance\": 0.53, \"edges\": []}"
+ },
+ "结论备注": "GET /v1/export 有，POST /v1/import 不存在——回灌只能自己写脚本 POST /v1/memories"
+}

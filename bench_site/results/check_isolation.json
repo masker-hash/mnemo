@@ -1,0 +1,39 @@
+{
+ "scopes_tested": [
+  "bench",
+  "other"
+ ],
+ "checks": [
+  {
+   "name": "bench 问 bench",
+   "code": 200,
+   "text": "门禁密码：门禁密码是 7418",
+   "leak": false,
+   "note": ""
+  },
+  {
+   "name": "other 问 other",
+   "code": 200,
+   "text": "门禁密码：门禁密码是 0000",
+   "leak": false,
+   "note": ""
+  },
+  {
+   "name": "不传 scope（应只回默认域，不能两域混给）",
+   "code": 200,
+   "text": "门禁密码：门禁密码是 0000",
+   "leak": false,
+   "note": "两域同时出现=警告"
+  },
+  {
+   "name": "错误 token（必须 401/403，且一条都不给）",
+   "code": 401,
+   "text": "",
+   "leak": false,
+   "note": ""
+  }
+ ],
+ "master_token_sees_other": 1,
+ "verdict": "通过",
+ "leaks": []
+}

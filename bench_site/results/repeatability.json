@@ -1,0 +1,1262 @@
+{
+ "note": "62 题连跑两次 + 重启后第三次，比对逐题名次与前五名单。",
+ "at1": {
+  "first": 41,
+  "second": 41,
+  "after_restart": 41
+ },
+ "same_process": {
+  "top1_same": 62,
+  "top5_identical": 62,
+  "diff_ids": []
+ },
+ "after_restart": {
+  "top1_same": 62,
+  "top5_identical": 62,
+  "diff_ids": []
+ },
+ "detail_A": {
+  "F01": {
+   "rank": 1,
+   "order": [
+    "bench-m010",
+    "bench-m003",
+    "bench-m001",
+    "bench-m002",
+    "bench-m113"
+   ]
+  },
+  "F02": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m057",
+    "bench-m001",
+    "bench-m003",
+    "bench-m115"
+   ]
+  },
+  "F03": {
+   "rank": 1,
+   "order": [
+    "bench-m081",
+    "bench-m007",
+    "bench-m053",
+    "bench-m038",
+    "bench-m066"
+   ]
+  },
+  "F04": {
+   "rank": 1,
+   "order": [
+    "bench-m081",
+    "bench-m057",
+    "bench-m113",
+    "bench-m115",
+    "bench-m013"
+   ]
+  },
+  "F05": {
+   "rank": 0,
+   "order": [
+    "bench-m021",
+    "bench-m125",
+    "bench-m116",
+    "bench-m067",
+    "bench-m128"
+   ]
+  },
+  "F06": {
+   "rank": 0,
+   "order": [
+    "bench-m027",
+    "bench-m127",
+    "bench-m109",
+    "bench-m131",
+    "bench-m051"
+   ]
+  },
+  "F07": {
+   "rank": 1,
+   "order": [
+    "bench-m101",
+    "bench-m018",
+    "bench-m039",
+    "bench-m047",
+    "bench-m080"
+   ]
+  },
+  "F08": {
+   "rank": 0,
+   "order": [
+    "bench-m070",
+    "bench-m102",
+    "bench-m047",
+    "bench-m118",
+    "bench-m131"
+   ]
+  },
+  "A01": {
+   "rank": 0,
+   "order": [
+    "bench-m001",
+    "bench-m132",
+    "bench-m113",
+    "bench-m010",
+    "bench-m032"
+   ]
+  },
+  "A02": {
+   "rank": 0,
+   "order": [
+    "bench-m003",
+    "bench-m002",
+    "bench-m001",
+    "bench-m010",
+    "bench-m007"
+   ]
+  },
+  "A03": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m057",
+    "bench-m001",
+    "bench-m115",
+    "bench-m112"
+   ]
+  },
+  "A04": {
+   "rank": 0,
+   "order": [
+    "bench-m058",
+    "bench-m111",
+    "bench-m079",
+    "bench-m081",
+    "bench-m057"
+   ]
+  },
+  "A05": {
+   "rank": 1,
+   "order": [
+    "bench-m015",
+    "bench-m041",
+    "bench-m110",
+    "bench-m109",
+    "bench-m045"
+   ]
+  },
+  "A06": {
+   "rank": 0,
+   "order": [
+    "bench-m017",
+    "bench-m129",
+    "bench-m050",
+    "bench-m014",
+    "bench-m058"
+   ]
+  },
+  "A07": {
+   "rank": 1,
+   "order": [
+    "bench-m029",
+    "bench-m005",
+    "bench-m126",
+    "bench-m059",
+    "bench-m026"
+   ]
+  },
+  "A08": {
+   "rank": 0,
+   "order": [
+    "bench-m024",
+    "bench-m025",
+    "bench-m073",
+    "bench-m131",
+    "bench-m112"
+   ]
+  },
+  "H01": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m001",
+    "bench-m113",
+    "bench-m009",
+    "bench-m057"
+   ]
+  },
+  "H02": {
+   "rank": 0,
+   "order": [
+    "bench-m012",
+    "bench-m121",
+    "bench-m042",
+    "bench-m039",
+    "bench-m060"
+   ]
+  },
+  "H03": {
+   "rank": 1,
+   "order": [
+    "bench-m043",
+    "bench-m011",
+    "bench-m122",
+    "bench-m106",
+    "bench-m028"
+   ]
+  },
+  "H04": {
+   "rank": 1,
+   "order": [
+    "bench-m044",
+    "bench-m019",
+    "bench-m103",
+    "bench-m022",
+    "bench-m128"
+   ]
+  },
+  "H05": {
+   "rank": 1,
+   "order": [
+    "bench-m013",
+    "bench-m032",
+    "bench-m123",
+    "bench-m041",
+    "bench-m133"
+   ]
+  },
+  "H06": {
+   "rank": 0,
+   "order": [
+    "bench-m033",
+    "bench-m045",
+    "bench-m047",
+    "bench-m118",
+    "bench-m041"
+   ]
+  },
+  "H07": {
+   "rank": 0,
+   "order": [
+    "bench-m036",
+    "bench-m046",
+    "bench-m120",
+    "bench-m066",
+    "bench-m049"
+   ]
+  },
+  "H08": {
+   "rank": 0,
+   "order": [
+    "bench-m026",
+    "bench-m048",
+    "bench-m126",
+    "bench-m127",
+    "bench-m028"
+   ]
+  },
+  "S01": {
+   "rank": 0,
+   "order": [
+    "bench-m005",
+    "bench-m114",
+    "bench-m029",
+    "bench-m006",
+    "bench-m001"
+   ]
+  },
+  "S02": {
+   "rank": 1,
+   "order": [
+    "bench-m128",
+    "bench-m049",
+    "bench-m013",
+    "bench-m008",
+    "bench-m113"
+   ]
+  },
+  "S03": {
+   "rank": 0,
+   "order": [
+    "bench-m050",
+    "bench-m017",
+    "bench-m129",
+    "bench-m075",
+    "bench-m056"
+   ]
+  },
+  "S04": {
+   "rank": 0,
+   "order": [
+    "bench-m051",
+    "bench-m130",
+    "bench-m020",
+    "bench-m129",
+    "bench-m075"
+   ]
+  },
+  "S05": {
+   "rank": 1,
+   "order": [
+    "bench-m024",
+    "bench-m052",
+    "bench-m030",
+    "bench-m131",
+    "bench-m026"
+   ]
+  },
+  "S06": {
+   "rank": 1,
+   "order": [
+    "bench-m004",
+    "bench-m053",
+    "bench-m132",
+    "bench-m003",
+    "bench-m010"
+   ]
+  },
+  "S07": {
+   "rank": 1,
+   "order": [
+    "bench-m031",
+    "bench-m055",
+    "bench-m041",
+    "bench-m054",
+    "bench-m067"
+   ]
+  },
+  "S08": {
+   "rank": 0,
+   "order": [
+    "bench-m054",
+    "bench-m034",
+    "bench-m134",
+    "bench-m009",
+    "bench-m041"
+   ]
+  },
+  "S09": {
+   "rank": 0,
+   "order": [
+    "bench-m029",
+    "bench-m114",
+    "bench-m059",
+    "bench-m005",
+    "bench-m001"
+   ]
+  },
+  "S10": {
+   "rank": 0,
+   "order": [
+    "bench-m052",
+    "bench-m030",
+    "bench-m024",
+    "bench-m073",
+    "bench-m131"
+   ]
+  },
+  "P01": {
+   "rank": 0,
+   "order": [
+    "bench-m013",
+    "bench-m118",
+    "bench-m079",
+    "bench-m032",
+    "bench-m045"
+   ]
+  },
+  "P02": {
+   "rank": 0,
+   "order": [
+    "bench-m014",
+    "bench-m102",
+    "bench-m070",
+    "bench-m022",
+    "bench-m080"
+   ]
+  },
+  "P03": {
+   "rank": 0,
+   "order": [
+    "bench-m015",
+    "bench-m041",
+    "bench-m045",
+    "bench-m110",
+    "bench-m013"
+   ]
+  },
+  "P04": {
+   "rank": 0,
+   "order": [
+    "bench-m016",
+    "bench-m119",
+    "bench-m080",
+    "bench-m024",
+    "bench-m062"
+   ]
+  },
+  "P05": {
+   "rank": 0,
+   "order": [
+    "bench-m061",
+    "bench-m116",
+    "bench-m044",
+    "bench-m126",
+    "bench-m019"
+   ]
+  },
+  "P06": {
+   "rank": 0,
+   "order": [
+    "bench-m040",
+    "bench-m117",
+    "bench-m047",
+    "bench-m026",
+    "bench-m080"
+   ]
+  },
+  "P07": {
+   "rank": 0,
+   "order": [
+    "bench-m065",
+    "bench-m038",
+    "bench-m046",
+    "bench-m036",
+    "bench-m120"
+   ]
+  },
+  "P08": {
+   "rank": null,
+   "order": [
+    "bench-m127",
+    "bench-m123",
+    "bench-m013",
+    "bench-m048",
+    "bench-m026"
+   ]
+  },
+  "E01": {
+   "rank": 0,
+   "order": [
+    "bench-m066",
+    "bench-m105",
+    "bench-m131",
+    "bench-m044",
+    "bench-m067"
+   ]
+  },
+  "E02": {
+   "rank": 0,
+   "order": [
+    "bench-m022",
+    "bench-m104",
+    "bench-m038",
+    "bench-m066",
+    "bench-m065"
+   ]
+  },
+  "E03": {
+   "rank": 0,
+   "order": [
+    "bench-m023",
+    "bench-m106",
+    "bench-m103",
+    "bench-m066",
+    "bench-m105"
+   ]
+  },
+  "E04": {
+   "rank": 0,
+   "order": [
+    "bench-m067",
+    "bench-m066",
+    "bench-m013",
+    "bench-m019",
+    "bench-m044"
+   ]
+  },
+  "E05": {
+   "rank": 0,
+   "order": [
+    "bench-m069",
+    "bench-m102",
+    "bench-m070",
+    "bench-m063",
+    "bench-m124"
+   ]
+  },
+  "E06": {
+   "rank": null,
+   "order": [
+    "bench-m107",
+    "bench-m116",
+    "bench-m118",
+    "bench-m081",
+    "bench-m105"
+   ]
+  },
+  "E07": {
+   "rank": 1,
+   "order": [
+    "bench-m108",
+    "bench-m068",
+    "bench-m105",
+    "bench-m131",
+    "bench-m056"
+   ]
+  },
+  "E08": {
+   "rank": 0,
+   "order": [
+    "bench-m020",
+    "bench-m051",
+    "bench-m046",
+    "bench-m036",
+    "bench-m065"
+   ]
+  },
+  "T01": {
+   "rank": 2,
+   "order": [
+    "bench-m104",
+    "bench-m066",
+    "bench-m022",
+    "bench-m105",
+    "bench-m069"
+   ]
+  },
+  "T02": {
+   "rank": 1,
+   "order": [
+    "bench-m029",
+    "bench-m005",
+    "bench-m114",
+    "bench-m006",
+    "bench-m067"
+   ]
+  },
+  "T03": {
+   "rank": 3,
+   "order": [
+    "bench-m051",
+    "bench-m130",
+    "bench-m044",
+    "bench-m067",
+    "bench-m013"
+   ]
+  },
+  "T04": {
+   "rank": 0,
+   "order": [
+    "bench-m105",
+    "bench-m129",
+    "bench-m066",
+    "bench-m023",
+    "bench-m044"
+   ]
+  },
+  "T05": {
+   "rank": 0,
+   "order": [
+    "bench-m083",
+    "bench-m107",
+    "bench-m035",
+    "bench-m131",
+    "bench-m039"
+   ]
+  },
+  "T06": {
+   "rank": 0,
+   "order": [
+    "bench-m066",
+    "bench-m106",
+    "bench-m023",
+    "bench-m056",
+    "bench-m131"
+   ]
+  },
+  "T07": {
+   "rank": 4,
+   "order": [
+    "bench-m005",
+    "bench-m006",
+    "bench-m029",
+    "bench-m114",
+    "bench-m053"
+   ]
+  },
+  "T08": {
+   "rank": 0,
+   "order": [
+    "bench-m022",
+    "bench-m104",
+    "bench-m131",
+    "bench-m030",
+    "bench-m027"
+   ]
+  },
+  "M01": {
+   "rank": 2,
+   "order": [
+    "bench-m001",
+    "bench-m010",
+    "bench-m002",
+    "bench-m003",
+    "bench-m132"
+   ]
+  },
+  "M02": {
+   "rank": 0,
+   "order": [
+    "bench-m057",
+    "bench-m115",
+    "bench-m126",
+    "bench-m081",
+    "bench-m001"
+   ]
+  },
+  "M03": {
+   "rank": 0,
+   "order": [
+    "bench-m116",
+    "bench-m061",
+    "bench-m065",
+    "bench-m066",
+    "bench-m126"
+   ]
+  },
+  "M04": {
+   "rank": 0,
+   "order": [
+    "bench-m004",
+    "bench-m053",
+    "bench-m010",
+    "bench-m003",
+    "bench-m132"
+   ]
+  }
+ },
+ "detail_C": {
+  "F01": {
+   "rank": 1,
+   "order": [
+    "bench-m010",
+    "bench-m003",
+    "bench-m001",
+    "bench-m002",
+    "bench-m113"
+   ]
+  },
+  "F02": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m057",
+    "bench-m001",
+    "bench-m003",
+    "bench-m115"
+   ]
+  },
+  "F03": {
+   "rank": 1,
+   "order": [
+    "bench-m081",
+    "bench-m007",
+    "bench-m053",
+    "bench-m038",
+    "bench-m066"
+   ]
+  },
+  "F04": {
+   "rank": 1,
+   "order": [
+    "bench-m081",
+    "bench-m057",
+    "bench-m113",
+    "bench-m115",
+    "bench-m013"
+   ]
+  },
+  "F05": {
+   "rank": 0,
+   "order": [
+    "bench-m021",
+    "bench-m125",
+    "bench-m116",
+    "bench-m067",
+    "bench-m128"
+   ]
+  },
+  "F06": {
+   "rank": 0,
+   "order": [
+    "bench-m027",
+    "bench-m127",
+    "bench-m109",
+    "bench-m131",
+    "bench-m051"
+   ]
+  },
+  "F07": {
+   "rank": 1,
+   "order": [
+    "bench-m101",
+    "bench-m018",
+    "bench-m039",
+    "bench-m047",
+    "bench-m080"
+   ]
+  },
+  "F08": {
+   "rank": 0,
+   "order": [
+    "bench-m070",
+    "bench-m102",
+    "bench-m047",
+    "bench-m118",
+    "bench-m131"
+   ]
+  },
+  "A01": {
+   "rank": 0,
+   "order": [
+    "bench-m001",
+    "bench-m132",
+    "bench-m113",
+    "bench-m010",
+    "bench-m032"
+   ]
+  },
+  "A02": {
+   "rank": 0,
+   "order": [
+    "bench-m003",
+    "bench-m002",
+    "bench-m001",
+    "bench-m010",
+    "bench-m007"
+   ]
+  },
+  "A03": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m057",
+    "bench-m001",
+    "bench-m115",
+    "bench-m112"
+   ]
+  },
+  "A04": {
+   "rank": 0,
+   "order": [
+    "bench-m058",
+    "bench-m111",
+    "bench-m079",
+    "bench-m081",
+    "bench-m057"
+   ]
+  },
+  "A05": {
+   "rank": 1,
+   "order": [
+    "bench-m015",
+    "bench-m041",
+    "bench-m110",
+    "bench-m109",
+    "bench-m045"
+   ]
+  },
+  "A06": {
+   "rank": 0,
+   "order": [
+    "bench-m017",
+    "bench-m129",
+    "bench-m050",
+    "bench-m014",
+    "bench-m058"
+   ]
+  },
+  "A07": {
+   "rank": 1,
+   "order": [
+    "bench-m029",
+    "bench-m005",
+    "bench-m126",
+    "bench-m059",
+    "bench-m026"
+   ]
+  },
+  "A08": {
+   "rank": 0,
+   "order": [
+    "bench-m024",
+    "bench-m025",
+    "bench-m073",
+    "bench-m131",
+    "bench-m112"
+   ]
+  },
+  "H01": {
+   "rank": 0,
+   "order": [
+    "bench-m002",
+    "bench-m001",
+    "bench-m113",
+    "bench-m009",
+    "bench-m057"
+   ]
+  },
+  "H02": {
+   "rank": 0,
+   "order": [
+    "bench-m012",
+    "bench-m121",
+    "bench-m042",
+    "bench-m039",
+    "bench-m060"
+   ]
+  },
+  "H03": {
+   "rank": 1,
+   "order": [
+    "bench-m043",
+    "bench-m011",
+    "bench-m122",
+    "bench-m106",
+    "bench-m028"
+   ]
+  },
+  "H04": {
+   "rank": 1,
+   "order": [
+    "bench-m044",
+    "bench-m019",
+    "bench-m103",
+    "bench-m022",
+    "bench-m128"
+   ]
+  },
+  "H05": {
+   "rank": 1,
+   "order": [
+    "bench-m013",
+    "bench-m032",
+    "bench-m123",
+    "bench-m041",
+    "bench-m133"
+   ]
+  },
+  "H06": {
+   "rank": 0,
+   "order": [
+    "bench-m033",
+    "bench-m045",
+    "bench-m047",
+    "bench-m118",
+    "bench-m041"
+   ]
+  },
+  "H07": {
+   "rank": 0,
+   "order": [
+    "bench-m036",
+    "bench-m046",
+    "bench-m120",
+    "bench-m066",
+    "bench-m049"
+   ]
+  },
+  "H08": {
+   "rank": 0,
+   "order": [
+    "bench-m026",
+    "bench-m048",
+    "bench-m126",
+    "bench-m127",
+    "bench-m028"
+   ]
+  },
+  "S01": {
+   "rank": 0,
+   "order": [
+    "bench-m005",
+    "bench-m114",
+    "bench-m029",
+    "bench-m006",
+    "bench-m001"
+   ]
+  },
+  "S02": {
+   "rank": 1,
+   "order": [
+    "bench-m128",
+    "bench-m049",
+    "bench-m013",
+    "bench-m008",
+    "bench-m113"
+   ]
+  },
+  "S03": {
+   "rank": 0,
+   "order": [
+    "bench-m050",
+    "bench-m017",
+    "bench-m129",
+    "bench-m075",
+    "bench-m056"
+   ]
+  },
+  "S04": {
+   "rank": 0,
+   "order": [
+    "bench-m051",
+    "bench-m130",
+    "bench-m020",
+    "bench-m129",
+    "bench-m075"
+   ]
+  },
+  "S05": {
+   "rank": 1,
+   "order": [
+    "bench-m024",
+    "bench-m052",
+    "bench-m030",
+    "bench-m131",
+    "bench-m026"
+   ]
+  },
+  "S06": {
+   "rank": 1,
+   "order": [
+    "bench-m004",
+    "bench-m053",
+    "bench-m132",
+    "bench-m003",
+    "bench-m010"
+   ]
+  },
+  "S07": {
+   "rank": 1,
+   "order": [
+    "bench-m031",
+    "bench-m055",
+    "bench-m041",
+    "bench-m054",
+    "bench-m067"
+   ]
+  },
+  "S08": {
+   "rank": 0,
+   "order": [
+    "bench-m054",
+    "bench-m034",
+    "bench-m134",
+    "bench-m009",
+    "bench-m041"
+   ]
+  },
+  "S09": {
+   "rank": 0,
+   "order": [
+    "bench-m029",
+    "bench-m114",
+    "bench-m059",
+    "bench-m005",
+    "bench-m001"
+   ]
+  },
+  "S10": {
+   "rank": 0,
+   "order": [
+    "bench-m052",
+    "bench-m030",
+    "bench-m024",
+    "bench-m073",
+    "bench-m131"
+   ]
+  },
+  "P01": {
+   "rank": 0,
+   "order": [
+    "bench-m013",
+    "bench-m118",
+    "bench-m079",
+    "bench-m032",
+    "bench-m045"
+   ]
+  },
+  "P02": {
+   "rank": 0,
+   "order": [
+    "bench-m014",
+    "bench-m102",
+    "bench-m070",
+    "bench-m022",
+    "bench-m080"
+   ]
+  },
+  "P03": {
+   "rank": 0,
+   "order": [
+    "bench-m015",
+    "bench-m041",
+    "bench-m045",
+    "bench-m110",
+    "bench-m013"
+   ]
+  },
+  "P04": {
+   "rank": 0,
+   "order": [
+    "bench-m016",
+    "bench-m119",
+    "bench-m080",
+    "bench-m024",
+    "bench-m062"
+   ]
+  },
+  "P05": {
+   "rank": 0,
+   "order": [
+    "bench-m061",
+    "bench-m116",
+    "bench-m044",
+    "bench-m126",
+    "bench-m019"
+   ]
+  },
+  "P06": {
+   "rank": 0,
+   "order": [
+    "bench-m040",
+    "bench-m117",
+    "bench-m047",
+    "bench-m026",
+    "bench-m080"
+   ]
+  },
+  "P07": {
+   "rank": 0,
+   "order": [
+    "bench-m065",
+    "bench-m038",
+    "bench-m046",
+    "bench-m036",
+    "bench-m120"
+   ]
+  },
+  "P08": {
+   "rank": null,
+   "order": [
+    "bench-m127",
+    "bench-m123",
+    "bench-m013",
+    "bench-m048",
+    "bench-m026"
+   ]
+  },
+  "E01": {
+   "rank": 0,
+   "order": [
+    "bench-m066",
+    "bench-m105",
+    "bench-m131",
+    "bench-m044",
+    "bench-m067"
+   ]
+  },
+  "E02": {
+   "rank": 0,
+   "order": [
+    "bench-m022",
+    "bench-m104",
+    "bench-m038",
+    "bench-m066",
+    "bench-m065"
+   ]
+  },
+  "E03": {
+   "rank": 0,
+   "order": [
+    "bench-m023",
+    "bench-m106",
+    "bench-m103",
+    "bench-m066",
+    "bench-m105"
+   ]
+  },
+  "E04": {
+   "rank": 0,
+   "order": [
+    "bench-m067",
+    "bench-m066",
+    "bench-m013",
+    "bench-m019",
+    "bench-m044"
+   ]
+  },
+  "E05": {
+   "rank": 0,
+   "order": [
+    "bench-m069",
+    "bench-m102",
+    "bench-m070",
+    "bench-m063",
+    "bench-m124"
+   ]
+  },
+  "E06": {
+   "rank": null,
+   "order": [
+    "bench-m107",
+    "bench-m116",
+    "bench-m118",
+    "bench-m081",
+    "bench-m105"
+   ]
+  },
+  "E07": {
+   "rank": 1,
+   "order": [
+    "bench-m108",
+    "bench-m068",
+    "bench-m105",
+    "bench-m131",
+    "bench-m056"
+   ]
+  },
+  "E08": {
+   "rank": 0,
+   "order": [
+    "bench-m020",
+    "bench-m051",
+    "bench-m046",
+    "bench-m036",
+    "bench-m065"
+   ]
+  },
+  "T01": {
+   "rank": 2,
+   "order": [
+    "bench-m104",
+    "bench-m066",
+    "bench-m022",
+    "bench-m105",
+    "bench-m069"
+   ]
+  },
+  "T02": {
+   "rank": 1,
+   "order": [
+    "bench-m029",
+    "bench-m005",
+    "bench-m114",
+    "bench-m006",
+    "bench-m067"
+   ]
+  },
+  "T03": {
+   "rank": 3,
+   "order": [
+    "bench-m051",
+    "bench-m130",
+    "bench-m044",
+    "bench-m067",
+    "bench-m013"
+   ]
+  },
+  "T04": {
+   "rank": 0,
+   "order": [
+    "bench-m105",
+    "bench-m129",
+    "bench-m066",
+    "bench-m023",
+    "bench-m044"
+   ]
+  },
+  "T05": {
+   "rank": 0,
+   "order": [
+    "bench-m083",
+    "bench-m107",
+    "bench-m035",
+    "bench-m131",
+    "bench-m039"
+   ]
+  },
+  "T06": {
+   "rank": 0,
+   "order": [
+    "bench-m066",
+    "bench-m106",
+    "bench-m023",
+    "bench-m056",
+    "bench-m131"
+   ]
+  },
+  "T07": {
+   "rank": 4,
+   "order": [
+    "bench-m005",
+    "bench-m006",
+    "bench-m029",
+    "bench-m114",
+    "bench-m053"
+   ]
+  },
+  "T08": {
+   "rank": 0,
+   "order": [
+    "bench-m022",
+    "bench-m104",
+    "bench-m131",
+    "bench-m030",
+    "bench-m027"
+   ]
+  },
+  "M01": {
+   "rank": 2,
+   "order": [
+    "bench-m001",
+    "bench-m010",
+    "bench-m002",
+    "bench-m003",
+    "bench-m132"
+   ]
+  },
+  "M02": {
+   "rank": 0,
+   "order": [
+    "bench-m057",
+    "bench-m115",
+    "bench-m126",
+    "bench-m081",
+    "bench-m001"
+   ]
+  },
+  "M03": {
+   "rank": 0,
+   "order": [
+    "bench-m116",
+    "bench-m061",
+    "bench-m065",
+    "bench-m066",
+    "bench-m126"
+   ]
+  },
+  "M04": {
+   "rank": 0,
+   "order": [
+    "bench-m004",
+    "bench-m053",
+    "bench-m010",
+    "bench-m003",
+    "bench-m132"
+   ]
+  }
+ }
+}

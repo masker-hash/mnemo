@@ -1,0 +1,602 @@
+{
+ "note": "8 话题 ×（1 正解 + 3 条同话题干扰），内容五个库完全一致，只改正解年龄与清理设置；问句取话题原句；limit=5。",
+ "runs": [
+  {
+   "name": "A_新",
+   "days": 1,
+   "gc": true,
+   "no_cold": false,
+   "summary": {
+    "scanned": 32,
+    "cold": 0,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 0,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "states": {
+    "T1": {
+     "state": "active",
+     "ret": 0.991
+    },
+    "T2": {
+     "state": "active",
+     "ret": 0.991
+    },
+    "T3": {
+     "state": "active",
+     "ret": 0.991
+    },
+    "T4": {
+     "state": "active",
+     "ret": 0.991
+    },
+    "T5": {
+     "state": "active",
+     "ret": 0.991
+    },
+    "T6": {
+     "state": "active",
+     "ret": 0.992
+    },
+    "T7": {
+     "state": "active",
+     "ret": 0.992
+    },
+    "T8": {
+     "state": "active",
+     "ret": 0.992
+    }
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 0,
+     "gold_score": 0.025067,
+     "other_score": 0.024524,
+     "gap_pct": 2.2,
+     "n": 5
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "gold_score": 0.03995,
+     "other_score": 0.024671,
+     "gap_pct": 61.9,
+     "n": 5
+    },
+    {
+     "id": "T3",
+     "rank": 0,
+     "gold_score": 0.024768,
+     "other_score": 0.024671,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T4",
+     "rank": 0,
+     "gold_score": 0.039558,
+     "other_score": 0.039229,
+     "gap_pct": 0.8,
+     "n": 5
+    },
+    {
+     "id": "T5",
+     "rank": 0,
+     "gold_score": 0.03971,
+     "other_score": 0.039559,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T6",
+     "rank": 0,
+     "gold_score": 0.039743,
+     "other_score": 0.039583,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "gold_score": 0.025235,
+     "other_score": 0.024189,
+     "gap_pct": 4.3,
+     "n": 5
+    },
+    {
+     "id": "T8",
+     "rank": 0,
+     "gold_score": 0.015772,
+     "other_score": 0.015419,
+     "gap_pct": 2.3,
+     "n": 5
+    }
+   ],
+   "at1": 8,
+   "in5": 8
+  },
+  {
+   "name": "Bp_老_不清理",
+   "days": 150,
+   "gc": false,
+   "no_cold": false,
+   "summary": "没跑",
+   "states": {
+    "T1": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T2": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T3": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T4": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T5": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T6": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T7": {
+     "state": "active",
+     "ret": 1.0
+    },
+    "T8": {
+     "state": "active",
+     "ret": 1.0
+    }
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 0,
+     "gold_score": 0.025075,
+     "other_score": 0.024524,
+     "gap_pct": 2.2,
+     "n": 5
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "gold_score": 0.039964,
+     "other_score": 0.024671,
+     "gap_pct": 62.0,
+     "n": 5
+    },
+    {
+     "id": "T3",
+     "rank": 0,
+     "gold_score": 0.024777,
+     "other_score": 0.024671,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T4",
+     "rank": 0,
+     "gold_score": 0.039572,
+     "other_score": 0.039229,
+     "gap_pct": 0.9,
+     "n": 5
+    },
+    {
+     "id": "T5",
+     "rank": 0,
+     "gold_score": 0.039724,
+     "other_score": 0.039559,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T6",
+     "rank": 0,
+     "gold_score": 0.039756,
+     "other_score": 0.039583,
+     "gap_pct": 0.4,
+     "n": 5
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "gold_score": 0.025243,
+     "other_score": 0.024189,
+     "gap_pct": 4.4,
+     "n": 5
+    },
+    {
+     "id": "T8",
+     "rank": 0,
+     "gold_score": 0.015777,
+     "other_score": 0.015419,
+     "gap_pct": 2.3,
+     "n": 5
+    }
+   ],
+   "at1": 8,
+   "in5": 8
+  },
+  {
+   "name": "B4_老_清理但不转冷",
+   "days": 150,
+   "gc": true,
+   "no_cold": true,
+   "summary": {
+    "scanned": 32,
+    "cold": 0,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 0,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "states": {
+    "T1": {
+     "state": "active",
+     "ret": 0.268
+    },
+    "T2": {
+     "state": "active",
+     "ret": 0.268
+    },
+    "T3": {
+     "state": "active",
+     "ret": 0.268
+    },
+    "T4": {
+     "state": "active",
+     "ret": 0.268
+    },
+    "T5": {
+     "state": "active",
+     "ret": 0.268
+    },
+    "T6": {
+     "state": "active",
+     "ret": 0.297
+    },
+    "T7": {
+     "state": "active",
+     "ret": 0.297
+    },
+    "T8": {
+     "state": "active",
+     "ret": 0.297
+    }
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 1,
+     "gold_score": 0.024341,
+     "other_score": 0.024524,
+     "gap_pct": -0.7,
+     "n": 5
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "gold_score": 0.038794,
+     "other_score": 0.024671,
+     "gap_pct": 57.2,
+     "n": 5
+    },
+    {
+     "id": "T3",
+     "rank": 1,
+     "gold_score": 0.024052,
+     "other_score": 0.024671,
+     "gap_pct": -2.5,
+     "n": 5
+    },
+    {
+     "id": "T4",
+     "rank": 1,
+     "gold_score": 0.038414,
+     "other_score": 0.039229,
+     "gap_pct": -2.1,
+     "n": 5
+    },
+    {
+     "id": "T5",
+     "rank": 1,
+     "gold_score": 0.038561,
+     "other_score": 0.039559,
+     "gap_pct": -2.5,
+     "n": 5
+    },
+    {
+     "id": "T6",
+     "rank": 2,
+     "gold_score": 0.038638,
+     "other_score": 0.039583,
+     "gap_pct": -2.4,
+     "n": 5
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "gold_score": 0.024534,
+     "other_score": 0.024189,
+     "gap_pct": 1.4,
+     "n": 5
+    },
+    {
+     "id": "T8",
+     "rank": 1,
+     "gold_score": 0.015333,
+     "other_score": 0.015419,
+     "gap_pct": -0.6,
+     "n": 5
+    }
+   ],
+   "at1": 2,
+   "in5": 8
+  },
+  {
+   "name": "B_老_转冷",
+   "days": 150,
+   "gc": true,
+   "no_cold": false,
+   "summary": {
+    "scanned": 32,
+    "cold": 8,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 62,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "states": {
+    "T1": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T2": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T3": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T4": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T5": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T6": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T7": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T8": {
+     "state": "cold",
+     "ret": 0.297
+    }
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 3,
+     "gold_score": 0.022881,
+     "other_score": 0.024524,
+     "gap_pct": -6.7,
+     "n": 5
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "gold_score": 0.036467,
+     "other_score": 0.024671,
+     "gap_pct": 47.8,
+     "n": 5
+    },
+    {
+     "id": "T3",
+     "rank": 2,
+     "gold_score": 0.022609,
+     "other_score": 0.024671,
+     "gap_pct": -8.4,
+     "n": 5
+    },
+    {
+     "id": "T4",
+     "rank": 1,
+     "gold_score": 0.036109,
+     "other_score": 0.039229,
+     "gap_pct": -8.0,
+     "n": 5
+    },
+    {
+     "id": "T5",
+     "rank": 1,
+     "gold_score": 0.036247,
+     "other_score": 0.039559,
+     "gap_pct": -8.4,
+     "n": 5
+    },
+    {
+     "id": "T6",
+     "rank": 2,
+     "gold_score": 0.03632,
+     "other_score": 0.039583,
+     "gap_pct": -8.2,
+     "n": 5
+    },
+    {
+     "id": "T7",
+     "rank": 1,
+     "gold_score": 0.023062,
+     "other_score": 0.024189,
+     "gap_pct": -4.7,
+     "n": 5
+    },
+    {
+     "id": "T8",
+     "rank": 4,
+     "gold_score": 0.014413,
+     "other_score": 0.015419,
+     "gap_pct": -6.5,
+     "n": 5
+    }
+   ],
+   "at1": 1,
+   "in5": 8
+  },
+  {
+   "name": "C_老_归档",
+   "days": 400,
+   "gc": true,
+   "no_cold": false,
+   "summary": {
+    "scanned": 32,
+    "cold": 0,
+    "archived": 8,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 62,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "states": {
+    "T1": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T2": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T3": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T4": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T5": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T6": {
+     "state": "archived",
+     "ret": 0.039
+    },
+    "T7": {
+     "state": "archived",
+     "ret": 0.039
+    },
+    "T8": {
+     "state": "archived",
+     "ret": 0.039
+    }
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.024924,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T2",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.025075,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T3",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.024924,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T4",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.039466,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T5",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.039964,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T6",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.03999,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T7",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.024578,
+     "gap_pct": null,
+     "n": 5
+    },
+    {
+     "id": "T8",
+     "rank": null,
+     "gold_score": null,
+     "other_score": 0.015672,
+     "gap_pct": null,
+     "n": 5
+    }
+   ],
+   "at1": 0,
+   "in5": 0
+  }
+ ]
+}

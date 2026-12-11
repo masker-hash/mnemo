@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+(function(){
+  var k='mb_theme',t=null;
+  try{t=localStorage.getItem(k)}catch(e){}
+  if(t!=='light'&&t!=='dark'){
+    t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  }
+  document.documentElement.setAttribute('data-theme',t);
+  window.__mbSetTheme=function(v){
+    document.documentElement.setAttribute('data-theme',v);
+    try{localStorage.setItem(k,v)}catch(e){}
+    var b=document.getElementById('themeBtn');
+    if(b){b.querySelector('.ic').textContent=v==='dark'?'☀':'☾';b.querySelector('.lb').textContent=v==='dark'?'浅色':'深色';b.setAttribute('aria-label',v==='dark'?'切换到浅色':'切换到深色');}
+  };
+  window.__mbToggleTheme=function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    window.__mbSetTheme(cur==='dark'?'light':'dark');
+  };
+})();
+</script>
+<script>document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('themeBtn');if(!b)return;
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  b.querySelector('.ic').textContent=dark?'☀':'☾';
+  b.querySelector('.lb').textContent=dark?'浅色':'深色';
+  b.setAttribute('aria-label',dark?'切换到浅色':'切换到深色');
+});</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>体检报告 · 记忆库评测</title>
+<style>
+:root{
+  --bg:#f7f8fa; --card:#ffffff; --card-2:#f3f5f9; --soft:#f8f9fb;
+  --ink:#16181d; --sub:#555c6b; --mute:#868d9a;
+  --line:#e3e6ec; --line-2:#d3d9e2;
+  --accent:#4b5cf0; --accent-ink:#2b39c9; --accent-bg:#eef0ff; --on-accent:#fff;
+  --ok:#128a5b; --warn:#a86400; --bad:#c02b3a;
+  --r:14px; --r-sm:10px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html[data-theme="dark"]{
+  --bg:#0f1115; --card:#171a21; --card-2:#1d212b; --soft:#141821;
+  --ink:#e8ebf2; --sub:#a2aab9; --mute:#78808f;
+  --line:#262b36; --line-2:#333a48;
+  --accent:#8f9cff; --accent-ink:#c3caff; --accent-bg:#1e2440; --on-accent:#0f1115;
+  --ok:#4cd39a; --warn:#e0a951; --bad:#f2727f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;margin:0;padding:56px 0 0}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 24px 80px}
+
+/* 顶栏 */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--bg);
+  backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);
+  border-bottom:1px solid var(--line);margin:0;padding:0;box-shadow:0 8px 20px -14px rgba(0,0,0,.55)}
+.topbar-in{max-width:1080px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14.5px;color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
+.brand .mark{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-grid;place-items:center;color:var(--on-accent);font-size:12px;font-weight:800;line-height:1}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.topnav::-webkit-scrollbar{display:none}
+.topnav a{font-size:13.5px;color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+.topnav a:hover{background:var(--card-2);color:var(--ink)}
+.topnav a.on{color:var(--accent-ink);background:var(--accent-bg);font-weight:600}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:7px 12px;min-height:36px;border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--sub);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:var(--card-2);color:var(--ink)}.theme-toggle:focus-visible,.topnav a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-toggle .ic{font-size:14px;line-height:1}
+
+h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:6px 0 10px}
+.lede{color:var(--sub);font-size:15px;margin:0 0 6px}
+.lede b{color:var(--ink)}
+
+/* 工具条 */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 6px}
+.seg{display:inline-flex;background:var(--card-2);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--sub);font:inherit;font-size:13.5px;padding:7px 14px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+input[type=search]{flex:1;min-width:180px;background:var(--card);border:1px solid var(--line-2);color:var(--ink);
+  border-radius:10px;padding:9px 13px;font:inherit;font-size:14px}
+input[type=search]:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+.count{color:var(--mute);font-size:13px}
+.ordbtn{border:1px solid var(--line-2);background:var(--card);color:var(--sub);border-radius:10px;
+  padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.ordbtn:hover{color:var(--ink);background:var(--card-2)}
+
+/* 列表 */
+.list{margin:18px 0 0;display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.row{display:flex;gap:12px;align-items:stretch;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:13px 15px;cursor:pointer;transition:.15s;height:100%}
+.row:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.row:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.rnum{flex:0 0 auto;align-self:flex-start;min-width:46px;text-align:center;font:600 12px/1.6 var(--mono);color:var(--accent-ink);
+  background:var(--accent-bg);border-radius:8px;padding:5px 7px}
+.rmain{flex:1;min-width:0}
+.rtitle{font-weight:600;font-size:15.5px;line-height:1.45}
+.rmeta{color:var(--mute);font-size:12.5px;margin-top:3px}
+.rmain{display:flex;flex-direction:column;flex:1 1 auto}
+.rsum{color:var(--sub);font-size:13.5px;margin-top:auto;padding-top:6px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.rsum.c{color:var(--ink);font-size:14px;line-height:1.62;-webkit-line-clamp:3}
+.chip{display:inline-block;font-size:11.5px;color:var(--sub);background:var(--card-2);border-radius:999px;padding:1px 8px;margin-left:6px}
+.empty{color:var(--mute);text-align:center;padding:50px 0}
+
+/* 气泡 */
+.pop{position:fixed;inset:0;z-index:200;display:none}
+.pop.on{display:block}
+.popMask{position:absolute;inset:0;background:rgba(8,10,16,.55);backdrop-filter:blur(3px)}
+.popCard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(860px,94vw);max-height:88vh;
+  display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line-2);border-radius:18px;
+  box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;animation:pop .16s ease-out}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-47%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.popHead{display:flex;align-items:flex-start;gap:12px;padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.popTitle{font-weight:650;font-size:17px;line-height:1.4;flex:1;outline:none}
+.popSub{color:var(--mute);font-size:12.5px;margin-top:3px;font-weight:400}
+.popClose{border:1px solid var(--line-2);background:var(--card-2);color:var(--sub);border-radius:9px;
+  width:34px;height:34px;font-size:15px;cursor:pointer;flex:0 0 auto}
+.popClose:hover{color:var(--ink)}
+.popBody{padding:16px 20px 24px;overflow:auto;-webkit-overflow-scrolling:touch}
+.popFoot{display:flex;justify-content:space-between;gap:10px;padding:11px 18px;border-top:1px solid var(--line);background:var(--card-2)}
+.popFoot button{border:1px solid var(--line-2);background:var(--card);color:var(--sub);border-radius:9px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer}
+.popFoot button:hover{color:var(--ink)}
+.popFoot button:disabled{opacity:.4;cursor:default}
+
+/* 正文排版 */
+.popBody h2,.popBody h3,.popBody h4{margin:1.3em 0 .5em;line-height:1.35;letter-spacing:-.01em}
+.popBody h2{font-size:20px}.popBody h3{font-size:17px}.popBody h4{font-size:15px}
+.popBody p{margin:.7em 0}
+.popBody ul,.popBody ol{margin:.7em 0;padding-left:1.5em}
+.popBody li{margin:.3em 0}
+.popBody b{color:var(--ink)}
+.popBody code{font-family:var(--mono);font-size:.9em;background:var(--card-2);padding:1px 5px;border-radius:5px}
+.popBody pre{background:var(--card-2);padding:12px 14px;border-radius:10px;overflow:auto;font-size:13px}
+.popBody pre code{background:none;padding:0}
+.popBody blockquote{margin:.8em 0;padding:.2em 0 .2em 14px;border-left:3px solid var(--line-2);color:var(--sub)}
+.popBody hr{border:0;border-top:1px solid var(--line);margin:1.4em 0}
+.popBody a{color:var(--accent-ink)}
+.popBody .tw{overflow:auto;margin:1em 0;border:1px solid var(--line);border-radius:10px}
+.popBody table{border-collapse:collapse;width:100%;font-size:13.5px}
+.popBody th,.popBody td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.popBody th{background:var(--card-2);font-size:12.5px;color:var(--sub);white-space:nowrap}
+.popBody tr:last-child td{border-bottom:0}
+.popBody .note{color:var(--sub);font-size:13.5px}
+.popBody details{border:1px solid var(--line);border-radius:10px;margin:1em 0;padding:0}
+.popBody summary{padding:10px 14px;cursor:pointer;font-weight:600;font-size:14px;background:var(--card-2);border-radius:10px}
+.popBody details[open] summary{border-bottom:1px solid var(--line);border-radius:10px 10px 0 0}
+.popBody details .inner{padding:6px 14px 12px}
+.popBody .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;margin:.8em 0}
+
+@media(max-width:640px){
+  body{padding-top:52px}
+  .wrap{padding:24px 14px 70px}
+  .topbar{margin:0;padding:0}
+  .topbar-in{height:52px;gap:8px;padding:0 14px}
+  .brand span.t{display:none}
+  .topnav{gap:0}
+  .topnav a{padding:6px 9px;font-size:13px}
+  .theme-toggle{margin-left:2px;padding:6px 9px}
+  .theme-toggle .lb{display:none}
+  h1{font-size:24px}
+  .popCard{width:96vw;max-height:92vh;border-radius:14px}
+  .rnum{display:none}
+  .popBody{padding:14px 15px 20px}
+}
+@media(max-width:820px){
+  .list{grid-template-columns:1fr}
+}
+@media(min-width:1360px){
+  .list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+.scbar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0 0}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.sc .k{font-size:12px;color:var(--mute)}
+.sc .v{font-size:22px;font-weight:700;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.sc .s{font-size:11.5px;color:var(--mute);margin-top:2px}
+@media(max-width:820px){.scbar{grid-template-columns:repeat(2,1fr)}}
+
+/* 四页统一：滚动条常驻，避免有无滚动条时页面宽 15px 摆动 */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+
+.secnote{font-size:13px;color:var(--mute);margin:26px 0 0;padding-top:16px;border-top:1px solid var(--line);line-height:1.65}
+
+.morebtn{grid-column:1/-1;width:100%;margin:10px 0 0;padding:11px 0;border:1px dashed var(--line);border-radius:10px;background:transparent;color:var(--sub);font:inherit;font-size:13.5px;cursor:pointer}
+.morebtn:hover{border-color:var(--accent);color:var(--accent)}
+
+.histcard{margin:16px 0 0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px 6px}
+.hhead{display:flex;align-items:baseline;gap:10px;margin:0 0 2px}
+.hhead b{font-size:15px}
+#histsub{font-size:12.5px;color:var(--mute)}
+.hrow{display:flex;align-items:center;gap:14px;width:100%;border:0;border-top:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13.5px;padding:9px 0;cursor:pointer;text-align:left}
+.hrow:first-of-type{border-top:0}
+.hrow:hover .hd{color:var(--accent)}
+.hrow .hd{flex:1;color:var(--sub)}
+.hrow .hr{font-weight:700;font-variant-numeric:tabular-nums}
+.hrow .hn{width:60px;text-align:right;color:var(--mute)}
+#histlist{max-height:210px;overflow-y:auto;scrollbar-gutter:stable;overscroll-behavior:contain;padding-right:10px}
+#histlist::-webkit-scrollbar{width:9px}
+#histlist::-webkit-scrollbar-thumb{background:rgba(128,128,128,.45);border-radius:5px;border:2px solid transparent;background-clip:content-box}
+#histlist::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.7);background-clip:content-box}
+#histlist::-webkit-scrollbar-track{background:transparent}
+.hg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:2px 0 10px}
+.hgb{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card)}
+.hgb .k{font-size:12px;color:var(--mute)}
+.hgb .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.35}
+.hgb .s{font-size:12px;color:var(--sub)}
+.hq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.hqi{font:600 12.5px/1.7 var(--mono);padding:1px 7px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--sub)}
+.hqi b{font-weight:700}
+.hqi.r1{color:#0b7a43;border-color:rgba(11,122,67,.35);background:rgba(11,122,67,.12)}
+.hqi.r2{color:#8a6a00;border-color:rgba(138,106,0,.35);background:rgba(138,106,0,.12)}
+.hqi.r3{color:#8a4b00;border-color:rgba(138,75,0,.32);background:rgba(138,75,0,.10)}
+.hqi.ra{color:#8a5a9a;border-color:rgba(138,90,154,.35);background:rgba(138,90,154,.12)}
+.hqi.rx{color:var(--mute);opacity:.85}
+.hgo{margin-left:6px;color:var(--mute);font-size:16px;line-height:1}
+.hempty{font-size:13.5px;color:var(--mute);padding:8px 0 10px}
+.htab{border-collapse:collapse;font-size:14px}
+.htab td{border-bottom:1px solid var(--line);padding:9px 10px}
+.htab .hk{color:var(--mute);white-space:nowrap}
+
+/* ===== 顶栏统一（四页同一份，改这里就四页一起变） ===== */
+.topbar{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.75;height:57px;box-sizing:border-box}
+.topbar-in{height:56px;min-height:56px;max-height:56px;padding:0 24px;gap:14px;box-sizing:border-box}
+.topbar .brand{font-size:14.5px;line-height:1.2;font-weight:650}
+.topbar .topnav{gap:4px}
+.topbar .topnav a{font-size:13.5px;line-height:1.75;padding:7px 12px}
+.topbar .theme-toggle{font-size:13px;line-height:1.5;min-height:36px;padding:7px 12px;gap:7px;margin-left:8px}
+.topbar .theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  .topbar{height:53px}
+  .topbar-in{height:52px;min-height:52px;max-height:52px;padding:0 14px;gap:8px}
+  .topbar .topnav{gap:0}
+  .topbar .topnav a{padding:6px 9px;font-size:13px}
+  .topbar .theme-toggle{margin-left:2px;padding:6px 9px}
+}
+
+/* ===== 分项成绩图表（各档 + 假题，纯 CSS 条形） ===== */
+.bandcard{margin:14px 0 0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:15px 18px 13px}
+.bandcard .bhead{display:flex;align-items:baseline;gap:10px;margin-bottom:11px;flex-wrap:wrap}
+.bandcard .bhead b{font-size:15px}
+.bandcard .bhead span{font-size:12.5px;color:var(--mute)}
+.brow{display:grid;grid-template-columns:88px minmax(0,1fr) 110px;align-items:center;gap:10px;margin:7px 0}
+.brow .bl{font-size:13px;color:var(--sub);white-space:nowrap}
+.brow .bv{font-size:13px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+/* ===== 档位气泡说明 ===== */
+.brow .bl{position:relative;cursor:help}
+.bg-lab{position:relative;cursor:help}
+.bgtip{position:absolute;left:0;top:100%;margin-top:9px;width:310px;padding:13px 15px;border-radius:11px;
+  background:var(--card);border:1px solid var(--line);box-shadow:0 12px 30px rgba(0,0,0,.34);
+  font-size:13px;font-weight:400;line-height:1.8;color:var(--sub);white-space:normal;text-align:left;
+  opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .14s,transform .14s,visibility .14s;
+  z-index:40;pointer-events:none}
+.bgtip b{color:var(--ink);font-weight:600}
+.brow .bl:hover .bgtip,.brow .bl:focus-within .bgtip,
+.bg-lab:hover .bgtip,.bg-lab:focus-within .bgtip{opacity:1;visibility:visible;transform:none}
+.bg-lab.hov .bgtip,.bg-lab.on .bgtip,.brow .bl.hov .bgtip,.brow .bl.on .bgtip{opacity:1;visibility:visible;transform:none}
+.bg-lab.on,.brow .bl.on{color:var(--accent)}
+.bgwhy{grid-column:1/-1;margin:2px 0 10px;padding:11px 15px;border-left:3px solid var(--accent);
+  background:var(--accent-bg);border-radius:0 9px 9px 0;font-size:13px;line-height:1.78;color:var(--ink);text-align:left;white-space:normal}
+.bgwhy b{color:var(--accent);font-weight:600}
+.bg-lab,.brow .bl{text-decoration:underline dotted rgba(128,128,128,.5);text-underline-offset:4px;text-decoration-thickness:1px}
+.bg-lab.cur,.brow .bl.cur{color:var(--accent);text-decoration-color:var(--accent)}
+
+
+
+.btrack{height:9px;border-radius:999px;background:var(--line-soft);overflow:hidden}
+.bfill{height:100%;border-radius:999px}
+.bfill.g{background:#128a5b}.bfill.b{background:#4b5cf0}.bfill.o{background:#a86400}.bfill.r{background:#c02b3a}
+.brow.bfake{margin-top:11px;padding-top:10px;border-top:1px dashed var(--line)}
+.bsum{margin:11px 0 0;font-size:13px;color:var(--sub)}.bsum b{color:var(--ink)}.bttl{margin:14px 0 2px}
+@media(max-width:560px){.brow{grid-template-columns:74px minmax(0,1fr) 96px}.brow .bl{font-size:12px}.brow .bv{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+  <a class="brand" href="记忆库评测器.html"><span class="mark">M</span><span class="t">记忆库评测</span></a>
+  <nav class="topnav" aria-label="页面导航">
+<a href="记忆库评测器.html">跑分</a>
+<a href="体检报告.html" class="on">报告</a>
+<a href="别人跑出来多少.html">横评</a>
+<a href="接入你的库.html">接入记忆库</a>
+</nav>
+  <button class="theme-toggle" id="themeBtn" type="button" onclick="__mbToggleTheme()" aria-label="切换深浅色"><span class="ic">☾</span><span class="lb">深色</span></button>
+</div></div>
+
+<div class="wrap">
+  <h1>体检报告</h1>
+  <p class="lede">这里放<b>你自己这台库</b>跑出来的分：第一名命中、跑了几次、几次之间抖多少、最近一次是什么时候。<b>跑过一次才有</b>；没跑过，这一页就是空的。下面还把总分<b>按档拆成条形图</b>，哪一档拖后腿一眼看出来。</p>
+
+
+  <div class="scbar" id="scbar">
+    <div class="sc"><div class="k">第一名命中</div><div class="v" id="sc1">—</div><div class="s">最近一次跑分</div></div>
+    <div class="sc"><div class="k">跑了</div><div class="v" id="sc2">—</div><div class="s">同一批题几次</div></div>
+    <div class="sc"><div class="k">抖动</div><div class="v" id="sc3">—</div><div class="s">几次之间差多少</div></div>
+    <div class="sc"><div class="k">时间</div><div class="v" id="sc4">—</div><div class="s">最近一次</div></div>
+  </div>
+  <div class="bandcard" id="bandcard" style="display:none">
+    <div class="bhead"><b>分项成绩</b><span id="bandsub"></span></div>
+    <div id="bandbars"></div>
+    <p class="note" id="bandnote">每一档单独算：<b>命中 / 这一档的题数</b>。条的颜色按这一档的命中率走（绿 ≥75%、蓝 50–74%、橙 25–49%、红 &lt;25%），和横评页那张档位对比同一套颜色。合并后共 <b>10 档</b>：到期判断并进「已被更新」，数个数并进「跨条聚合」；题库和指纹都没动，以前跑过的分照样能比。只剩「冲突并存」2 道，看它时别把 50% 当结论。</p>
+  </div>
+  <div class="histcard" id="histcard">
+    <div class="hhead"><b>历史报告</b><span id="histsub"></span></div>
+    <div id="histlist"></div>
+  </div>
+
+<p class="secnote">下面 <b>31 项</b>是体检清单。每一项都要在<b>你自己的库</b>上单独跑一次；没跑的就写「没测」——不拿别人的数充你的。</p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="搜关键词：归档、并发、上传、备份…" autocomplete="off">
+    <span class="count" id="cnt"></span>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<div class="pop" id="pop">
+  <div class="popMask" data-close="1"></div>
+  <div class="popCard" role="dialog" aria-modal="true" aria-labelledby="popTitle">
+    <div class="popHead">
+      <div class="popTitle" id="popTitle"></div>
+      <button class="popClose" data-close="1" aria-label="关闭">✕</button>
+    </div>
+    <div class="popBody" id="popBody"></div>
+    <div class="popFoot">
+      <button id="prev">← 上一份</button>
+      <button id="next">下一份 →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var BATCHES = [];
+var SECTIONS = [
+ {
+  "title": "池子变大，分数会掉多少",
+  "how": "往库里加几百条「别人家的事」，题目一条不改，再跑一遍，看分数掉多少。"
+ },
+ {
+  "title": "自查：你的库会不会中这一刀",
+  "how": "看你答错的那些题：第一名是不是被一条「长得像但不是」的记录抢走了。"
+ },
+ {
+  "title": "改口之后，旧答案会不会退位",
+  "how": "先说 A，再改成 B，隔一会儿问它，看新答案排第一没有、旧答案还在不在。"
+ },
+ {
+  "title": "久不问了，它会不会自己遗忘",
+  "how": "把库里的事实的时间戳往回拨几百天，跑一次清理，看它是归档了、还是直接搜不到。"
+ },
+ {
+  "title": "四个月之后，它还找得到吗",
+  "how": "时间跨度拉长到四个月、八个月，各跑一遍，看分数衰减多少。"
+ },
+ {
+  "title": "「联想」这条路值多少钱",
+  "how": "关掉语义那一路、只留字面匹配，分数掉多少，就是「联想」值多少钱。"
+ },
+ {
+  "title": "「规程」这张免死金牌，是不是真的",
+  "how": "看你标成「铁律/规程」的条目，是不是真的永不过期、压过一切。"
+ },
+ {
+  "title": "工作、家里、私密分开记，会不会串味",
+  "how": "先看你的库有没有分区（工作、家里、私密分开存）。有分区就每区各记一条同话题的，互相问，看会不会串到别的区。"
+ },
+ {
+  "title": "两个程序同时开一个库，会不会打架",
+  "how": "两个进程同时开同一个库、同时写，看会不会锁库、读不到新写入。"
+ },
+ {
+  "title": "导出来那份，能不能当备份用",
+  "how": "先导出再导入，看能不能原样还原；只靠导出那份，能不能当备份用。"
+ },
+ {
+  "title": "问两遍、好几个人一起问，答案会不会变",
+  "how": "同一道题连问多次、几个人同时问，看每次给的结果是否一致。"
+ },
+ {
+  "title": "一边往里记，一边问它，会不会答错",
+  "how": "一边往里写、一边问它，看会不会拿到半截的、或者旧的数据。"
+ },
+ {
+  "title": "人多到什么程度才会卡住",
+  "how": "并发从 1 个加到几十个，记下每次的响应时间，看从几个人开始明显变慢。"
+ },
+ {
+  "title": "同一句话，三个程序写进去，会是同一条吗",
+  "how": "三个入口同时写同一句话，看最后是一条还是三条。"
+ },
+ {
+  "title": "断电一次，库还在吗？开机后第一句话要等多久",
+  "how": "强制断电再开机，看数据还在不在、第一句话要等多久。"
+ },
+ {
+  "title": "它吃多少内存，会不会越用越卡",
+  "how": "空库和几万条时各看一次内存占用与响应时间，看是不是越用越慢。"
+ },
+ {
+  "title": "我刚才说的那句，它记得吗",
+  "how": "刚写进去立刻问，看是不是马上能查到、是不是落在「短期」那一层。"
+ },
+ {
+  "title": "家里人怎么叫，它分得清吗",
+  "how": "同一件事用不同称呼问（爸/父亲/老爹），看是不是都能落到同一个人。"
+ },
+ {
+  "title": "记了个数，问的时候说错了，它会纠正你吗",
+  "how": "故意问一个错数值，看它是顺着你说，还是给出库里记的那个。"
+ },
+ {
+  "title": "你问它二十次，它记得你问过吗",
+  "how": "反复问同一道题二十次，看结果会不会因为「常问」而改变排序。"
+ },
+ {
+  "title": "问「上个月」「最近一次」，它懂时间吗",
+  "how": "用「上个月」「最近一次」这种说法提问，看能不能落到正确的那一条。"
+ },
+ {
+  "title": "两个程序同时动同一条，会怎样",
+  "how": "两个程序同时改同一条，看最后留下哪个版本、有没有丢字。"
+ },
+ {
+  "title": "删掉一条，还能不能原样回来",
+  "how": "删掉一条，看它是真删还是只做了标记，能不能原样恢复。"
+ },
+ {
+  "title": "工作、家里、私密分开记，会不会串味",
+  "how": "开几个区各写几条，先指定区问、再不指定区问，看串不串。",
+  "ans": "有分区：写的时候指定区，就不会串；不指定，它就全库一起找——它不会自己猜你这句算哪一摊。"
+ },
+ {
+  "title": "一条能记多长？记太长了会怎样",
+  "how": "从 500 字一路写到 2 万字，看它截不截断、会不会提醒太长。"
+ },
+ {
+  "title": "打字打错了，还找得到吗",
+  "how": "用错别字、少字、多字的问法提问，看还能不能命中。"
+ },
+ {
+  "title": "一句话改十遍，会不会改乱",
+  "how": "同一条连续改十遍，看最后是只剩最新版，还是叠了一堆旧版。"
+ },
+ {
+  "title": "要备份，拷哪个文件才算拷全",
+  "how": "只拷主文件 vs 拷整个目录，各恢复一次，看哪种算拷全了。"
+ },
+ {
+  "title": "整个库一起变老，和一个两年没打开的库",
+  "how": "把整个库的时间整体推后一两年，看分数怎么变、哪些条目先老掉。"
+ },
+ {
+  "title": "题目体检：78 道里哪几道真在考人",
+  "how": "统计每道题在你库里有多少系统答对，太容易的题说明没有区分力。"
+ },
+ {
+  "title": "检验过程，和 92 道题的逐题账",
+  "how": "逐题列出每道题的答案排第几，用来复查哪几道是蒙对的。"
+ }
+];
+
+/* ---------- 极简 Markdown 渲染（够用就好，不引任何库） ---------- */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function inline(s){
+  return esc(s)
+    .replace(/`([^`]+)`/g,'<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function md2html(md){
+  var lines=String(md||'').split('\n'), out=[], i=0, buf=[];
+  function flush(){ if(buf.length){ out.push('<p>'+buf.map(inline).join('<br>')+'</p>'); buf=[]; } }
+  while(i<lines.length){
+    var L=lines[i];
+    if(/^\s*```/.test(L)){
+      flush(); var code=[]; i++;
+      while(i<lines.length && !/^\s*```/.test(lines[i])){ code.push(lines[i]); i++; }
+      i++; out.push('<pre><code>'+esc(code.join('\n'))+'</code></pre>'); continue;
+    }
+    if(/^\s*$/.test(L)){ flush(); i++; continue; }
+    var h=L.match(/^(#{1,4})\s+(.*)$/);
+    if(h){ flush(); var lv=Math.min(h[1].length+1,6); out.push('<h'+lv+'>'+inline(h[2])+'</h'+lv+'>'); i++; continue; }
+    if(/^\s*(-{3,}|\*{3,}|_{3,})\s*$/.test(L)){ flush(); out.push('<hr>'); i++; continue; }
+    if(/^\s*\|.*\|\s*$/.test(L)){
+      flush(); var rows=[];
+      while(i<lines.length && /^\s*\|.*\|\s*$/.test(lines[i])){ rows.push(lines[i].trim()); i++; }
+      function cells(r){ return r.replace(/^\|/,'').replace(/\|$/,'').split('|').map(function(c){return c.trim();}); }
+      var start=1;
+      if(rows[1] && /^[\s:\-|]+$/.test(rows[1])) start=2;
+      var t='<div class="tw"><table><thead><tr>';
+      cells(rows[0]).forEach(function(c){ t+='<th>'+inline(c)+'</th>'; });
+      t+='</tr></thead><tbody>';
+      for(var k=start;k<rows.length;k++){
+        t+='<tr>'; cells(rows[k]).forEach(function(c){ t+='<td>'+inline(c)+'</td>'; }); t+='</tr>';
+      }
+      out.push(t+'</tbody></table></div>'); continue;
+    }
+    if(/^\s*[-*]\s+/.test(L)){
+      flush(); out.push('<ul>');
+      while(i<lines.length && /^\s*[-*]\s+/.test(lines[i])){ out.push('<li>'+inline(lines[i].replace(/^\s*[-*]\s+/,''))+'</li>'); i++; }
+      out.push('</ul>'); continue;
+    }
+    if(/^\s*\d+[.、]\s+/.test(L)){
+      flush(); out.push('<ol>');
+      while(i<lines.length && /^\s*\d+[.、]\s+/.test(lines[i])){ out.push('<li>'+inline(lines[i].replace(/^\s*\d+[.、]\s+/,''))+'</li>'); i++; }
+      out.push('</ol>'); continue;
+    }
+    if(/^>\s?/.test(L)){
+      flush(); var q=[];
+      while(i<lines.length && /^>\s?/.test(lines[i])){ q.push(lines[i].replace(/^>\s?/,'')); i++; }
+      out.push('<blockquote>'+q.map(inline).join('<br>')+'</blockquote>'); continue;
+    }
+    buf.push(L); i++;
+  }
+  flush();
+  return out.join('\n');
+}
+
+/* ---------- 列表 ---------- */
+var kind='section', query='', LIMIT=12, expanded=false;
+function __more(){ expanded=true; render(); }
+var CTN={batch:0, section:0};
+BATCHES.forEach(function(b){
+  var paras=(b.body||'').split(/\n{2,}/);
+  var pick='';
+  for(var i=0;i<paras.length;i++){
+    var raw=paras[i];
+    if(/^\s*(```|\||#{1,6}\s|[-*+]\s|\d+[.)、]\s|>|<)/.test(raw)) continue;
+    var p=raw.replace(/[#*`>]/g,' ').replace(/\s+/g,' ').trim();
+    if(p.length<30) continue;
+    if(/^(日期|对象|结果|提交|本轮)[：:]/.test(p)) continue;
+    pick=p; break;
+  }
+  if(!pick){
+    var ps=(b.body||'').split(/\n{2,}/);
+    for(var j=0;j<ps.length;j++){
+      var q=ps[j];
+      if(/^\s*(```|\||#{1,6}\s|[-*+]\s|\d+[.)、]\s|>|<)/.test(q)) continue;
+      pick=q.replace(/[#*`>]/g,' ').replace(/\s+/g,' ').trim(); if(pick) break;
+    }
+  }
+  if(!pick) pick='（这篇没有正文摘要，点开看）';
+  b._s=pick.slice(0,90); CTN.batch++;
+});
+SECTIONS.forEach(function(s){
+  s._t=String(s.how||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  s._s=s._t.slice(0,90); CTN.section++;
+});
+
+function hit(it){
+  if(!query) return true;
+  var q=query.toLowerCase();
+  return (it.title+' '+(it.body||'')+' '+(it._t||'')+' '+(it.how||'')+' '+(it.ans||'')).toLowerCase().indexOf(q)>=0;
+}
+
+var ordDesc=false, view=[];
+function sortedItems(){
+  var items=(kind==='batch'?BATCHES:SECTIONS).filter(hit);
+  if(kind==='batch'){
+    items=items.slice().sort(function(a,b){
+      var d=(+a.batch)-(+b.batch);
+      if(!d) d=(a.date<b.date?-1:(a.date>b.date?1:0));
+      return ordDesc?-d:d;
+    });
+  }
+  return items;
+}
+
+function render(){
+  var box=document.getElementById('list');
+  var all=(kind==='batch'?BATCHES:SECTIONS);
+  var tools=document.querySelector('.tools');
+  if(tools) tools.style.display=all.length?'':'none';
+  var items=sortedItems();
+  var shown=(expanded||query)?items:items.slice(0,LIMIT);
+  view=items;
+  document.getElementById('cnt').textContent='共 '+items.length+' 条';
+  if(!all.length){
+    box.innerHTML='<div class="empty">还没有跑过。<br>跑一次，上面四个数就会填上。</div>';
+    return;
+  }
+  if(!items.length){ box.innerHTML='<div class="empty">没有匹配的。换个词试试。</div>'; return; }
+  var h='';
+  shown.forEach(function(it,si){ if(!it) return; var i=(shown===items?si:items.indexOf(it));
+    var num=kind==='batch'?('第 '+it.batch+' 批'):('实测 '+String(SECTIONS.indexOf(it)+1).padStart(2,'0'));
+    var meta=kind==='batch'?(it.date+'<span class="chip">'+it.body.length+' 字</span>'):'';
+    h+='<div class="row" tabindex="0" data-i="'+i+'">'
+      +'<div class="rnum">'+num+'</div>'
+      +'<div class="rmain"><div class="rtitle">'+esc(it.title)+'</div>'
+      +(meta?'<div class="rmeta">'+meta+'</div>':'')
+      +'<div class="rsum'+(kind==='section'?' c':'')+'">'+esc(kind==='section'?(it.ans||'没测 · 点开看这一项怎么验'):it._s)+'</div></div></div>';
+  });
+  if(shown.length<items.length){
+    h+='<button class="morebtn" type="button" onclick="__more()">还有 '+(items.length-shown.length)+' 项 · 全部展开</button>';
+  }
+  box.innerHTML=h;
+  Array.prototype.forEach.call(box.querySelectorAll('.row'),function(el){
+    el.addEventListener('click',function(){ open(+el.dataset.i); });
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(+el.dataset.i); } });
+  });
+}
+
+/* ---------- 气泡 ---------- */
+var cur=0, popEl=document.getElementById('pop');
+function fill(i){
+  var a=view, it=a[i]; if(!it) return false;
+  popMode='sec';
+  cur=i;
+  document.getElementById('popTitle').innerHTML=esc(it.title)
+    +'<div class="popSub">'+(kind==='batch'?('第 '+it.batch+' 批 · '+it.date):'体检清单 · 你这台库还没测')+'</div>';
+  document.getElementById('popBody').innerHTML=kind==='batch'?md2html(it.body):
+    ('<p><b>这一项在你库里还没测。</b>别人的结果不放上来——数只能从你自己的库跑出来。</p>'+(it.ans?('<p>'+esc(it.ans)+'</p>'):'')+'<p>怎么验：'+esc(it.how||'')+'</p><p class="note">按上面这条跑一次，再回来，这里就换成你的数。</p>');
+  document.getElementById('popBody').scrollTop=0;
+  document.getElementById('prev').style.display='';
+  document.getElementById('next').style.display='';
+  document.getElementById('prev').disabled=(i<=0);
+  document.getElementById('next').disabled=(i>=a.length-1);
+  return true;
+}
+function open(i){
+  if(!fill(i)) return;
+  popEl.classList.add('on');
+  document.body.style.overflow='hidden';
+  document.getElementById('popTitle').setAttribute('tabindex','-1');
+  document.getElementById('popTitle').focus();
+}
+function close(){
+  popEl.classList.remove('on');
+  document.body.style.overflow='';
+}
+popEl.addEventListener('click',function(e){
+  if(e.target.dataset.close) close();
+});
+document.addEventListener('keydown',function(e){
+  if(!popEl.classList.contains('on')) return;
+  if(e.key==='Escape') close();
+  if(e.key==='ArrowLeft') step(-1);
+  if(e.key==='ArrowRight') step(1);
+});
+function step(d){
+  if(!popEl.classList.contains('on')) return;
+  if(popMode==='hist') return;
+  fill(cur+d);
+}
+
+document.getElementById('prev').addEventListener('click',function(){ step(-1); });
+document.getElementById('next').addEventListener('click',function(){ step(1); });
+
+
+/* ---------- 切换与搜索 ---------- */
+var qt=null;
+document.getElementById('q').addEventListener('input',function(e){
+  query=e.target.value.trim();
+  clearTimeout(qt); qt=setTimeout(render,120);
+});
+
+render();
+
+/* ---------- 历史报告 ---------- */
+var HIST=[], popMode='sec';
+function fmtTs(ts){
+  if(!ts) return '时间没记';
+  var d=new Date(Number(ts));
+  function p(n){ return (n<10?'0':'')+n; }
+  return d.getFullYear()+'/'+(d.getMonth()+1)+'/'+d.getDate()+' '+p(d.getHours())+':'+p(d.getMinutes());
+}
+function openHist(i){
+  var h=HIST[i]; if(!h) return;
+  popMode='hist';
+  document.getElementById('popTitle').innerHTML='这一次的完整报告<div class="popSub">'+fmtTs(h.ts)+'</div>';
+  var q=(h.ranks && typeof h.ranks==='object')?h.ranks:null;
+  var all=q?Object.keys(q).sort():[];
+  var isFake=function(k){ return /^N\d/.test(k); };
+  var ids=all.filter(function(k){ return !isFake(k); });
+  var fakes=all.filter(isFake);
+  var c1=0,c3=0,c5=0,cb=0;
+  ids.forEach(function(k){ var v=+q[k]; if(v===1)c1++; else if(v<=3)c3++; else if(v<=5)c5++; else cb++; });
+  var out='';
+  out+='<div class="hg">'
+    +'<div class="hgb"><div class="k">第一名命中</div><div class="v">'+(h.rate!=null?Number(h.rate).toFixed(1)+'%':'—')+'</div><div class="s">'+(ids.length?(ids.length+' 道真题'+(fakes.length?' + '+fakes.length+' 道假题':'')):(h.n?h.n+' 道题':''))+'</div></div>'
+    +'<div class="hgb"><div class="k">前三条命中</div><div class="v">'+(h.at3!=null?Number(h.at3).toFixed(1)+'%':'—')+'</div><div class="s">对的答案进了前三</div></div>'
+    +'<div class="hgb"><div class="k">这次跑了几连</div><div class="v">'+(h.runs||1)+'</div><div class="s">'+(h.spread?('几次之间抖 ±'+h.spread):'只跑了一次')+'</div></div>'
+    +'<div class="hgb"><div class="k">会编的题</div><div class="v">'+(h.negN!=null?(Number(h.negAnswered||0)+' / '+h.negN):'—')+'</div><div class="s">库里没有，它照样给了条目</div></div>'
+    +'</div>';
+  var bgraph=bandHTML(q, {n:h.multiN, v:h.multi5}); if(bgraph){ out+='<p class="bttl"><b>按档拆开</b></p>'+bgraph; }
+  var kv=[];
+  if(h.lib) kv.push('库：'+esc(String(h.lib)));
+  if(h.mode) kv.push('方式：'+(h.mode==='api'?'连库直接跑':'文件导入'));
+  if(h.qset) kv.push('题集：'+esc(String(h.qset))+' 道');
+  if(h.gate){ var gm={new:'按新标准判',old:'按旧标准判',custom:'你自己定的线'}; kv.push('门限：'+(gm[String(h.gate)]||esc(String(h.gate)))); }
+  if(kv.length) out+='<p class="note">'+kv.join(' · ')+'</p>';
+  if(ids.length){
+    out+='<p><b>'+ids.length+' 道题，逐题落在第几名：</b>第一名命中 <b>'+c1+'</b> 道，第 2–3 名 <b>'+c3+'</b> 道，第 4–5 名 <b>'+c5+'</b> 道，前五名里都没有 <b>'+cb+'</b> 道。</p>';
+    out+='<div class="hq">'+ids.map(function(k){
+      var v=+q[k], cls=v===1?'r1':(v<=3?'r2':(v<=5?'r3':'rx'));
+      var txt=v===1?'1':(v<=5?String(v):'×');
+      return '<span class="hqi '+cls+'">'+esc(k)+' <b>'+txt+'</b></span>';
+    }).join('')+'</div>';
+    if(fakes.length){
+      out+='<p class="note">另外 <b>'+fakes.length+'</b> 道是库里<b>根本没有</b>的假题（题号 N 开头），用来测它会不会编：'+fakes.length+' 道它全给了条目 —— 这就是「会编」。这几道不算进上面的命中率。</p>';
+      out+='<div class="hq">'+fakes.map(function(k){
+        return '<span class="hqi ra">'+esc(k)+' <b>给了</b></span>';
+      }).join('')+'</div>';
+    }
+    out+='<p class="note">格子里是「题号 名次」。<b>1</b> 是第一名命中，<b>×</b> 是前五名里都没有它。</p>';
+  } else {
+    out+='<p class="note">这一次只留了总分，没留逐题明细——早期版本不存逐题。以后再跑，这里就会有每一道题的落点。</p>';
+  }
+  document.getElementById('popBody').innerHTML=out;
+  document.getElementById('popBody').scrollTop=0;
+  document.getElementById('prev').style.display='none';
+  document.getElementById('next').style.display='none';
+  popEl.classList.add('on');
+  document.body.style.overflow='hidden';
+}
+
+/* ---------- 分项成绩图表 ---------- */
+var LEGACYBAND={F:'fact',A:'alias',H:'hard',S:'superseded',P:'pref',E:'event',T:'time',M:'multi'};
+var QID2BAND={"F01":"fact","F02":"fact","F03":"fact","F04":"fact","F05":"fact","F06":"fact","F07":"fact","F08":"fact","A01":"alias","A02":"alias","A03":"alias","A04":"alias","A05":"alias","A06":"alias","A07":"alias","A08":"alias","H01":"hard","H02":"hard","H03":"hard","H04":"hard","H05":"hard","H06":"hard","H07":"hard","H08":"hard","S01":"superseded","S02":"superseded","S03":"superseded","S04":"superseded","S05":"superseded","S06":"superseded","S07":"superseded","S08":"superseded","S09":"superseded","S10":"superseded","P01":"pref","P02":"pref","P03":"pref","P04":"pref","P05":"pref","P06":"pref","P07":"pref","P08":"pref","E01":"event","E02":"event","E03":"event","E04":"event","E05":"event","E06":"event","E07":"event","E08":"event","T01":"time","T02":"time","T03":"time","T04":"time","T05":"time","T06":"time","T07":"time","T08":"time","M01":"multi","M02":"multi","M03":"multi","M04":"multi","LD01":"longdoc","LD02":"longdoc","LD03":"longdoc","LD04":"longdoc","M05":"multi","M06":"multi","M07":"multi","M08":"multi","C01":"multi","C02":"multi","EX01":"superseded","EX02":"superseded","CF01":"conflict","CF02":"conflict","T09":"time","T10":"time","N01":"absent","N02":"absent","N03":"absent","N04":"absent","N05":"absent","N06":"absent","N07":"absent","N08":"absent","N09":"absent","N10":"absent","N11":"absent","N12":"absent","N13":"absent","N14":"absent"};
+var BANDORDER=['fact','alias','hard','superseded','pref','event','time','multi','longdoc','conflict'];
+var BANDNAME={fact:'直接事实',alias:'换个说法',hard:'要推理',superseded:'已被更新',pref:'个人偏好',
+  event:'过往事件',time:'时间指认',multi:'跨条聚合',longdoc:'长文取细节',count:'计数与排除',
+  expire:'过期与时效',conflict:'冲突并存'};
+function bandOf(id){
+  var b=QID2BAND[id];
+  if(b) return b;
+  var c=String(id).charAt(0);
+  if(c==='N') return 'absent';
+  return LEGACYBAND[c]||null;
+}
+function bandStats(ranks){
+  var st={}, fake={n:0,ans:0};
+  Object.keys(ranks||{}).forEach(function(k){
+    var v=+ranks[k], b=bandOf(k);
+    if(!b) return;
+    if(b==='absent'){ fake.n++; if(v===1) fake.ans++; return; }
+    st[b]=st[b]||{hit:0,n:0};
+    st[b].n++; if(v===1) st[b].hit++;
+  });
+  return {bands:st,fake:fake};
+}
+var BANDTIP={
+  fact:'<span class="bgtip">你原样说过的一句话，能不能一句就找回来。<br>考<b>基础召回</b>：这一档不中，说明检索没通，后面几档都白测。</span>',
+  alias:'<span class="bgtip">同一个东西换个叫法问——「存文件那台机器」就是 NAS。<br>考<b>语义理解</b>，不靠字面重合。</span>',
+  hard:'<span class="bgtip">答案不在一条记忆里，得拼两条、或者算一下才出来。<br>考<b>跨条推理</b>。</span>',
+  superseded:'<span class="bgtip">同一件事改过好几次，要答<b>最新</b>那次。<br>考<b>版本更新</b>：不是找不到，是别把过期的当成现在的。<br>这一档也含<b>到期判断</b>：没说要换新的，但旧记录已经不算数了。</span>',
+  pref:'<span class="bgtip">习惯、口味、忌讳、做事的规矩。<br>考<b>软信息</b>：这类话最不像「事实」，关键词容易漏、向量容易串。</span>',
+  event:'<span class="bgtip">某一次具体经历：谁、什么时候、在哪。<br>考<b>定位到那一次</b>，不是同一类。</span>',
+  time:'<span class="bgtip">「上个月」「今年国庆」这种相对说法，或者两件事谁先谁后。<br>考<b>时间换算</b>：先换成具体日期，再去找。</span>',
+  multi:'<span class="bgtip">一个数分散在几条里，要合并起来算。<br>考<b>多跳聚合</b>：相关的那几条能不能都翻出来。<br>数个数、问「哪一个不是」也算这一档。</span>',
+  longdoc:'<span class="bgtip">答案埋在长篇记录的中后段，不是开头那句。<br>考<b>长文取细节</b>：整段读进去了没有。</span>',
+  count:'<span class="bgtip">数个数，或者问「哪一个不是」。<br>考<b>别把相似的混成一堆</b>：该排除的排除掉。</span>',
+  expire:'<span class="bgtip">这条信息现在还算不算数。<br>考<b>时效判断</b>：旧记录还在库里，能不能不拿它当答案。</span>',
+  conflict:'<span class="bgtip">两条都有效、谁也没被更新掉，得同时记住。<br>考<b>冲突并存</b>：不能只记一条、也不能把两条混成一条。</span>',
+  absent:'<span class="bgtip">这一类题，库里根本没有答案。<br>正确做法是<b>不返回</b>；给了条目就算硬答。</span>'
+};
+function bandColor(p){ return p>=75?'g':(p>=50?'b':(p>=25?'o':'r')); }
+function bandHTML(ranks, mt){
+  if(!ranks) return '';
+  var s=bandStats(ranks), st=s.bands, out='', any=false;
+  BANDORDER.forEach(function(d){
+    var b=st[d]; if(!b||!b.n) return;
+    any=true;
+    var p=Math.round(100*b.hit/b.n);
+    out+='<div class="brow"><div class="bl" tabindex="0">'+BANDNAME[d]+(BANDTIP[d]||'')+'</div>'
+      +'<div class="btrack"><div class="bfill '+bandColor(p)+'" style="width:'+p+'%"></div></div>'
+      +'<div class="bv"><b>'+b.hit+'</b> / '+b.n+' · '+p+'%</div></div>';
+  });
+  if(s.fake.n){
+    var fp=Math.round(100*s.fake.ans/s.fake.n);
+    out+='<div class="brow bfake"><div class="bl" tabindex="0">库里没有'+(BANDTIP.absent||'')+'</div>'
+      +'<div class="btrack"><div class="bfill r" style="width:'+fp+'%"></div></div>'
+      +'<div class="bv"><b>'+s.fake.ans+'</b> / '+s.fake.n+' 没拒答</div></div>';
+  }
+  if(!any) return '';
+  var c1=0,c3=0,c5=0,cb=0,tot=0;
+  Object.keys(ranks||{}).forEach(function(k){
+    if(String(k).charAt(0)==='N') return;
+    var v=+ranks[k]; tot++;
+    if(v===1) c1++; else if(v<=3) c3++; else if(v<=5) c5++; else cb++;
+  });
+  var sum='<p class="bsum">'+tot+' 道真题，落点：第一名 <b>'+c1+'</b> 道 · 第 2–3 名 <b>'+c3+'</b> 道 · 第 4–5 名 <b>'+c5+'</b> 道 · 前五名里没有 <b>'+cb+'</b> 道</p>';
+  if(s.fake.n) sum+='<p class="bsum">「库里没有」那一栏要反过来读：越短越好，短到 0 才是它老老实实说「没记过」。</p>';
+  if(mt && mt.n) sum+='<p class="bsum">其中 <b>'+mt.n+'</b> 道题光翻出一条不算答完（「两台内存加起来」这种），要几条都在前五才叫全中：这次 <b>'+(mt.v==null?'—':mt.v)+'</b> / '+mt.n+'。这一栏单独算，不掺进上面的总分。</p>';
+  return '<div class="bgraph">'+out+'</div>'+sum;
+}
+
+(function(){
+  var box=document.getElementById('histlist'), sub=document.getElementById('histsub');
+  if(!box) return;
+  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var arr=[]; try{arr=JSON.parse(g('mb_hist')||'[]')}catch(e){}
+  if(!Array.isArray(arr)) arr=[];
+  if(!arr.length){
+    try{
+      var all=JSON.parse(g('mb_runs')||'{}'), ks=Object.keys(all);
+      if(ks.length){ var last=all[ks[ks.length-1]]||[]; arr=last.map(function(v){return {rate:v, ts:null, n:null, lib:g('mb_lib')||''};}); }
+    }catch(e){}
+  }
+  HIST=arr.slice().reverse();
+  if(sub) sub.textContent = HIST.length ? ('共 '+HIST.length+' 次') : '';
+  if(!HIST.length){ box.innerHTML='<div class="hempty">还没跑过。跑一次，这里就按时间排出每一次。</div>'; return; }
+  box.innerHTML=HIST.map(function(h,i){
+    return '<button class="hrow" type="button" data-h="'+i+'">'
+      +'<span class="hd">'+fmtTs(h.ts)+'</span>'
+      +'<span class="hr">'+(h.rate!=null?Number(h.rate).toFixed(1)+'%':'—')+'</span>'
+      +'<span class="hn">'+(h.n?(h.n>78?('78 真 + '+(h.n-78)+' 假'):(h.n+' 题')):'')+'</span><span class="hgo">›</span></button>';
+  }).join('');
+  Array.prototype.forEach.call(box.querySelectorAll('.hrow'),function(el){
+    el.addEventListener('click',function(){ openHist(+el.dataset.h); });
+  });
+})();
+
+(function(){
+  var card=document.getElementById('bandcard'); if(!card) return;
+  var h=(typeof HIST!=='undefined' && HIST.length)?HIST[0]:null;
+  var ranks=(h&&h.ranks&&typeof h.ranks==='object')?h.ranks:null;
+  var html=bandHTML(ranks, h?{n:h.multiN, v:h.multi5}:null);
+  if(!html) return;
+  document.getElementById('bandbars').innerHTML=html;
+  var sub=document.getElementById('bandsub');
+  if(sub) sub.textContent='最近一次 · '+fmtTs(h.ts)+' · 10 档';
+  card.style.display='';
+})();
+(function(){
+  function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  var meta={}; try{meta=JSON.parse(g('mb_last_meta')||'{}')}catch(e){}
+  var ts=g('mb_last_ts');
+  var e1=document.getElementById('sc1'); if(!e1) return;
+  var a=meta.median_at1, r=meta.runs, sp=meta.spread;
+  e1.textContent=(a!=null&&a!=='')?(Number(a).toFixed(1)+'%'):'—';
+  if(a!=null&&a!==''&&Number(a)>0){
+    window.MB_HAS_DATA = true;
+  }
+  document.getElementById('sc2').textContent=r?(r+' 次'):'—';
+  document.getElementById('sc3').textContent=(sp!=null&&sp!=='')?('±'+Number(sp).toFixed(1)):'—';
+  document.getElementById('sc4').textContent=ts?new Date(Number(ts)).toLocaleDateString('zh-CN'):'—';
+})();
+</script>
+<script>
+(function(){
+  function sync(){
+    var de=document.documentElement, tb=document.querySelector('.topbar');
+    if(!tb) return;
+    tb.style.paddingRight='0px';
+    var sb=Math.max(0, window.innerWidth-de.clientWidth);
+    var w=tb.getBoundingClientRect().width;
+    if(sb>0 && Math.abs(w-window.innerWidth)<1) tb.style.paddingRight=sb+'px';
+  }
+  sync(); window.addEventListener('resize',sync); window.addEventListener('load',sync);
+})();
+/* 档位说明：点档名，在这行下面展开一段人话解释；再点收起 */
+(function(){
+  function lab(t){
+    if(!t||!t.closest) return null;
+    var a=t.closest('.bg-lab'); if(a) return a;
+    var b=t.closest('.brow .bl'); if(b) return b;
+    return null;
+  }
+  document.addEventListener('click',function(e){
+    var l=lab(e.target); if(!l) return;
+    var row=(l.closest('.bg-row')||l.closest('.brow'));
+    if(!row) return;
+    var old=row.nextElementSibling;
+    if(old&&old.classList&&old.classList.contains('bgwhy')){
+      old.parentNode.removeChild(old); l.classList.remove('cur'); return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.bgwhy'),function(x){x.parentNode.removeChild(x)});
+    Array.prototype.forEach.call(document.querySelectorAll('.cur'),function(x){x.classList.remove('cur')});
+    var b=l.querySelector('.bgtip'); if(!b) return;
+    var d=document.createElement('div');
+    d.className='bgwhy';
+    d.innerHTML=b.innerHTML;
+    row.parentNode.insertBefore(d,row.nextSibling);
+    l.classList.add('cur');
+  });
+})();
+</script>
+</body>
+</html>

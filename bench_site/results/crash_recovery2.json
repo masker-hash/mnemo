@@ -1,0 +1,12 @@
+{
+ "ready_seconds": 11.6,
+ "first_after_wait_ms": 599,
+ "second_ms": 18,
+ "third_ms": 15,
+ "wal_before_kb": 4188.4,
+ "wal_after_2x200_kb": 4623.0,
+ "counts": {
+  "active": 710
+ },
+ "db_mb": 6.5
+}

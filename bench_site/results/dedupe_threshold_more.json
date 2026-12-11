@@ -1,0 +1,265 @@
+{
+ "note": "20 组（SEP 10 组两人各说一遍应分开 / SAME 10 组同一件说两遍应合并），4 档 dedupe.near 各一库。",
+ "thresholds": {
+  "0.88": {
+   "sep_split": 0,
+   "sep_merged": 10,
+   "same_merged": 8,
+   "same_split": 2,
+   "detail": [
+    {
+     "kind": "SEP",
+     "name": "人的生日",
+     "sim": 0.8504,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "车险",
+     "sim": 0.8189,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "加班",
+     "sim": 0.7795,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "娃开学",
+     "sim": 0.8077,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "工位",
+     "sim": 0.7965,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "体检",
+     "sim": 0.8218,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "物业费",
+     "sim": 0.7756,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "车位",
+     "sim": 0.8032,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "手机号尾号",
+     "sim": 0.7894,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "拿药",
+     "sim": 0.8044,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "门禁",
+     "sim": 0.8354,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "物业费",
+     "sim": 0.861,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "路由器",
+     "sim": 0.7725,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "画画班",
+     "sim": 0.822,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "内存",
+     "sim": 0.7661,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "WiFi",
+     "sim": 0.6561,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "停车",
+     "sim": 0.8455,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "快递",
+     "sim": null,
+     "outcome": "n=0"
+    },
+    {
+     "kind": "SAME",
+     "name": "血压",
+     "sim": 0.8821,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "物业电话",
+     "sim": 0.8218,
+     "outcome": "split"
+    }
+   ]
+  },
+  "0.92": {
+   "sep_split": 7,
+   "sep_merged": 3,
+   "same_merged": 7,
+   "same_split": 3,
+   "detail": [
+    {
+     "kind": "SEP",
+     "name": "人的生日",
+     "sim": 0.8504,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "车险",
+     "sim": 0.8189,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "加班",
+     "sim": 0.7795,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "娃开学",
+     "sim": 0.8077,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SEP",
+     "name": "工位",
+     "sim": 0.7965,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "体检",
+     "sim": 0.8218,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "物业费",
+     "sim": 0.7756,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "车位",
+     "sim": 0.8032,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "手机号尾号",
+     "sim": 0.7894,
+     "outcome": "split"
+    },
+    {
+     "kind": "SEP",
+     "name": "拿药",
+     "sim": 0.8044,
+     "outcome": "split"
+    },
+    {
+     "kind": "SAME",
+     "name": "门禁",
+     "sim": 0.8354,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "物业费",
+     "sim": 0.861,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "路由器",
+     "sim": 0.7725,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "画画班",
+     "sim": 0.822,
+     "outcome": "split"
+    },
+    {
+     "kind": "SAME",
+     "name": "内存",
+     "sim": 0.7661,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "WiFi",
+     "sim": 0.6561,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "停车",
+     "sim": 0.8455,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "快递",
+     "sim": null,
+     "outcome": "n=0"
+    },
+    {
+     "kind": "SAME",
+     "name": "血压",
+     "sim": 0.8821,
+     "outcome": "merged"
+    },
+    {
+     "kind": "SAME",
+     "name": "物业电话",
+     "sim": 0.8218,
+     "outcome": "split"
+    }
+   ]
+  }
+ },
+ "sims_at_096": {
+  "SEP": [],
+  "SAME": []
+ }
+}

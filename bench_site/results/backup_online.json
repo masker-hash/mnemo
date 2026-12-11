@@ -1,0 +1,22 @@
+{
+ "note": "运行中（WAL 有增量）分别用「只拷主文件」与「sqlite 在线备份」各存一份，起服务核对；源库写 80 条新数据。",
+ "source": {
+  "active": 558
+ },
+ "wal_kb": 4574.7,
+ "backup_ms": 40,
+ "只拷主文件": {
+  "counts": {
+   "active": 549
+  },
+  "integrity": "ok",
+  "ob_rows": 71
+ },
+ "在线备份": {
+  "counts": {
+   "active": 558
+  },
+  "integrity": "ok",
+  "ob_rows": 80
+ }
+}

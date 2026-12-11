@@ -1,0 +1,99 @@
+{
+ "cases": [
+  {
+   "id": "A普通",
+   "q": "我护照末四位是多少",
+   "importance": 0.53,
+   "access_count": 0,
+   "retention": 0.039,
+   "state": "archived",
+   "rank": null
+  },
+  {
+   "id": "B重要",
+   "q": "保险单号是多少",
+   "importance": 0.9,
+   "access_count": 0,
+   "retention": 0.092,
+   "state": "active",
+   "rank": 0
+  },
+  {
+   "id": "C常问",
+   "q": "我车牌尾号多少",
+   "importance": 0.53,
+   "access_count": 8,
+   "retention": 0.039,
+   "state": "active",
+   "rank": 0
+  }
+ ],
+ "gc": {
+  "applied": true,
+  "mode": "decay",
+  "summary": {
+   "scanned": 3,
+   "cold": 0,
+   "archived": 1,
+   "purged": 0,
+   "recovered": 0,
+   "hard_purged": 0,
+   "capacity_demoted": 0,
+   "capacity_deleted": 0,
+   "trace_pruned": 0,
+   "dead_edges": 2,
+   "fts_ghost": 0,
+   "vec_ghost": 0
+  },
+  "samples": [
+   {
+    "id": "mem_fb1816748fee409d",
+    "retention": 0.0393,
+    "from": "active",
+    "to": "archived"
+   }
+  ],
+  "policy": {
+   "forget_mode": "decay",
+   "half_life_days": 21.0,
+   "half_life_by_kind": {
+    "event": 30.0,
+    "fact": 120.0,
+    "insight": 180.0,
+    "decision": 120.0,
+    "procedure": null,
+    "rule": null,
+    "identity": null,
+    "preference": 180.0,
+    "note": 90.0,
+    "project": 120.0,
+    "reference": 180.0,
+    "status": 90.0,
+    "doc": 365.0,
+    "doc_chunk": 365.0,
+    "lesson": 365.0,
+    "conclusion": 365.0,
+    "pitfall": 365.0,
+    "reading": 365.0,
+    "diary": 365.0,
+    "alert": 90.0,
+    "task": 90.0
+   },
+   "anchor": "max(last_access_at, last_gc_at)",
+   "cold_threshold": 0.35,
+   "archive_threshold": 0.12,
+   "purge_threshold": 0.02,
+   "retention_days": 180,
+   "tombstone_days": 90,
+   "immunity_importance": 0.82,
+   "immunity_access": 8
+  },
+  "took_ms": 5,
+  "wal": {
+   "before_mb": 4.09,
+   "after_mb": 0.0,
+   "ok": true,
+   "busy": 0
+  }
+ }
+}

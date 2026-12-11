@@ -1,0 +1,108 @@
+{
+ "问之前": {
+  "电费户号": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.53,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "宽带账号": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.45,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "燃气卡": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.45,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  }
+ },
+ "问20次后": {
+  "电费户号": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.53,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "宽带账号": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.45,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "燃气卡": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.45,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  }
+ },
+ "反馈后": {
+  "电费户号": {
+   "access_count": 1,
+   "last_access_at": "2026-12-10T20:00:32Z",
+   "retention": 1.0,
+   "importance": 0.55,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "宽带账号": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 1.0,
+   "importance": 0.45,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  },
+  "燃气卡": {
+   "access_count": 0,
+   "last_access_at": null,
+   "retention": 0.8,
+   "importance": 0.42000000000000004,
+   "useful_count": null,
+   "useless_count": null,
+   "revision": null
+  }
+ },
+ "反馈状态码": [
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200,
+  200
+ ],
+ "模糊问题": "缴费的事我都记在哪了",
+ "排序": [
+  "电费户号是 0231 打",
+  "燃气卡放在厨房抽屉，充值",
+  "宽带账号就是手机号，密码"
+ ],
+ "说明": "看 access_count / last_access_at / useful_count / importance 是否随使用变化"
+}

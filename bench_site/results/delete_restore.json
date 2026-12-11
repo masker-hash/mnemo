@@ -1,0 +1,48 @@
+{
+ "before": {
+  "rank": 1,
+  "created": "2026-12-10T19:54:23Z",
+  "state": "active",
+  "retention": 1.0
+ },
+ "deleted": {
+  "resp": {
+   "id": "mem_45408a0cb0e2424d",
+   "forgotten": true,
+   "hard": false,
+   "recoverable": true
+  },
+  "rank": 0,
+  "state": "deleted",
+  "deleted_at": "2026-12-10T19:54:24Z",
+  "retention": 0.0,
+  "in_deleted_list": false,
+  "deleted_list_n": 0
+ },
+ "restored": {
+  "resp": {
+   "id": "mem_45408a0cb0e2424d",
+   "updated": true
+  },
+  "rank": 1,
+  "created": "2026-12-10T19:54:23Z",
+  "state": "active",
+  "deleted_at": null,
+  "retention": 1.0,
+  "updated": "2026-12-10T19:54:25Z"
+ },
+ "hard_delete": {
+  "status": 403,
+  "body": "{\"detail\": \"hard delete disabled via API: soft delete keeps tombstone\"}"
+ },
+ "history_after": 0,
+ "batch": {
+  "after_delete": false,
+  "after_restore_rank": 1
+ },
+ "policy": {
+  "retention_days": 180,
+  "retention_purge": false,
+  "tombstone_days": 90
+ }
+}

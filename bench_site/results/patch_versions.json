@@ -1,0 +1,111 @@
+{
+ "mid": "mem_10949c9092554619",
+ "steps": [
+  {
+   "round": 1,
+   "password": "Abc123",
+   "top_hit": false,
+   "top_content": "家里主路由器的管理密码是 ***，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 2,
+   "password": "Bcd234",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Bcd234，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 3,
+   "password": "Cde345",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Cde345，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 4,
+   "password": "Def456",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Def456，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 5,
+   "password": "Efg567",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Efg567，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 6,
+   "password": "Fgh678",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Fgh678，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 7,
+   "password": "Ghi789",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Ghi789，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 8,
+   "password": "Hij890",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Hij890，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 9,
+   "password": "Ijk901",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Ijk901，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  },
+  {
+   "round": 10,
+   "password": "Zx9k7p2",
+   "top_hit": true,
+   "top_content": "家里主路由器的管理密码是 Zx9k7p2，改过几回了，以最新的为准。",
+   "top_id": "mem_10949c9092554619",
+   "score": 0.015672
+  }
+ ],
+ "created_before": "2026-12-10T19:47:03Z",
+ "created_after": "2026-12-10T19:47:03Z",
+ "updated_after": "2026-12-10T19:47:04Z",
+ "revision": 10,
+ "counts": {
+  "active": 119
+ },
+ "tagged_rows": 1,
+ "history_count": 9,
+ "history": [
+  "家里主路由器的管理密码是 Ijk901，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Hij890，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Ghi789，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Fgh678，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Efg567，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Def456，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Cde345，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 Bcd234，改过几回了，以最新的为准。",
+  "家里主路由器的管理密码是 ***，改过几回了，以最新的为准。"
+ ],
+ "old_query_top": [
+  {
+   "score": 0.015672,
+   "content": "家里主路由器的管理密码是 Zx9k7p2，改过几回了，以最新的为准。"
+  }
+ ]
+}

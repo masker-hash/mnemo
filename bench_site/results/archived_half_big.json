@@ -1,0 +1,13 @@
+{
+ "note": "big2 复制成 big4_half，rowid 偶数置 archived（约一半），测默认与 include_archived 耗时；8 问句各两遍，丢第一轮。",
+ "default": {
+  "median_ms": 45,
+  "p95_ms": 57,
+  "avg_results": 5.0
+ },
+ "include_archived": {
+  "median_ms": 40,
+  "p95_ms": 46,
+  "avg_results": 5.0
+ }
+}

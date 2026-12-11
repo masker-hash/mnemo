@@ -1,0 +1,735 @@
+{
+ "policy_of_this_lib": {
+  "weak_match_sim": 0.42,
+  "weak_match_mean_sim": 0.38,
+  "weak_match_sim_cap": 0.5,
+  "uncertain_sim": 0.52,
+  "uncertain_mean_sim": 0.44
+ },
+ "rule_used_for_this_lib": {
+  "weak": 0.42,
+  "weakmean": 0.38,
+  "cap": 0.5,
+  "soft": 0.52,
+  "softmean": 0.44
+ },
+ "counts_actual": {
+  "0": 55,
+  "1": 7,
+  "2": 0
+ },
+ "counts_new_rule": {
+  "0": 58,
+  "1": 4,
+  "2": 0
+ },
+ "counts_old_rule": {
+  "0": 55,
+  "1": 1,
+  "2": 6
+ },
+ "counts_lib_rule": {
+  "0": 55,
+  "1": 7,
+  "2": 0
+ },
+ "n": 62,
+ "changed_by_rule": [
+  {
+   "id": "F03",
+   "top": 0.5109,
+   "mean3": 0.4997,
+   "old": 2,
+   "new": 0
+  },
+  {
+   "id": "A06",
+   "top": 0.5059,
+   "mean3": 0.4393,
+   "old": 2,
+   "new": 1
+  },
+  {
+   "id": "H06",
+   "top": 0.4545,
+   "mean3": 0.4382,
+   "old": 2,
+   "new": 1
+  },
+  {
+   "id": "P08",
+   "top": 0.5125,
+   "mean3": 0.4525,
+   "old": 2,
+   "new": 0
+  },
+  {
+   "id": "E06",
+   "top": 0.5003,
+   "mean3": 0.4317,
+   "old": 2,
+   "new": 1
+  },
+  {
+   "id": "T03",
+   "top": 0.4934,
+   "mean3": 0.4802,
+   "old": 2,
+   "new": 0
+  }
+ ],
+ "in_the_band_0.42_0.52": [
+  {
+   "id": "F03",
+   "top": 0.5109,
+   "mean3": 0.4997
+  },
+  {
+   "id": "A06",
+   "top": 0.5059,
+   "mean3": 0.4393
+  },
+  {
+   "id": "H06",
+   "top": 0.4545,
+   "mean3": 0.4382
+  },
+  {
+   "id": "P08",
+   "top": 0.5125,
+   "mean3": 0.4525
+  },
+  {
+   "id": "E06",
+   "top": 0.5003,
+   "mean3": 0.4317
+  },
+  {
+   "id": "T03",
+   "top": 0.4934,
+   "mean3": 0.4802
+  }
+ ],
+ "rows": [
+  {
+   "id": "F01",
+   "q": "我自己那台笔记本内存多大",
+   "top": 0.5995,
+   "mean3": 0.5748,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F02",
+   "q": "我那台拼起来的机器，配的什么显卡",
+   "top": 0.6408,
+   "mean3": 0.5439,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F03",
+   "q": "想从手机上打张纸出来，家里那台为什么不行",
+   "top": 0.5109,
+   "mean3": 0.4997,
+   "lvl_actual": 1,
+   "lvl_new": 0,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "F04",
+   "q": "我桌上那块屏是几寸的",
+   "top": 0.5789,
+   "mean3": 0.5347,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F05",
+   "q": "我家那只猫现在多大了",
+   "top": 0.6132,
+   "mean3": 0.5111,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F06",
+   "q": "发票贴好了，我几号之前得送上去",
+   "top": 0.6908,
+   "mean3": 0.6094,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F07",
+   "q": "我家的物业费是几号交",
+   "top": 0.6766,
+   "mean3": 0.6342,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "F08",
+   "q": "我自己的驾照是哪年考的",
+   "top": 0.6227,
+   "mean3": 0.5145,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A01",
+   "q": "存文件那台机器内存多大",
+   "top": 0.55,
+   "mean3": 0.5437,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A02",
+   "q": "出门带的那台电脑什么配置",
+   "top": 0.589,
+   "mean3": 0.5827,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A03",
+   "q": "剪视频的那台机器什么显卡",
+   "top": 0.6491,
+   "mean3": 0.5507,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A04",
+   "q": "我自己平时打字用的键盘是什么",
+   "top": 0.6515,
+   "mean3": 0.5435,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A05",
+   "q": "我每月对账那个东西，存在什么地方",
+   "top": 0.6297,
+   "mean3": 0.5428,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A06",
+   "q": "打球的地方在哪",
+   "top": 0.5059,
+   "mean3": 0.4393,
+   "lvl_actual": 1,
+   "lvl_new": 1,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "A07",
+   "q": "家里管上网的那个盒子，穿墙效果怎么样",
+   "top": 0.5408,
+   "mean3": 0.4893,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "A08",
+   "q": "我主要负责的那个项目，甲方是什么来头",
+   "top": 0.5327,
+   "mean3": 0.5095,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H01",
+   "q": "我自己家里一共几台电脑",
+   "top": 0.5439,
+   "mean3": 0.526,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H02",
+   "q": "夏天我家里空调一般开几度",
+   "top": 0.7295,
+   "mean3": 0.7089,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H03",
+   "q": "我自己喝的咖啡是怎么个喝法",
+   "top": 0.6735,
+   "mean3": 0.6107,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H04",
+   "q": "我隔多久去看一趟我爸妈",
+   "top": 0.5646,
+   "mean3": 0.4773,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H05",
+   "q": "我自己的文件备份是怎么做的",
+   "top": 0.5918,
+   "mean3": 0.5535,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H06",
+   "q": "我现在那些登录用的口令，存在哪儿",
+   "top": 0.4545,
+   "mean3": 0.4382,
+   "lvl_actual": 1,
+   "lvl_new": 1,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "H07",
+   "q": "我晚上一般什么时候躺下，早上几点爬起来",
+   "top": 0.6083,
+   "mean3": 0.51,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "H08",
+   "q": "甲方对汇报材料有什么讲究",
+   "top": 0.5932,
+   "mean3": 0.5377,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S01",
+   "q": "我家现在的路由器是什么型号",
+   "top": 0.6498,
+   "mean3": 0.6274,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S02",
+   "q": "我家的扫地机现在几点开始扫",
+   "top": 0.7253,
+   "mean3": 0.7099,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S03",
+   "q": "我自己打羽毛球现在是周几",
+   "top": 0.6545,
+   "mean3": 0.6039,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S04",
+   "q": "我自己的体检约在什么时候",
+   "top": 0.5863,
+   "mean3": 0.5486,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S05",
+   "q": "青禾这个项目什么时候上线",
+   "top": 0.6987,
+   "mean3": 0.6522,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S06",
+   "q": "我现在用的手机内存多大",
+   "top": 0.6239,
+   "mean3": 0.5929,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S07",
+   "q": "我的仓库盘现在多大",
+   "top": 0.5668,
+   "mean3": 0.5364,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S08",
+   "q": "我自己的云盘用的哪个",
+   "top": 0.5925,
+   "mean3": 0.5559,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S09",
+   "q": "我家无线网那台东西，中间那一台是什么型号",
+   "top": 0.5689,
+   "mean3": 0.5017,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "S10",
+   "q": "青禾一期现在定在什么时候上线，中间改过几次",
+   "top": 0.7399,
+   "mean3": 0.7107,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P01",
+   "q": "我那些文件在电脑里怎么分的类",
+   "top": 0.604,
+   "mean3": 0.5675,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P02",
+   "q": "出门怎么选交通",
+   "top": 0.5767,
+   "mean3": 0.4421,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P03",
+   "q": "我平时怎么记自己的账",
+   "top": 0.6479,
+   "mean3": 0.5326,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P04",
+   "q": "我自己一般什么时候去买菜",
+   "top": 0.6383,
+   "mean3": 0.5173,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P05",
+   "q": "我的衣服一般多久洗一次",
+   "top": 0.6948,
+   "mean3": 0.5887,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P06",
+   "q": "我的快递一般放哪",
+   "top": 0.5728,
+   "mean3": 0.5045,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "P07",
+   "q": "我睡觉对光有什么要求",
+   "top": 0.5887,
+   "mean3": 0.4324,
+   "lvl_actual": 1,
+   "lvl_new": 1,
+   "lvl_old": 1,
+   "lvl_lib": 1
+  },
+  {
+   "id": "P08",
+   "q": "我们这边改完代码留说明，有什么讲究",
+   "top": 0.5125,
+   "mean3": 0.4525,
+   "lvl_actual": 1,
+   "lvl_new": 0,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "E01",
+   "q": "上个月家里来过谁，还过了夜",
+   "top": 0.5981,
+   "mean3": 0.4697,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E02",
+   "q": "去青岛玩那次，晚上睡在什么地方",
+   "top": 0.604,
+   "mean3": 0.5199,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E03",
+   "q": "同学办事那顿酒，我包了多少",
+   "top": 0.616,
+   "mean3": 0.5356,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E04",
+   "q": "什么时候搬的家",
+   "top": 0.5427,
+   "mean3": 0.4748,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E05",
+   "q": "我那台车现在还在吗",
+   "top": 0.5212,
+   "mean3": 0.4708,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E06",
+   "q": "阳台那几个盆里，现在长着什么",
+   "top": 0.5003,
+   "mean3": 0.4317,
+   "lvl_actual": 1,
+   "lvl_new": 1,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "E07",
+   "q": "我生日是哪天",
+   "top": 0.6286,
+   "mean3": 0.5357,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "E08",
+   "q": "查体前一晚得注意啥",
+   "top": 0.6421,
+   "mean3": 0.5613,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T01",
+   "q": "今年国庆那趟出门，晚上住的什么地方",
+   "top": 0.541,
+   "mean3": 0.4873,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T02",
+   "q": "从搬家到换路由器，中间大概隔了几个月",
+   "top": 0.6814,
+   "mean3": 0.6381,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T03",
+   "q": "体检和搬家，哪件事在前头",
+   "top": 0.4934,
+   "mean3": 0.4802,
+   "lvl_actual": 1,
+   "lvl_new": 0,
+   "lvl_old": 2,
+   "lvl_lib": 1
+  },
+  {
+   "id": "T04",
+   "q": "我表妹那场和我同学那场，中间隔了多久",
+   "top": 0.5611,
+   "mean3": 0.511,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T05",
+   "q": "我烧得最厉害那回是哪个月",
+   "top": 0.572,
+   "mean3": 0.4728,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T06",
+   "q": "上个月来住的那个同学，比上上周来的同事多待了多久",
+   "top": 0.6703,
+   "mean3": 0.5662,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T07",
+   "q": "换手机和换路由器，哪个在后头",
+   "top": 0.5796,
+   "mean3": 0.57,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "T08",
+   "q": "青岛和威海这两趟，哪趟是今年的事",
+   "top": 0.5987,
+   "mean3": 0.53,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "M01",
+   "q": "我两台电脑的内存加起来是多少",
+   "top": 0.6823,
+   "mean3": 0.6417,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "M02",
+   "q": "我自己那块屏比单位那块大几寸",
+   "top": 0.5547,
+   "mean3": 0.4599,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "M03",
+   "q": "被褥那套和身上穿的，哪个洗得勤",
+   "top": 0.6378,
+   "mean3": 0.5036,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  },
+  {
+   "id": "M04",
+   "q": "现在这台手机比原来那台的内存大多少",
+   "top": 0.6334,
+   "mean3": 0.614,
+   "lvl_actual": 0,
+   "lvl_new": 0,
+   "lvl_old": 0,
+   "lvl_lib": 0
+  }
+ ]
+}

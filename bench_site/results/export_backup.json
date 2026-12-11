@@ -1,0 +1,44 @@
+{
+ "note": "导出接口到底备了什么：造生活样本（改过一次 / 合并掉 / 删掉 / 另一分区 / 普通），拉 /v1/export，再倒进空库。",
+ "export_lines": {
+  "total": 6,
+  "memory": 4,
+  "edge": 2
+ },
+ "states": {
+  "active": 3,
+  "deleted": 1
+ },
+ "present": [
+  "正文",
+  "标题",
+  "标签",
+  "分区",
+  "状态（含 deleted）",
+  "关系边"
+ ],
+ "absent": [
+  "改之前的旧正文（memory_history）",
+  "被合并掉的那句",
+  "冲突记录 conflict",
+  "别名 alias",
+  "名单/policy",
+  "inbox/short_talk/profile"
+ ],
+ "reimport": {
+  "batch_status": 200,
+  "new_lib_counts": {
+   "active": 4
+  },
+  "by_scope": {
+   "exp": 3,
+   "mom": 1
+  },
+  "id_changed": true,
+  "timestamp_reset": true,
+  "importance_recomputed": 0.53,
+  "deleted_row_revived": true
+ },
+ "pitfall": "导出里 tags 是 JSON 字符串，原样传给 /v1/memories/batch 不报错，会按字符拆成单个标签（实测存进一串 [ , : E G T ]）",
+ "conclusion": "导出=内容清单，不是可还原备份；完整备份应复制整个数据目录（含 -wal/-shm）。导出中含已删除内容，注意隐私。"
+}

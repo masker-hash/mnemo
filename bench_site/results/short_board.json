@@ -1,0 +1,24 @@
+{
+ "写流水返回": {
+  "written": 5,
+  "dup": 0,
+  "redacted": 0,
+  "expire_at": "2027-06-11T08:08:53Z",
+  "ttl_hours": 4380.0,
+  "cap_evicted": 0,
+  "cap_archived": 0
+ },
+ "流水条数": 5,
+ "短期搜接孩子": "{\"query\": \"接孩子\", \"terms\": [\"接孩子\", \"接孩\", \"孩子\"], \"dropped\": [], \"scanned\": 5, \"hours\": 24.0, \"include_archive\": false, \"count\": 1, \"total\": 1, \"items\": [{\"id\": 1, \"ts\": \"2026-12-10T20:08:53Z\", \"client\": \"me\", \"role\": \"user\", \"content\": \"下午三点要去学校接孩子，别忘了带伞。\", \"session_id\": \"\", \"seg\": \"\", \"talker\": \"owne",
+ "长期库搜": {
+  "rows": [
+   "家里的猫叫团子，三岁，公猫。",
+   "物业费一年 1320。",
+   "车位在地下二层 B 区。"
+  ],
+  "weak": true
+ },
+ "recall_text前800": "{\"mode\": \"turn\", \"client\": \"mcp\", \"count\": 1, \"items\": [{\"id\": \"mem_f4df26cc9c3a4d5c\", \"kind\": \"fact\", \"scope\": \"noise\", \"title\": \"物业费一年 \", \"snippet\": \"物业费一年 1320。\", \"source\": \"unknown-local-py\", \"importance\": 0.53, \"sim\": 0.26, \"sim_forced\": true}], \"confidence\": {\"top_sim\": 0.2596, \"top3_mean_sim\": 0.2527, \"weak_match\": true, \"weak_level\": 2, \"vector_missing\": false, \"threshold\": 0.45, \"mean_threshold\": 0.38, \"hint\": \"前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。\"}, \"pending_conflicts\": 0, \"shadow_24h\": 0, \"text\": \"[mnemo 白板｜和这句问话直接相关的原话（跨全部保留期捞的，最优先，可能就是用户要的答案）]\\n- 12-11 04:08 mcp·用户：我刚才说下午要干嘛\\n- 12-11 04:08 me·用户：明天上午要交物业费，卡里钱够。\\n- 12-11 04:08 me·用户：下午三点要去学校接孩子，别忘了带伞。\\n[mnemo 白板｜主人 12 小时内说过的话，从新到旧（别把这些当没说过）]\\n- 12-11 04:08 me·用户：晚上七点和小王吃饭，地点还没定。\\n- 12-11 04:08 me·用户：刚才那个快递放门口了，别忘了拿。\\n- 12-11 0",
+ "recall含接孩子": true,
+ "recall含白板块": true
+}

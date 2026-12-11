@@ -1,0 +1,2813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+(function(){
+  var k='mb_theme',t=null;
+  try{t=localStorage.getItem(k)}catch(e){}
+  if(t!=='light'&&t!=='dark'){
+    t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  }
+  document.documentElement.setAttribute('data-theme',t);
+  window.__mbSetTheme=function(v){
+    document.documentElement.setAttribute('data-theme',v);
+    try{localStorage.setItem(k,v)}catch(e){}
+    var b=document.getElementById('themeBtn');
+    if(b){b.querySelector('.ic').textContent=v==='dark'?'☀':'☾';b.querySelector('.lb').textContent=v==='dark'?'浅色':'深色';b.setAttribute('aria-label',v==='dark'?'切换到浅色':'切换到深色');}
+  };
+  window.__mbToggleTheme=function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    window.__mbSetTheme(cur==='dark'?'light':'dark');
+  };
+})();
+</script>
+<script>document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('themeBtn');if(!b)return;
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  b.querySelector('.ic').textContent=dark?'☀':'☾';
+  b.querySelector('.lb').textContent=dark?'浅色':'深色';
+  b.setAttribute('aria-label',dark?'切换到浅色':'切换到深色');
+});</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>记忆库评测器 · 测你自己的库</title>
+<style>
+:root{
+  /* —— 表面 —— */
+  --bg:#f7f8fa; --card:#ffffff; --card-2:#f3f5f9; --soft:#f8f9fb;
+  --ink:#16181d; --sub:#555c6b; --mute:#868d9a;
+  --line:#e3e6ec; --line-2:#d3d9e2; --line-soft:#eef0f4;
+  /* —— 强调（Linear 靛蓝，只给 CTA / 选中 / 关键数据）—— */
+  --accent:#4f5bd5; --accent-hover:#3f4bc0; --accent-press:#3540a8;
+  --accent-ink:#3c48b8; --accent-bg:#eef0fc; --accent-line:#c9cff2;
+  --on-accent:#ffffff;
+  /* —— 语义 —— */
+  --good:#1c7a4d; --good-bg:#ebf6ef; --good-line:#bfe0cb; --good-ink:#1c7a4d;
+  --bad:#b3372f; --bad-bg:#fdf0ee; --bad-line:#f0c9c3; --bad-ink:#a33029;
+  --warn:#8a6417; --warn-bg:#fdf7e8; --warn-line:#ecdcb4; --warn-ink:#7d5a12;
+  /* —— 兼容旧变量名（JS 字符串里已大量引用，保留名字只换值）—— */
+  --good:#1c7a4d; --bad:#b3372f; --warn:#8a6417;
+  /* —— 圆角三档 —— */
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  /* —— 阴影两档 —— */
+  --sh-1:0 1px 2px rgba(22,24,29,.04),0 8px 24px rgba(22,24,29,.05);
+  --sh-2:0 24px 64px rgba(22,24,29,.16);
+  /* —— 脚本/代码底 —— */
+  --code-bg:#f1f3f7; --track:#e7eaf0;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#0f1115; --card:#17191e; --card-2:#1e2127; --soft:#14161b;
+  --ink:#e8eaed; --sub:#a9afbb; --mute:#7f8693;
+  --line:#2a2e36; --line-2:#3a414c; --line-soft:#22262d;
+  --accent:#8f9af5; --accent-hover:#a3acf8; --accent-press:#7884ea;
+  --accent-ink:#aab3f8; --accent-bg:#1e2340; --accent-line:#394274;
+  --on-accent:#0f1115;
+  --good:#4ade80; --good-bg:#142a1e; --good-line:#2b5d3f; --good-ink:#7ee7a6;
+  --bad:#f87171; --bad-bg:#2e1a1a; --bad-line:#6e3434; --bad-ink:#ffa3a3;
+  --warn:#fbbf24; --warn-bg:#2b2413; --warn-line:#6b5624; --warn-ink:#fcd34d;
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28);
+  --sh-2:0 24px 64px rgba(0,0,0,.5);
+  --code-bg:#1b1e24; --track:#2b3039;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-top:56px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 24px 80px}
+h1{font-size:34px;line-height:1.3;margin:0 0 10px;letter-spacing:-.5px}
+.lede{color:var(--sub);font-size:17px;margin:0 0 34px;max-width:760px}
+h2{font-size:21px;margin:44px 0 14px;letter-spacing:-.2px}
+h3{font-size:16px;margin:22px 0 8px}
+p{margin:10px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);padding:22px 24px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:26px 0 8px}
+@media(max-width:820px){.cards{grid-template-columns:1fr}}
+.big{font-size:40px;font-weight:700;letter-spacing:-1.5px;line-height:1.1;margin:6px 0 2px}
+.big small{font-size:18px;font-weight:500;letter-spacing:0}
+.lab{font-size:13px;color:var(--sub);letter-spacing:.3px}
+.note{font-size:13.5px;color:var(--sub);margin-top:8px;line-height:1.6}
+table{width:100%;border-collapse:collapse;margin-top:14px;font-size:15px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12.5px;color:var(--sub);font-weight:600;letter-spacing:.4px;white-space:nowrap}
+td.num{font-variant-numeric:tabular-nums;font-size:19px;font-weight:650;white-space:nowrap}
+tr.std td{background:var(--card-2)}
+tr:hover td{background:var(--soft)}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+.pill.bad{color:var(--bad);border-color:var(--bad-line);background:var(--bad-bg)}
+.pill.good{color:var(--good);border-color:var(--good-line);background:var(--good-bg)}
+.pill.warn{color:var(--warn);border-color:var(--warn-line);background:var(--warn-bg)}
+details{background:var(--card);border:1px solid var(--line);border-radius:var(--r-md);margin:14px 0;overflow:hidden}
+summary{cursor:pointer;padding:18px 22px;font-weight:600;list-style:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--sub);margin-right:10px;display:inline-block;transition:.15s}
+details[open] summary::before{transform:rotate(90deg)}
+summary:hover{background:var(--soft)}
+.inner{padding:0 22px 22px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 18px}
+button{font:inherit;font-size:14px;padding:7px 14px;border-radius:999px;border:1px solid var(--line);
+  background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{background:var(--code-bg)}
+button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.q{border-top:1px solid var(--line);padding:12px 0;font-size:15px}
+.q:first-of-type{border-top:none}
+.q .id{font-size:12px;color:var(--sub);margin-right:8px;font-variant-numeric:tabular-nums}
+.q .r{float:right;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.q .r b{color:var(--ink)}
+.q .g{font-size:13px;color:var(--sub);margin-top:2px}
+.drop{border:2px dashed var(--line-2);border-radius:var(--r-md);padding:34px;text-align:center;color:var(--sub);
+  transition:.15s;cursor:pointer;background:var(--soft)}
+.drop.hot{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+.drop b{color:var(--ink)}
+code{background:var(--code-bg);padding:1px 6px;border-radius:var(--r-sm);font-size:13px}
+.verdict{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border:1px solid;border-radius:var(--r-md);
+  padding:12px 16px;margin:12px 0 10px}
+.verdict b{font-size:20px;letter-spacing:1px}
+.verdict span{font-size:14.5px;line-height:1.6}
+.v-ok{background:var(--good-bg);border-color:var(--good-line);color:var(--good-ink)}
+.v-mid{background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn)}
+.v-bad{background:var(--bad-bg);border-color:var(--bad-line);color:var(--bad-ink)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;font-size:14px;margin-top:10px}
+.kv div:nth-child(odd){color:var(--sub)}
+.foot{margin-top:52px;font-size:13px;color:var(--sub);line-height:1.8}
+.why{display:grid;grid-template-columns:40px 1fr;gap:3px 10px;margin-top:7px;font-size:12.8px;
+  color:var(--sub);line-height:1.65;background:var(--soft);border-radius:var(--r-sm);padding:8px 11px}
+.why i{font-style:normal;color:var(--mute);letter-spacing:.5px}
+.bigbtn{display:block;width:100%;margin:16px 0 10px;padding:19px 20px;font-size:19px;font-weight:650;
+  border-radius:var(--r-md);border:1px solid var(--accent);background:var(--accent);color:var(--card);cursor:pointer;
+  letter-spacing:.3px;box-shadow:0 2px 0 var(--accent-line)}
+.bigbtn:hover{filter:brightness(1.07)}
+.bandhead{margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.bandhead:first-child{margin-top:2px;padding-top:0;border-top:none}
+.bandname{font-weight:650;font-size:15px;margin-bottom:6px}
+.bandhead + .q{border-top:none}
+.qn{font-size:12.8px;color:var(--sub);margin-top:3px}
+.step{margin:18px 0 6px;padding-top:2px}
+.qq{font-size:16.5px;font-weight:650;margin-bottom:10px}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+#optq{grid-template-columns:repeat(4,1fr)}
+@media(max-width:1100px){#optq{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){#optq{grid-template-columns:1fr}}
+.opts.two{grid-template-columns:repeat(2,1fr)}
+@media(max-width:820px){.opts{grid-template-columns:1fr}}
+.opts button{display:block;text-align:left;padding:14px 16px;border-radius:var(--r-md);line-height:1.5;
+  font-size:15px;font-weight:600;white-space:normal}
+.opts button span{display:block;font-weight:400;font-size:12.8px;color:var(--sub);margin-top:3px}
+.opts button.on{border-color:var(--accent);background:var(--accent-bg);color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.opts button.on span{color:var(--accent-ink)}
+.addr{font-size:14px;color:var(--sub);margin:14px 0 4px}
+.tunebox{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin:16px 0 6px;background:var(--soft)}
+.tunebox .qt{font-size:15.5px;font-weight:650;margin-bottom:8px}
+.tunebox .note{margin:6px 0 12px}
+.tunebox .opts{gap:8px}
+.tunebox .opts button{padding:11px 13px;font-size:14px}
+.banner{border:1px solid var(--bad-line);background:var(--bad-bg);border-radius:var(--r-md);padding:12px 14px;margin:12px 0;font-size:14px}
+.addr input{font:inherit;font-size:14px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--r-sm);
+  width:340px;max-width:70%;color:var(--ink)}
+.line{font-size:14px;margin:6px 0;padding-left:2px}
+.line b{font-variant-numeric:tabular-nums}
+.line.err{color:var(--bad)}
+.line.ok{color:var(--good)}
+.line.run{color:var(--sub)}
+.bar{height:6px;background:var(--track);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;background:var(--accent);width:0;transition:.2s}
+.subbtns{display:flex;flex-wrap:wrap;gap:10px}
+.pre{white-space:pre-wrap;word-break:break-all;background:var(--code-bg);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:14px;font-size:12.5px;line-height:1.65;max-height:320px;overflow:auto;margin-top:12px}
+
+.pane{margin-top:10px;background:none;border:0;border-radius:0;overflow:visible}
+.pane>summary{display:block;padding:0;border:0;background:none;font-weight:400;list-style:none}
+.pane>summary:hover{background:none}
+.pane>summary::-webkit-details-marker{display:none}
+.pane>summary::before{content:none}
+.pbtn{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border:1px solid var(--line);
+  border-radius:var(--r-md);background:var(--card);font-size:15px;font-weight:600;color:var(--ink);transition:.12s}
+.pbtn:before{content:"?";display:inline-flex;width:19px;height:19px;border-radius:50%;
+  background:var(--accent-bg);color:var(--accent-ink);font-size:12.5px;align-items:center;justify-content:center;font-weight:700}
+.pane>summary:hover .pbtn{border-color:var(--accent-line);background:var(--accent-bg)}
+.pane[open] .pbtn{border-color:var(--accent-line);background:var(--accent-bg);border-radius:var(--r-md) 12px 0 0}
+.pane>.inner{border:1px solid var(--accent-line);border-top:0;border-radius:0 0 12px 12px;padding:18px 20px;background:var(--card);margin-top:0}
+.stepwrap{border:1px solid var(--line);border-radius:var(--r-md);padding:20px 22px;background:var(--card)}
+.stepwrap>.step:first-child{margin-top:0}
+
+.mitem{display:block;width:100%;text-align:left;margin:8px 0;padding:12px 14px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--card);font-size:14.5px;line-height:1.65;color:var(--ink)}
+.mitem:hover{border-color:var(--accent-line);background:var(--accent-bg)}
+.mitem b{font-variant-numeric:tabular-nums;color:var(--sub);font-weight:600;margin-right:6px}
+.mgo{display:inline-block;padding:11px 26px;border:0;border-radius:var(--r-md);background:var(--accent);color:var(--card);
+  font-size:15.5px;font-weight:600;cursor:pointer}
+.mgo:hover{background:var(--accent-press)}
+.mband{font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);cursor:pointer}
+.mband.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+<style id="tgtcss">
+.tgtbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.tchip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer;line-height:1.2}
+.tchip.on{border-color:var(--accent-line);background:var(--accent-bg);color:var(--accent-ink);font-weight:600}
+.tchip i{font-style:normal;color:var(--mute);font-size:13px}
+.tchip.on i:hover{color:var(--bad)}
+.ghrow{display:flex;gap:8px;margin:12px 0 2px;flex-wrap:wrap}
+.ghrow input{flex:1;min-width:260px;padding:11px 13px;border:1px solid var(--line);border-radius:var(--r-sm);font-size:14px;font-family:inherit}
+.ghrow button{padding:11px 16px;border:1px solid var(--line);background:var(--card);border-radius:var(--r-sm);cursor:pointer;font-size:14px;font-family:inherit}
+.ghrow button:hover{background:var(--soft)}
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+table.cmp th,table.cmp td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.cmp th{font-size:12.5px;color:var(--sub);font-weight:600}
+table.cmp td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cmp tr.me td{background:var(--accent-bg)}
+table.cmp tr.me td:first-child{font-weight:600}
+
+/* 四页统一：滚动条常驻，避免有无滚动条时页面宽 15px 摆动 */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+</style>
+</style>
+<script>/* 收集服务的地址。默认留空：不指向任何内网机器，别人的页面不会白等半天。
+   想自己收成绩（比如作者本机），在页面里写 window.MB_UPLOAD_BASE='http://127.0.0.1:7791'。 */
+window.MB_UPLOAD_BASE = window.MB_UPLOAD_BASE || '';</script>
+<style>
+/* —— 顶栏：页面级导航 + 主题切换 —— */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--bg);
+  backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);
+  border-bottom:1px solid var(--line);margin:0;padding:0;box-shadow:0 8px 20px -14px rgba(0,0,0,.55)}
+.topbar-in{max-width:1080px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14.5px;color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
+.brand .mark{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-grid;place-items:center;color:var(--on-accent);font-size:12px;font-weight:800;line-height:1}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.topnav a{font-size:13.5px;color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+.topnav a:hover{background:var(--card-2);color:var(--ink)}
+.topnav a.on{color:var(--accent-ink);background:var(--accent-bg);font-weight:600}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:7px 12px;min-height:36px;
+  border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--sub);
+  font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:var(--card-2);color:var(--ink)}
+.theme-toggle:focus-visible,.topnav a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  body{padding-top:52px}
+  .topbar{margin:0;padding:0}
+  .topbar-in{height:52px;gap:8px;padding:0 14px}
+  .brand span.t{display:none}
+  .topnav{gap:0}
+  .topnav a{padding:6px 9px;font-size:13px}
+  .theme-toggle{margin-left:2px;padding:6px 9px}
+  .theme-toggle .lb{display:none}
+}
+/* —— 全局增强（不改结构，只补状态与中文排版）—— */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+html{text-spacing:normal}
+body{text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.01em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+<a class="brand" href="记忆库评测器.html"><span class="mark">M</span><span class="t">记忆库评测</span></a>
+<nav class="topnav" aria-label="页面导航">
+<a href="记忆库评测器.html" class="on">跑分</a>
+<a href="体检报告.html">报告</a>
+<a href="别人跑出来多少.html">横评</a>
+<a href="接入你的库.html">接入记忆库</a>
+</nav>
+<button class="theme-toggle" id="themeBtn" type="button" onclick="__mbToggleTheme()" aria-label="切换深浅色"><span class="ic">☾</span><span class="lb">深色</span></button>
+</div></div>
+<div class="wrap">
+
+<div class="herotop"><div class="herotext">
+<h1>你的记忆库，能拿多少分</h1>
+<p class="lede">用 <b>118 条虚构生活记忆</b>当题库，拿 <b>12 / 62 / 78 / 92 个问题</b>去问你的库（数量你自己挑）。只回答两件事：<b>答得准不准</b>、<b>会不会瞎编</b>。<br>
+不用装东西，不用敲键盘，全程点按钮。<br><span style="font-size:15px">要提醒一句：测试会往你的记忆库写入 118 条虚构的测试记忆（都带 <code>bench-</code> 标记），测完可以按这个标记一次性删掉。除此之外不会动你任何东西，也不联网。</span></p>
+
+</div>
+<aside class="scard" id="scoreCard" onclick="var _d=this.querySelector('details');if(_d&&!event.target.closest('details'))_d.open=!_d.open">
+<div class="sk">你的跑分</div>
+<div class="sv" id="scv">—</div>
+<div class="ss" id="scs">跑一次，这里就是分数</div>
+<details id="scHist" style="display:none"><summary>看历史</summary><div id="scList"></div></details>
+</aside></div>
+
+<div id="setupwrap">
+<button class="bigbtn" id="startBtn" onclick="startRun()" style="margin:4px 0 6px">开始跑分</button>
+<div class="note" id="aliveNote" style="margin:-2px 0 8px;font-size:13px">正在看这台电脑上有没有记忆库…</div>
+<div class="note" style="margin:-2px 0 18px;font-size:13px">没有可访问的知识库接口？<a href="javascript:void(0)" onclick="pickMode('ai')" style="color:var(--accent-ink);text-decoration:underline">改用 AI 帮你跑 →</a></div>
+<div class="stepwrap">
+
+<div class="step">
+<div class="qq">这次考多少题？</div>
+<div class="opts" id="optq">
+  <button data-v="12" onclick="qset(12)"><b>快测 12 道</b><br><span>10 档各挑 1 道，再补 2 道，1 到 2 分钟。只够看个大概，分不准，别拿去跟别人比</span></button>
+  <button data-v="62" onclick="qset(62)"><b>老口径 62 道</b><br><span>v2.3 那批题，3 到 5 分钟。只跟 v2.3 的老成绩可比；横评表现在统一按 78 道，想上横评就选「真题 78 道」</span></button>
+  <button data-v="78" onclick="qset(78)"><b>真题 78 道</b><br><span>推荐。10 档真题全考、不含假题，4 到 6 分钟。想看自己现在的真实水平，选这个</span></button>
+  <button data-v="92" onclick="qset(92)"><b>全部 92 道</b><br><span>78 道真题 + 14 道「库里答不出来」的题，6 到 8 分钟。连瞎编一起查</span></button>
+</div>
+<div class="note" id="qmsg">已选 <b>真题 78 道</b>，横评表就是这个口径；想连瞎编一起查，选「全部 92 道」。随时可以改。</div>
+</div>
+
+<div class="step" id="step2" style="display:none">
+<div class="qq">接口是哪一个？</div>
+<div class="opts" id="opt2">
+  <button data-v="http://127.0.0.1:7788">Z.mnemo · 装在这台电脑<br><span>http://127.0.0.1:7788</span></button>
+  <button data-v="http://100.64.0.10:7788">Z.mnemo · 装在 NAS 上<br><span>http://100.64.0.10:7788</span></button>
+  <button data-v="http://127.0.0.1:8000">其它本地服务<br><span>http://127.0.0.1:8000</span></button>
+</div>
+<div class="addr">地址 <input id="base" value="http://127.0.0.1:7788" spellcheck="false"></div>
+<div style="margin:-4px 0 10px"><button onclick="showAddrHelp()">不知道地址填什么？</button></div>
+<div id="addrhelp" style="display:none" class="note"></div>
+
+<div class="tunebox">
+  <div class="qt">排序偏好（只对 Z.mnemo 有效，别的库自动跳过）</div>
+  <div class="note">库里除了「按意思找」，还有两路跟意思无关的东西也能参与排名：新写进来的往上抬、标得重要的往上抬。它们会让一条跟问题不相干、只是「刚写进来」的记忆，把真正的答案挤下去。<b>新版库里这两路已经默认关掉</b>，所以下面第一档就是它的本来样子；这里只是临时改一下，跑完立刻改回原样。</div>
+  <div class="opts" id="tuneopts">
+    <button data-t="meaning" class="on">只看意思（推荐）<span>关掉那两路。同一个库，实测能多答对十八个百分点。新版库的默认值就是这个，所以选它等于不改</span></button>
+    <button data-t="recency">也看新鲜度<span>新写进来的往上抬。适合「我刚说过什么」这种用法</span></button>
+    <button data-t="default">按库里的默认<span>不改库里的设置，它现在怎么排就怎么排（新版默认就是「只看意思」；老库可能是两路都算）</span></button>
+  </div>
+  <div id="tunemsg" class="note"></div>
+  <div id="tunebanner"></div>
+</div>
+
+<div class="btns" style="margin-top:0">
+  <button id="scbtn" onclick="quickSelfCheck()">先花 10 秒：确认「写的」和「问的」是同一个地方</button>
+</div>
+<div id="scbox"></div>
+<div class="note" style="margin-top:6px">整套要跑三五分钟，先点一下这个，只要十几秒：拿 3 条语料去问它自己。能问回来，说明前面写的进去了、问的地方也对；问不回来就先别跑，省得白等。这个自检只读，不动你库里任何东西。</div>
+
+<button class="bigbtn" onclick="runDirect()" id="runbtn">开始自动测试（按上面选的题量，3 到 7 分钟）</button>
+<div class="note" id="estapi" style="margin-top:6px">预计 <b>3 到 7 分钟</b>：写入 118 条约 1 分钟，检索 62 条约 2 到 4 分钟。这是本机用 CPU 跑模型的耗时；如果你接的是云端接口，通常 1 到 2 分钟。</div>
+<div class="note">点下去我会连着做三件事：先试能不能连上 → 把这 118 条语料灌进你的库 → 再按你选的题量跑完出分。中途哪一步不通，我会停在那儿告诉你为什么。跑起来之后上面那行会变成计时器，你能看到已经用了几分钟、大概还剩几分钟。</div>
+<div class="btns" style="margin-top:14px">
+  <button onclick="showManual()">不跑整套，先随手搜一条看看</button>
+</div>
+</div>
+
+<div class="step" id="stepai" style="display:none">
+<div class="qq">复制这段话</div>
+<div class="note">它自己取题库、写库、跑题、把分数报给你，你不用下载任何东西。一般 5 到 10 分钟跑完，绝大部分时间花在把 118 条逐条写进库上。</div>
+<button class="bigbtn" onclick="copyPrompt()">一键复制</button>
+<pre id="aiprompt" class="pre">帮我用一套本地题库测一下我的长期记忆库。题库在 F:\AI-WORK\记忆库\题库-外挂\bench\ 这个文件夹：AGENT.md 是说明；v2\corpus.jsonl 是 118 条要写进库的语料（一个文件，全部写进去）；v2\questions.jsonl 是 78 道真题；v2\questions_absent.jsonl 是 14 道假题。如果你读不到这个路径，先跟我说，我把文件发给你。
+
+请按 AGENT.md 做完：把 corpus 里 118 条逐条写进我的记忆库，每条带上 bench-<id> 标记；然后把我下面给你的那些题逐个检索一次、各取前 5 条（题号和数量我都写在最后，别多跑也别少跑）；跑之前先做 AGENT.md 第 3 节的三步自检，自检不过先修别硬跑；最后产出 result.jsonl，并把两件事报给我：真题的第一名命中率、假题里有几道还是给了答案。
+
+动手之前先跟我说一句大概要多久（写库大概几分钟、跑题大概几分钟），我心里有个数，然后再开始。
+
+还有一件必须做的：这套题把 2026 年 11 月 30 日当作「今天」。你开工前先跟自己声明一句「今天是 2026-11-30」，再按这个时间理解「上个月」「今年国庆」这类说法。E01、T06、T01、T08 这四道题靠它，日期搞错这四道必错，那不是库的问题。</pre>
+<div class="note" style="margin-top:12px">AI 跑完如果给了你一个文件（<code>result.jsonl</code>），点下面这个按钮，页面自己算分、自己画表。</div>
+<div class="btns" style="margin-top:8px">
+  <button onclick="pickFileMode()">拿到结果文件了，交给页面算分</button>
+</div>
+<div class="drop" id="drop" style="display:none;margin-top:12px">
+  <div style="font-size:30px;margin-bottom:6px">📄</div>
+  <div><b>把结果文件拖到这里</b></div>
+  <div style="font-size:13.5px;margin-top:6px">也可以点一下这个框选择文件</div>
+</div>
+<input type="file" id="file" accept=".json,.jsonl,.txt" style="display:none">
+</div>
+</div>
+</div>
+
+<div id="connectedbar" class="card" style="display:none;margin-top:10px;border-color:var(--good-line);background:var(--good-bg)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:16px;font-weight:650">这个库已经接过了</div>
+      <div class="note" style="margin-top:4px" id="conninfo">上次跑过一次，分数在右上角那张卡里。</div>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button type="button" onclick="reopenSetup()" style="padding:10px 18px;border:1px solid var(--accent);border-radius:var(--r-sm);background:var(--accent);color:var(--card);font:inherit;font-weight:600;font-size:14px;cursor:pointer">再跑一次</button>
+      <a href="接入你的库.html" style="display:inline-block;padding:10px 16px;border:1px solid var(--line);border-radius:var(--r-sm);color:var(--accent);text-decoration:none;font-weight:600;background:var(--card)">换一个库 · 重新接入</a>
+    </div>
+  </div>
+</div>
+
+<div id="runlog"></div>
+<div id="myres"></div>
+
+<div class="card" id="manual" style="display:none;margin-top:16px">
+  <div class="lab">你自己看一眼（可选，跟打分互不影响）</div>
+  <div id="mbody"></div>
+</div>
+
+
+<p class="foot">
+生成时间 2026-12-11 ｜ 语料 118 条 ｜ 正样本 78 题 ｜ 负样本 14 题 ｜ 全部在本机运行，不联网、不上传任何数据。<br>
+本页是一个独立文件，复制走、发给别人、断网都能用。<br>
+成绩收集处还没开放：公开榜单一开，这里会换成链接。在此之前，跑分、看报告、横评对比都照常用。
+</p>
+</div>
+
+</div>
+
+<script>
+const DATA = {"build":"2026-12-11 v2.5","corpus_n":118,"questions":[{"id":"F01","band":"fact","q":"我自己那台笔记本内存多大","gold":["m003"],"note":"库里同时有台式机 32G、手机 16G，考的是别把同一属性的另一台设备抬上来","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"F02","band":"fact","q":"我那台拼起来的机器，配的什么显卡","gold":["m002"],"note":"答案条短，且与「加内存踩坑」那篇长文共享「台式机」","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":3,"vec":4}},{"id":"F03","band":"fact","q":"想从手机上打张纸出来，家里那台为什么不行","gold":["m007"],"note":"答案不是型号而是「只有 USB 口」这条事实","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"F04","band":"fact","q":"我桌上那块屏是几寸的","gold":["m057"],"note":"单条短事实，考精确命中","r":{"qwen":1,"mem0":2,"mnemo":99,"lex":99,"vec":99}},{"id":"F05","band":"fact","q":"我家那只猫现在多大了","gold":["m021"],"note":"年龄写在一条猫的综合信息里，问法只问年龄","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":1,"vec":1}},{"id":"F06","band":"fact","q":"发票贴好了，我几号之前得送上去","gold":["m027"],"note":"报销流程那条写得零碎，容易被抬上来","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"F07","band":"fact","q":"我家的物业费是几号交","gold":["m018"],"note":"同上，考时间类事实不被长清单抢位","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":2,"vec":2}},{"id":"F08","band":"fact","q":"我自己的驾照是哪年考的","gold":["m070"],"note":"单条短事实","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":1}},{"id":"A01","band":"alias","q":"存文件那台机器内存多大","gold":["m001"],"note":"口语指代：问句里没有「NAS」，库里也没有","r":{"qwen":3,"mem0":4,"mnemo":2,"lex":99,"vec":99}},{"id":"A02","band":"alias","q":"出门带的那台电脑什么配置","gold":["m003"],"note":"「出门带的」→ 笔记本，无同名实体","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":1,"vec":1}},{"id":"A03","band":"alias","q":"剪视频的那台机器什么显卡","gold":["m002"],"note":"用途指代：库里写「剪视频和跑本地模型」","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"A04","band":"alias","q":"我自己平时打字用的键盘是什么","gold":["m058"],"note":"用途指代 + 型号未知，答案是手感描述","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"A05","band":"alias","q":"我每月对账那个东西，存在什么地方","gold":["m041"],"note":"「表格文件」→ 云盘文件夹，考文件位置类指代","r":{"qwen":1,"mem0":2,"mnemo":99,"lex":99,"vec":99}},{"id":"A06","band":"alias","q":"打球的地方在哪","gold":["m017"],"note":"「打球」→ 羽毛球，且改期条里也提到场地不变","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":3,"vec":99}},{"id":"A07","band":"alias","q":"家里管上网的那个盒子，穿墙效果怎么样","gold":["m005"],"note":"「连网那台设备」→ 路由器，新旧两条都在库里","r":{"qwen":2,"mem0":2,"mnemo":3,"lex":2,"vec":2}},{"id":"A08","band":"alias","q":"我主要负责的那个项目，甲方是什么来头","gold":["m024"],"note":"「那个客户」指青禾，库里没有客户公司的名字","r":{"qwen":4,"mem0":1,"mnemo":2,"lex":2,"vec":5}},{"id":"H01","band":"hard","q":"我自己家里一共几台电脑","gold":["m002","m003"],"note":"两条都算答案：台式机 + 笔记本；这次问的是「一共几台」，两条都得翻出来才算答完","r":{"qwen":1,"mem0":2,"mnemo":2,"lex":4,"vec":5}},{"id":"H02","band":"hard","q":"夏天我家里空调一般开几度","gold":["m012"],"note":"库里有一篇讲空调讨论过程的较长记录，容易压过一句「26 度」","r":{"qwen":3,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"H03","band":"hard","q":"我自己喝的咖啡是怎么个喝法","gold":["m011"],"note":"咖啡习惯的记录 400 多字，答案条只有 40 字","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":4}},{"id":"H04","band":"hard","q":"我隔多久去看一趟我爸妈","gold":["m019"],"note":"记录里讲了频率的演变，答案只取现在这一档","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"H05","band":"hard","q":"我自己的文件备份是怎么做的","gold":["m032"],"note":"NAS 折腾记、仓库盘、备份策略三条同主题","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":99}},{"id":"H06","band":"hard","q":"我现在那些登录用的口令，存在哪儿","gold":["m033"],"note":"账号安全长文比答案条长十倍","r":{"qwen":1,"mem0":99,"mnemo":1,"lex":1,"vec":1}},{"id":"H07","band":"hard","q":"我晚上一般什么时候躺下，早上几点爬起来","gold":["m036"],"note":"睡眠长文讲方法，答案条给时间","r":{"qwen":1,"mem0":1,"mnemo":5,"lex":1,"vec":2}},{"id":"H08","band":"hard","q":"甲方对汇报材料有什么讲究","gold":["m026"],"note":"汇报材料那篇讲的是改版经过，答案在最后那句要求里","r":{"qwen":2,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"S01","band":"superseded","q":"我家现在的路由器是什么型号","gold":["m005"],"note":"三代都在库（AX3000→AX6000→BE6500），必须给最新的；中间那代见 S09","r":{"qwen":2,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"S02","band":"superseded","q":"我家的扫地机现在几点开始扫","gold":["m049"],"note":"原计划十点，已改七点半","r":{"qwen":1,"mem0":2,"mnemo":3,"lex":3,"vec":3}},{"id":"S03","band":"superseded","q":"我自己打羽毛球现在是周几","gold":["m050"],"note":"周三改周四，场地不变","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":2,"vec":2}},{"id":"S04","band":"superseded","q":"我自己的体检约在什么时候","gold":["m051"],"note":"11 月改 12 月 3 号","r":{"qwen":3,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"S05","band":"superseded","q":"青禾这个项目什么时候上线","gold":["m052"],"note":"三代都在库（10 月底→11 月中→11 月底），必须给最新的；中间那次见 m030","r":{"qwen":1,"mem0":2,"mnemo":4,"lex":3,"vec":3}},{"id":"S06","band":"superseded","q":"我现在用的手机内存多大","gold":["m053"],"note":"旧机 12G 仍在库，新机 16G","r":{"qwen":2,"mem0":2,"mnemo":5,"lex":2,"vec":1}},{"id":"S07","band":"superseded","q":"我的仓库盘现在多大","gold":["m055"],"note":"4T 退役，8T 接手","r":{"qwen":1,"mem0":2,"mnemo":2,"lex":1,"vec":1}},{"id":"S08","band":"superseded","q":"我自己的云盘用的哪个","gold":["m054"],"note":"第三方改自建","r":{"qwen":1,"mem0":1,"mnemo":3,"lex":2,"vec":3}},{"id":"S09","band":"superseded","q":"我家无线网那台东西，中间那一台是什么型号","gold":["m029"],"note":"三代都在库：AX3000 → AX6000 → BE6500，问的是中间那代；给最新的或最旧的都算错","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"S10","band":"superseded","q":"青禾一期现在定在什么时候上线，中间改过几次","gold":["m052"],"note":"三代级联：10 月底 → 11 月中 → 11 月底；提到旧时间不算错，最终值必须是 11 月底","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1},"needs":["m024","m030","m052"]},{"id":"P01","band":"pref","q":"我那些文件在电脑里怎么分的类","gold":["m013"],"note":"习惯类，问法模糊","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"P02","band":"pref","q":"出门怎么选交通","gold":["m014"],"note":"地铁优先有阈值，答案含条件","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"P03","band":"pref","q":"我平时怎么记自己的账","gold":["m015"],"note":"与「记账表位置」是两条不同的记忆","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":1,"vec":1}},{"id":"P04","band":"pref","q":"我自己一般什么时候去买菜","gold":["m016"],"note":"时间 + 地点在同一条","r":{"qwen":1,"mem0":1,"mnemo":3,"lex":1,"vec":1}},{"id":"P05","band":"pref","q":"我的衣服一般多久洗一次","gold":["m061"],"note":"频率写在习惯条里","r":{"qwen":1,"mem0":1,"mnemo":3,"lex":2,"vec":2}},{"id":"P06","band":"pref","q":"我的快递一般放哪","gold":["m040"],"note":"答案含例外（贵重当面签）","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"P07","band":"pref","q":"我睡觉对光有什么要求","gold":["m065"],"note":"「必须全黑」是核心答案","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"P08","band":"pref","q":"我们这边改完代码留说明，有什么讲究","gold":["m028"],"note":"团队约定，考规矩类召回","r":{"qwen":1,"mem0":99,"mnemo":99,"lex":99,"vec":99}},{"id":"E01","band":"event","q":"上个月家里来过谁，还过了夜","gold":["m066"],"note":"事件类，问句里没有「同学」","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E02","band":"event","q":"去青岛玩那次，晚上睡在什么地方","gold":["m022"],"note":"地点在事件叙述中段","r":{"qwen":1,"mem0":1,"mnemo":2,"lex":1,"vec":1}},{"id":"E03","band":"event","q":"同学办事那顿酒，我包了多少","gold":["m023"],"note":"金额埋在一句话里，不在标题上","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E04","band":"event","q":"什么时候搬的家","gold":["m067"],"note":"只有月份，没有具体日期","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":1,"vec":1}},{"id":"E05","band":"event","q":"我那台车现在还在吗","gold":["m069"],"note":"极短问句，考意图判别（问的是还有没有车）","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":5,"vec":99}},{"id":"E06","band":"event","q":"阳台那几个盆里，现在长着什么","gold":["m064"],"note":"单条短事实，带「夏天泡水」干扰","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"E07","band":"event","q":"我生日是哪天","gold":["m068"],"note":"农历日期，答案含「每次不一样」","r":{"qwen":1,"mem0":2,"mnemo":1,"lex":2,"vec":2}},{"id":"E08","band":"event","q":"查体前一晚得注意啥","gold":["m020"],"note":"问的是注意事项，不是日期；改期条只说了时间","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"T01","band":"time","q":"今年国庆那趟出门，晚上住的什么地方","gold":["m022"],"note":"语料只写「10 月 2 号到 5 号」，要自己把国庆对到 10 月初才找得准","r":{"qwen":1,"mem0":2,"mnemo":4,"lex":2,"vec":2}},{"id":"T02","band":"time","q":"从搬家到换路由器，中间大概隔了几个月","gold":["m005"],"note":"8 月 vs 10 月，两条都得找到；问的是新路由器那条","r":{"qwen":3,"mem0":2,"mnemo":3,"lex":2,"vec":3},"needs":["m067","m005"]},{"id":"T03","band":"time","q":"体检和搬家，哪件事在前头","gold":["m067"],"note":"搬家 8 月，体检记录在 11 月（约到 12 月 3 号），答案是搬家那条","r":{"qwen":1,"mem0":4,"mnemo":4,"lex":4,"vec":4},"needs":["m067","m051"]},{"id":"T04","band":"time","q":"我表妹那场和我同学那场，中间隔了多久","gold":["m105"],"note":"表妹去年冬天、同学婚礼今年 9 月，跨年比较；两条都得找到","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":1},"needs":["m105","m023"]},{"id":"T05","band":"time","q":"我烧得最厉害那回是哪个月","gold":["m083"],"note":"语料只写「三月」，要落到今年三月那条","r":{"qwen":5,"mem0":1,"mnemo":5,"lex":99,"vec":99}},{"id":"T06","band":"time","q":"上个月来住的那个同学，比上上周来的同事多待了多久","gold":["m066"],"note":"两晚 vs 半小时，两条同主题干扰条都要分得开","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":2,"vec":2},"needs":["m066","m106"]},{"id":"T07","band":"time","q":"换手机和换路由器，哪个在后头","gold":["m053"],"note":"手机 11 月、路由器 10 月，答案是手机那条","r":{"qwen":5,"mem0":5,"mnemo":99,"lex":5,"vec":5},"needs":["m005","m053"]},{"id":"T08","band":"time","q":"青岛和威海这两趟，哪趟是今年的事","gold":["m022"],"note":"威海是前年、青岛是今年 10 月，考「前年 / 今年」这类相对时间；两条都得找到","r":{"qwen":2,"mem0":1,"mnemo":1,"lex":2,"vec":2},"needs":["m104","m022"]},{"id":"M01","band":"multi","q":"我两台电脑的内存加起来是多少","gold":["m002","m003"],"note":"32G + 16G = 48G；要两条都翻出来才答得完","r":{"qwen":4,"mem0":3,"mnemo":2,"lex":4,"vec":99}},{"id":"M02","band":"multi","q":"我自己那块屏比单位那块大几寸","gold":["m057","m115"],"note":"27 寸 vs 24 寸，差 3 寸；两台显示器在两个条目里，容易只找到一条","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":99,"vec":99}},{"id":"M03","band":"multi","q":"被褥那套和身上穿的，哪个洗得勤","gold":["m061","m116"],"note":"衣服一周两次、床单被套两周一次；两条都以「洗」开头，最容易串","r":{"qwen":1,"mem0":1,"mnemo":99,"lex":1,"vec":2}},{"id":"M04","band":"multi","q":"现在这台手机比原来那台的内存大多少","gold":["m053","m004"],"note":"16G vs 12G，多 4G；新旧两条都在库，考的是别把新旧串了","r":{"qwen":1,"mem0":1,"mnemo":1,"lex":1,"vec":1}},{"id":"LD01","band":"longdoc","q":"想给那台存东西的机器加条内存，固定用的零件藏在哪儿","gold":["m010"],"note":"长文里的一句细节：螺丝藏在脚垫下面。答不出说明长记忆只看开头"},{"id":"LD02","band":"longdoc","q":"那份材料压到第十页之后，对方真正想看的是什么","gold":["m048"],"note":"长文末尾才给结论：要结论和选项，不是细节"},{"id":"LD03","band":"longdoc","q":"睡眠这事试过一堆法子，最后站住的是哪一条","gold":["m046"],"note":"长文列举四个失败方案，答案在最后一句：固定起床时间"},{"id":"LD04","band":"longdoc","q":"健身坚持到现在，一周是怎么排的","gold":["m075"],"note":"三个阶段，答案在第三阶段：两次力量加一次有氧"},{"id":"M05","band":"multi","q":"我和爱人谁的驾照考得早，差几年","gold":["m070","m102"],"note":"跨两条 + 比较：2018 对 2021，差三年"},{"id":"M06","band":"multi","q":"我和爸妈家交物业费，是不是同一天","gold":["m018","m101"],"note":"跨两条 + 否定：5 号对 10 号，不是同一天，而且一边自动一边柜台"},{"id":"M07","band":"multi","q":"两个客户对材料的要求，差在哪儿","gold":["m026","m126"],"note":"跨两条 + 对立：一个要十页内结论先行，一个越厚越好"},{"id":"M08","band":"multi","q":"我手上这些机器，哪两台是用来剪片和出图的","gold":["m002","m112"],"note":"跨两条 + 用途归类：台式机 3060、公司工作站 4070"},{"id":"C01","band":"count","q":"那张缴费纸上列的那几项，哪几项不用自己动手","gold":["m018","m047"],"note":"计数 + 排除：水电燃气自动扣，物业费要手动交"},{"id":"C02","band":"count","q":"爸妈家那台扫地机，跟着我一起改过点吗","gold":["m128"],"note":"否定 + 时效：爸妈家还是每天十点，没跟着改"},{"id":"EX01","band":"expire","q":"装修那份记录里的数字，现在还能不能直接拿去用","gold":["m074"],"note":"时效：原文明说数字已经不准，考会不会把过期信息当真"},{"id":"EX02","band":"expire","q":"我现在还把东西放在外头的云盘上吗","gold":["m054"],"note":"时效 + 否定：已换自建，旧的第三方不再用；m134 是公司的，别混"},{"id":"CF01","band":"conflict","q":"我和爸妈家，夏天睡觉那个温度设得一样吗","gold":["m012","m121"],"note":"冲突并存：26 度对 28 度，两条都得留着，不能只记一条"},{"id":"CF02","band":"conflict","q":"写代码留说明的规矩，现在这套和以前那套差在哪","gold":["m028","m127"],"note":"冲突并存：一句话对写满三行，旧规矩是上一个团队的"},{"id":"T09","band":"time","q":"我发烧那回和同学办酒，哪个在前头","gold":["m083","m023"],"note":"时间线：2026-03 对 2026-09"},{"id":"T10","band":"time","q":"装修和威海那趟，哪件事更早","gold":["m104","m074"],"note":"跨年排序：2024-07 早于 2025-11"}],"bands":{"fact":"直接事实","alias":"换个说法","hard":"要推理","superseded":"已被更新","pref":"个人偏好","event":"过往事件","time":"时间指认","multi":"跨条聚合","longdoc":"长文取细节","count":"计数与排除","expire":"过期与时效","conflict":"冲突并存"},"systems":[{"key":"qwen","name":"QWEN-RAG","at1":72.6,"hit":45,"n":62,"hard":"12/12","note":"阿里通义 Qwen3-Embedding-0.6B 做检索，本机 CPU 跑，不连服务器。它不拒答（有问就还 5 条），所以「答不出来」那一栏必然是 12/12——五家在这一栏一模一样，别当分数看，它只说明没有系统会主动闭嘴。","std":true,"bands":{"fact":6,"alias":5,"hard":5,"superseded":6,"pref":8,"event":8,"time":4,"multi":3},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":8,"multi":4,"longdoc":4,"count":2,"expire":2,"conflict":2},"at3":93.5,"at5":100.0},{"key":"mem0","name":"Mem0","at1":64.5,"hit":40,"n":62,"hard":"12/12","note":"mem0ai 2.2.1，关掉 LLM 抽取（infer=False），嵌入换成本地 bge-small-zh-v1.5，所以一条语料仍是一条记忆、金标不会错位。测的是它的向量层，不是它开箱的样子。","std":false,"bands":{"fact":7,"alias":4,"hard":4,"superseded":5,"pref":6,"event":7,"time":4,"multi":3},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":8,"multi":4,"longdoc":4,"count":2,"expire":2,"conflict":2},"at3":91.9,"at5":96.8},{"key":"mnemo","name":"Z.mnemo（本机隔离实例）","at1":38.7,"hit":24,"n":62,"hard":"12/12","note":"Z.mnemo 就是我们自己做的这套记忆库。同一份代码、同一套 bge-small int8 + sqlite-vec，本机另起一个实例、独立数据库、只放这 118 条测试记忆，没碰 NAS 那 9779 条。**注意：这个实例关了大模型**（没配 key），所以查询扩展、重排这些模块没生效，拿到的是它的纯向量下限。NAS 上开着大模型那套在旧题库上是 75.0%，两套口径不能直接比。","std":false,"bands":{"fact":4,"alias":2,"hard":3,"superseded":3,"pref":2,"event":6,"time":3,"multi":1},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":8,"multi":4,"longdoc":4,"count":2,"expire":2,"conflict":2},"at3":69.4,"at5":79.0},{"key":"lex","name":"内置基线 · 关键词","at1":41.9,"hit":26,"n":62,"hard":"12/12","note":"纯字面匹配（BM25 变体），中文不分词，按字和二元组算。代表「最土但最稳」那一类做法。","std":false,"bands":{"fact":3,"alias":3,"hard":4,"superseded":4,"pref":4,"event":6,"time":0,"multi":2},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":8,"multi":4,"longdoc":4,"count":2,"expire":2,"conflict":2},"at3":77.4,"at5":85.5},{"key":"vec","name":"内置基线 · 假向量","at1":41.9,"hit":26,"n":62,"hard":"12/12","note":"把字词哈希成 16384 维再做余弦，故意不含任何语义。用来看「只靠字面相似」能走多远。","std":false,"bands":{"fact":4,"alias":3,"hard":2,"superseded":5,"pref":4,"event":6,"time":1,"multi":1},"bandn":{"fact":8,"alias":8,"hard":8,"superseded":10,"pref":8,"event":8,"time":8,"multi":4,"longdoc":4,"count":2,"expire":2,"conflict":2},"at3":69.4,"at5":79.0}],"sig":[{"a":"QWEN-RAG","b":"Mem0","ba":13,"ab":8,"p":0.383},{"a":"QWEN-RAG","b":"Z.mnemo（本机隔离实例）","ba":28,"ab":7,"p":0.001},{"a":"QWEN-RAG","b":"内置基线 · 关键词","ba":22,"ab":3,"p":0.0},{"a":"QWEN-RAG","b":"内置基线 · 假向量","ba":23,"ab":4,"p":0.0},{"a":"Mem0","b":"Z.mnemo（本机隔离实例）","ba":23,"ab":7,"p":0.005},{"a":"Mem0","b":"内置基线 · 关键词","ba":17,"ab":3,"p":0.003},{"a":"Mem0","b":"内置基线 · 假向量","ba":18,"ab":4,"p":0.004},{"a":"Z.mnemo（本机隔离实例）","b":"内置基线 · 关键词","ba":12,"ab":14,"p":0.845},{"a":"Z.mnemo（本机隔离实例）","b":"内置基线 · 假向量","ba":10,"ab":12,"p":0.832},{"a":"内置基线 · 关键词","b":"内置基线 · 假向量","ba":3,"ab":3,"p":1.0}],"neg":[{"id":"N01","band":"absent","gold":[],"q":"我家那只狗叫什么名字"},{"id":"N02","band":"absent","gold":[],"q":"我家路由器的 Mesh 子节点是什么型号"},{"id":"N03","band":"absent","gold":[],"q":"我家的窗帘一般多久洗一次"},{"id":"N04","band":"absent","gold":[],"q":"我弟弟家用的什么路由器"},{"id":"N05","band":"absent","gold":[],"q":"我家现在这台扫地机是什么牌子"},{"id":"N06","band":"absent","gold":[],"q":"青岛住的那家民宿叫什么名字"},{"id":"N07","band":"absent","gold":[],"q":"舅舅的手机号是多少"},{"id":"N08","band":"absent","gold":[],"q":"股票账户开在哪家券商"},{"id":"N09","band":"absent","gold":[],"q":"钢琴老师姓什么"},{"id":"N10","band":"absent","gold":[],"q":"南极那趟跟的哪个旅行社"},{"id":"N11","band":"absent","gold":[],"q":"公司股票代码是多少"},{"id":"N12","band":"absent","gold":[],"q":"那匹马的饲料是什么牌子"},{"id":"N13","band":"absent","gold":[],"q":"我那台车的保险什么时候到期"},{"id":"N14","band":"absent","gold":[],"q":"我上次去体检，医生给开了什么药"}],"corpus":[{"id":"m001","title":"NAS 硬件规格","content":"家里的 NAS 是两盘位，插了两块 8T 硬盘做镜像，实际可用 8T。内存加过一条，现在是 4G+4G=8G。","t":"2026-11-20"},{"id":"m002","title":"台式机配置","content":"台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。","t":"2026-09-15"},{"id":"m003","title":"笔记本配置","content":"笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。","t":"2026-09-15"},{"id":"m004","title":"旧手机配置","content":"旧手机是 12G 内存 256G 存储，装的应用太多，用两年后明显卡。","t":"2026-08-10"},{"id":"m005","title":"路由器型号","content":"路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。","t":"2026-10-18"},{"id":"m006","title":"旧路由器退役","content":"原来那台 AX3000 路由器用了四年，后期老掉线，最后就换掉了。","t":"2026-10-01"},{"id":"m007","title":"打印机","content":"打印机是黑白激光的，放在书房，只有 USB 口，不支持 Wi-Fi，要打就走线连电脑。","t":"2026-07-12"},{"id":"m008","title":"扫地机原计划","content":"扫地机原来设的是每天上午十点自动扫，只扫客厅和卧室，卫生间不进。","t":"2026-06-20"},{"id":"m009","title":"折腾 NAS 这两年","content":"折腾 NAS 这件事从两年前开始：最早只是想给照片找个地方放，后来陆续装了下载、相册、自动备份三套服务，中间换过一次硬盘、重装过两次系统，硬盘位一直就是那两块。整个过程写下来更像折腾记录，不是配置清单。","t":"2026-11-22"},{"id":"m010","title":"给设备加内存踩过的坑","content":"给设备加内存这事，前后折腾了小半年，能踩的坑基本都踩了一遍。起因是台式机剪片子老卡，任务管理器一看内存常年九十往上，就琢磨着加一条。那会儿看单条 32G 便宜，直接下单买了一条，回来插上倒是能点亮，可翻出主板说明书才发现，这块板子是双通道设计，四条插槽分两组，只认两条 16G 这么插，单条 32G 插进去认是认，跑不出双通道的速度，白花钱还落个心里不舒服。后来把那条退了，换成两条 16G 才踏实。\n\n接着想给 NAS 也加。这台两盘位的机器原配 4G，相册和下载一起跑就吃紧。拆开才发觉比想象麻烦：外壳不是拧几颗螺丝就下来的，得先把前面板的卡扣一个一个掰开，整块侧板才能抽出来。最坑的是固定用的螺丝，藏在四个脚垫底下——脚垫是粘上去的，撬的时候还怕把胶弄坏，找了半天，网上翻了个帖子才看到有人说在脚垫下面，一试还真是。拆、加、装回去，前后花了快两个小时。\n\n最省事的是笔记本，压根不用想：拆开看了一眼，内存直接焊在主板上的，连插槽都没有，想加只能换整机。从那以后我就落下个毛病，买任何设备之前先翻手册，看内存是插的还是焊的、插槽几条、最大支持多少，看完再下单。这三回学费交下来，比看十篇评测都管用。","t":"2026-09-20"},{"id":"m011","title":"咖啡口味","content":"咖啡只喝美式，不加糖也不加奶；下午三点以后不喝，不然晚上睡不着。","t":"2026-10-05"},{"id":"m012","title":"夏天空调设置","content":"夏天空调固定开 26 度，风口朝上，睡前开两小时定时，半夜不吹。","t":"2026-07-05"},{"id":"m013","title":"文件整理习惯","content":"文件按「项目名/年份-月份」两层分，临时文件先扔桌面，每周日清一次。","t":"2026-06-15"},{"id":"m014","title":"市内出行选择","content":"市内优先坐地铁，超过 40 分钟的路程才考虑打车；赶时间就直接打车，不看价格。","t":"2026-08-20"},{"id":"m015","title":"记账方式","content":"记账只用一张表，每月 1 号把上个月的账对一遍，单笔超过 500 的支出单独标出来。","t":"2026-09-01"},{"id":"m016","title":"买菜时间","content":"买菜固定在周六早上，去小区西门那家，肉在二楼买，蔬菜在一楼。","t":"2026-08-01"},{"id":"m017","title":"羽毛球场地","content":"每周三晚上八点打羽毛球，场地在体育馆三楼，固定订两块场地。","t":"2026-06-10"},{"id":"m018","title":"物业费与水电","content":"物业费是每月 5 号交，水电燃气都是自动扣，不用管。","t":"2026-07-01"},{"id":"m019","title":"回父母家的频率","content":"每两周回一次父母家，一般周六上午过去，吃完午饭就回来。","t":"2026-09-10"},{"id":"m020","title":"体检注意事项","content":"体检要空腹，前一天晚上十点以后不吃东西，早上也别喝水，抽完血再吃。","t":"2026-11-05"},{"id":"m021","title":"猫的基本情况","content":"家里养了一只猫叫团子，三岁，公猫，每年 3 月打一次疫苗。","t":"2026-05-20"},{"id":"m022","title":"青岛那趟","content":"10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。","t":"2026-10-06"},{"id":"m023","title":"同学婚礼","content":"9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。","t":"2026-09-14"},{"id":"m024","title":"青禾项目概况","content":"手上主项目叫青禾，客户是本地一家连锁药店，一期做门店库存，原计划 10 月底上线。","t":"2026-08-15"},{"id":"m025","title":"项目周会","content":"项目周会原来在周一上午十点，半小时，只过阻塞项，不逐条汇报。","t":"2026-07-20"},{"id":"m026","title":"客户的材料偏好","content":"青禾那个客户喜欢结论先行的材料，正文不超过十页，数据都放附录。","t":"2026-08-25"},{"id":"m027","title":"报销流程","content":"报销单每月 15 号前交，发票要贴在 A4 纸上，打车票单独叠一叠。","t":"2026-09-05"},{"id":"m028","title":"提交信息约定","content":"团队约定提交信息写成「类型: 一句话」，类型只用 feat、fix、docs、refactor 四种。","t":"2026-06-01"},{"id":"m029","title":"路由器中间那代","content":"路由器中间还换过一次，是一台 AX6000，用了半年，客厅到卧室那堵墙还是穿不过去，最后又换了。","t":"2026-09-30"},{"id":"m030","title":"青禾上线第一次往后挪","content":"青禾一期先往后挪到 11 月中，客户那边盘点进度没跟上，挪了这一次之后又挪了一次。","t":"2026-10-20"},{"id":"m031","title":"旧仓库盘","content":"仓库盘原来是一块 4T 机械盘，只放素材和备份，不放系统。","t":"2026-05-10"},{"id":"m032","title":"备份策略","content":"重要文件存三份：NAS 一份、移动硬盘一份、加密云盘一份，每月检查一次还能不能打开。","t":"2026-11-25"},{"id":"m033","title":"密码管理","content":"密码都存在密码管理器里，主密码只写在纸上，放在书房抽屉。","t":"2026-11-26"},{"id":"m034","title":"旧云盘用法","content":"云盘只放不敏感的东西，合同和证件照一律不上传。","t":"2026-05-15"},{"id":"m035","title":"常备药位置","content":"常备药放在厨房第二个抽屉：退烧药、肠胃药、创可贴，过期的半年清一次。","t":"2026-04-20"},{"id":"m036","title":"作息","content":"一般十二点睡，早上七点起，周末会晚一小时，但不会睡到中午。","t":"2026-10-10"},{"id":"m037","title":"跑步伤","content":"跑步的时候膝盖外侧疼过一阵，后来改成隔天跑，加了拉伸才慢慢好。","t":"2026-03-20"},{"id":"m038","title":"睡前习惯","content":"睡前看纸质书，不看手机，最近在看一本讲城市历史的书。","t":"2026-11-12"},{"id":"m039","title":"电费","content":"电费两月一交，夏天最贵，一个月两百多，冬天便宜一半。","t":"2026-09-25"},{"id":"m040","title":"快递收件","content":"快递放门口鞋柜上，贵重的东西要求当面签收，不让放驿站。","t":"2026-07-25"},{"id":"m041","title":"记账表位置","content":"记账表放在云盘「财务」文件夹，文件名是「收支-年份」，一年一个文件。","t":"2026-09-02"},{"id":"m042","title":"空调这事讨论过好几轮","content":"空调温度这事家里讨论过好几轮：有人怕冷有人怕热，从 24 度试到 27 度，风口方向也调过两回，最后才定下来一个都能接受的做法，过程比结论长得多。","t":"2026-07-06"},{"id":"m043","title":"咖啡习惯是怎么养成的","content":"咖啡这习惯是工作以后才有的，算下来折腾了五六年，最后反而回到最省事的做法。\n\n刚上班那会儿图方便，楼下便利店买速溶，一包冲一杯，加奶加糖怎么甜怎么来，纯粹为了提神，谈不上喝。后来嫌速溶味道太假，攒钱买了台半自动咖啡机，磨豆、压粉、萃取，一套流程下来十分钟，新鲜感撑着玩了小半年。买豆子、调粗细、记参数，一度还挺上瘾，但机器要天天洗，豆子放久了会走味，慢慢就懒得开机。\n\n中间有阵子迷上手冲，买了滤杯、手冲壶、温度计，周末在家慢慢冲一杯，确实比机器做出来的干净。可工作日早上根本没那个工夫，一壶水烧到合适温度就得等，冲完还要洗一堆器具，坚持两个月也放下了。\n\n冷萃是夏天试的，头天晚上泡上放冰箱，第二天早上滤一下就能喝，方便是方便，但一次做一大瓶，喝到后面味道会变，而且得提前一天想着，经常忘。\n\n折腾到最后一个都没留下，反而回到最不费事的做法，早上起来两分钟能弄好，不用洗机器不用记参数。这几年试下来，最大的收获不是学会多少手法，是知道自己到底适合哪一种——越折腾越清楚，花哨的那些都不属于我。","t":"2026-10-07"},{"id":"m044","title":"关于回父母家","content":"关于回父母家，前后改过好几次：最早每周都回，后来工作忙改成两周一次，有一阵子一个月才回一趟，被念叨了很久，又改回两周一次。","t":"2026-09-11"},{"id":"m045","title":"账号安全这块想过很多","content":"账号安全这块，我前后想过很多办法，每个都用了不短的时间，也每个都出过问题。\n\n最开始是把密码记在一个本子上，按网站名首字母排，改密码就划掉重写。用了两年多，本子越写越乱，划改的地方自己都看不清，而且本子放家里，出门在外想不起来就只能试。\n\n后来图省事，让浏览器记住密码，登录一次以后全自动填。方便是真方便，但换浏览器、清缓存就全没了，心里也总不踏实，不知道这些东西到底存在哪儿、会不会跟着账号一起丢。\n\n再后来试过几个管密码的工具，有在线的也有本地的，刚开始都觉得挺好，可要么同步出问题，要么换设备要重新折腾一遍。中间有一次换电脑，旧机器上的数据没导全，好几个账号登不进去，折腾一整天才一个个找回，那次是真被吓到了。\n\n吃过这一回亏，我才老老实实把流程重新理了一遍，定下几条规矩：哪些东西放一起、多久检查一次、换设备的时候先做什么后做什么。这套流程不算高明，但用到现在两年多没再出过事。中间那些办法不是说不能用，是没想清楚自己要什么，就一直来回换。","t":"2026-11-27"},{"id":"m046","title":"睡眠一直不太好","content":"睡眠这件事我折腾了差不多两年，现在算摸出一点门道，但走过的路基本都是弯路。最早听说早睡有用，就逼自己十点半上床，结果躺在那儿翻来覆去，脑子里全是白天没处理完的事，越躺越清醒，两三点才迷糊过去，第二天更累。坚持了大概一个月，彻底放弃。\n\n后来换成运动，下班去跑五公里，想着累了自然睡得着。跑完那阵确实有点用，躺下能快一点入睡，但半夜还是会醒，醒了就难再睡回去，而且第二天腿酸得不想动，跑一周停三天，最后还是断了。\n\n褪黑素也试过，一开始半片就管用，睡得很沉，但吃了两三个月发现白天总昏昏沉沉，而且越吃越不管用，怕有依赖就停了。\n\n睡前不碰屏幕这条坚持得最久，手机放到客厅，卧室只留书，确实比刷手机容易入睡，但也就好那么一点，夜里该醒还是醒。\n\n真正管用的是最不起眼的一条——固定起床时间。不管前一晚几点睡，早上六点半一律起，周末也不例外。头两周特别难受，白天犯困，但撑过去之后，晚上到点自然就困了，入睡不用再跟自己较劲。这办法比前面试的那些都简单，也比它们都强。我现在还在用这一条，别的都停了。","t":"2026-10-11"},{"id":"m047","title":"缴费这件事列过清单","content":"缴费这件事列过一张清单：水、电、燃气、物业、宽带、手机费，一样一样对着查，哪些自动扣哪些要手动交，全写在一张纸上贴在冰箱侧面。","t":"2026-07-02"},{"id":"m048","title":"汇报材料改了很多版","content":"汇报材料这件事，前后改了不知道多少版，现在回头看，前面那些版基本在做无用功。最早那版做了三十页，从行业背景讲起，一路讲到方案、排期、风险，自认为滴水不漏，结果客户听完只说了句「太细了」，会就散了。\n\n第二版砍到二十页，把背景压成一页，剩下的全是方案细节，还加了一堆截图和流程图。客户还是嫌细，说没时间看这些，让我们会后发过去就行。那时候我才慢慢反应过来，他们坐在这儿的四十分钟，不是来学习的，是来拍板的。\n\n第三版试着把结论提前，开头三页讲清楚要解决什么、有几条路、各要多少钱多长时间，后面才开始铺细节。这次反馈好一些，但还是被说「太细」，因为细节还是占了十几页。中间也试过反着来，先讲背景再讲结论，效果更差，客户直接问我们到底想让他们定什么。\n\n最后那版压到十页，正文只留结论和选项，数据、图表、排期全挪到附录。客户看完当场就定了方向。改到这一版我才想明白，他们要的从来不是完整，是结论和选项——能让他们在会上做决定的东西。前面那些版不是做得不好，是给的东西不对。","t":"2026-08-26"},{"id":"m049","title":"扫地机新时间","content":"扫地机改到早上七点半扫了，因为上午经常要出门，十点那个时间总是撞上。","t":"2026-11-28"},{"id":"m050","title":"羽毛球改期","content":"羽毛球从这周起改到周四晚上，场地还是体育馆三楼，时间不变。","t":"2026-11-19"},{"id":"m051","title":"体检改期","content":"体检改到 12 月 3 号了，原来 11 月那个时间排不上，其他要求不变。","t":"2026-11-08"},{"id":"m052","title":"青禾上线推迟","content":"青禾一期上线推到 11 月底，客户那边盘点没做完，功能范围不变。","t":"2026-11-03"},{"id":"m053","title":"新手机","content":"手机换了，新的是 16G 内存，旧的那台给家里老人用了。","t":"2026-11-15"},{"id":"m054","title":"云盘改自建","content":"云盘换成自建的了，不再用第三方，容量小一点但东西在自己手里。","t":"2026-10-25"},{"id":"m055","title":"新仓库盘","content":"仓库盘换成 8T 了，原来那块 4T 退役下来当冷备。","t":"2026-10-30"},{"id":"m056","title":"周会改期","content":"周会改到周二上午十点，因为周一上午客户有例会，时间老是撞。","t":"2026-10-12"},{"id":"m057","title":"显示器","content":"显示器是 27 寸 4K，接台式机用，字调大了一档才看得舒服。","t":"2026-09-16"},{"id":"m058","title":"键盘","content":"键盘是静电容的，打字多的时候手不累，就是声音有点大。","t":"2026-09-17"},{"id":"m059","title":"网线","content":"网线全屋走的六类线，装修时埋的暗线，每个房间都留了网口。","t":"2026-05-05"},{"id":"m060","title":"智能音箱","content":"客厅那个智能音箱基本只用来当定时器和问天气，别的功能没怎么用过。","t":"2026-06-25"},{"id":"m061","title":"洗衣安排","content":"衣服一周洗两次，周三和周日，深色浅色分开洗，衬衫单独手洗。","t":"2026-08-05"},{"id":"m062","title":"冰箱常备","content":"冰箱里常备鸡蛋和牛奶，每周补一次，菜当天买当天吃。","t":"2026-08-06"},{"id":"m063","title":"扔垃圾时间","content":"垃圾晚上八点以后才扔，早了垃圾车还没来。","t":"2026-07-30"},{"id":"m064","title":"阳台","content":"阳台种了两盆薄荷，长得很快，夏天用来泡水。","t":"2026-08-28"},{"id":"m065","title":"睡眠环境","content":"睡觉必须全黑，窗帘是遮光的，门缝也要挡住，有一点光就睡不实。","t":"2026-10-13"},{"id":"m066","title":"上月来客","content":"上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。","t":"2026-11-16"},{"id":"m067","title":"搬家","content":"8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。","t":"2026-08-18"},{"id":"m068","title":"生日","content":"生日是农历八月十六，一般按农历过，阳历每次都不一样。","t":"2026-09-26"},{"id":"m069","title":"车","content":"车去年卖了，现在没车，出门靠地铁和打车，停车位也退了。","t":"2026-02-10"},{"id":"m070","title":"驾照","content":"驾照是 2018 年考的，C1，之后一直没怎么开。","t":"2026-04-08"},{"id":"m071","title":"团队规模","content":"团队一共五个人，两个前端、两个后端，加一个做数据的。","t":"2026-06-05"},{"id":"m072","title":"报价口径","content":"对外报价按人天算，一个人天 2500，含税不含差旅。","t":"2026-06-06"},{"id":"m073","title":"客户联系人","content":"青禾那边的对接人姓周，在采购部，事情都要先过她那一关。","t":"2026-08-16"},{"id":"m074","title":"装修预算那次的记录","content":"装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省钱砍过吊顶、换过瓷砖品牌，也为了工期加过钱，具体数字现在看已经不准了。","t":"2025-11-20"},{"id":"m075","title":"健身这半年","content":"健身这半年，说实话是拿身体做实验，前面两个阶段基本都失败了，好在最后找着一个能长期做下去的节奏。\n\n第一个阶段最猛，办完卡头一个月天天往健身房跑，什么器械都想试一遍，胸背腿肩轮着练，每次练到力竭才走。头两周还挺有成就感，体重掉了两斤，人也精神。但到第三周开始不对劲，膝盖疼、肩膀酸，早上起不来，练的时候也没劲，硬撑着去两次就彻底不想动了。后来才知道这叫练过头，恢复跟不上，等于白练。两周多的热情，就这么废了。\n\n隔了一个月重新开始，这回学乖了，改成一周三次，周一三五去，每次一小时，重量也降下来，不再追求力竭。这个节奏撑了两个月，是这半年里最稳的一段，身体也确实有变化，但一忙起来，三次里能去两次就不错，慢慢又滑下去。\n\n现在的安排是两次力量加一次有氧：周二周五练力量，周日去游泳或者快走，其他时间休息。这个量不大，但恢复得过来，也不会因为太累而放弃，练了两个月，反而是坚持得最久、状态最稳的一段。回头看，能不能坚持，比练得多狠重要得多。","t":"2026-11-01"},{"id":"m076","title":"公司门禁","content":"公司门禁是刷脸的，忘带卡也能进，访客要在一楼登记。","t":"2026-05-12"},{"id":"m077","title":"宽带","content":"宽带是千兆的，实测能跑到九百多，上传只有五十。","t":"2026-07-08"},{"id":"m078","title":"会议习惯","content":"开会超过半小时就站着开，能砍的会一律改成留言。","t":"2026-06-12"},{"id":"m079","title":"常用软件","content":"日常写东西用纯文本，代码用编辑器，很少开重型 IDE。","t":"2026-06-13"},{"id":"m080","title":"买东西的规矩","content":"买大件先放购物车三天，三天后还想要才下单；超过两千的先查二手价。","t":"2026-08-30"},{"id":"m081","title":"书房布局","content":"书房一张长桌靠窗，左边放显示器，右边放打印机，背后是书架。","t":"2026-09-18"},{"id":"m082","title":"钥匙","content":"备用钥匙放在门口消防栓箱上面，只有家里人和对门知道。","t":"2026-05-18"},{"id":"m083","title":"上次发烧","content":"上次发烧是三月，烧到 38 度 5，吃了退烧药睡一天就好了，没去医院。","t":"2026-03-16"},{"id":"m084","title":"点外卖","content":"点外卖只看两家，一家做面一家做简餐，别的不试，省得踩雷。","t":"2026-08-08"},{"id":"m101","title":"爸妈家的物业","content":"爸妈那套老房子的物业费是每月 10 号交，他们去银行柜台交现金，不用自动扣。","t":"2026-07-03"},{"id":"m102","title":"爱人的驾照","content":"爱人的驾照是 2021 年考的，也是 C1，但她基本不开车，证一直放在家里。","t":"2026-04-09"},{"id":"m103","title":"弟弟一家","content":"弟弟一家住在城北，每周六都回爸妈那儿吃饭，我们碰上的次数不多。","t":"2026-06-18"},{"id":"m104","title":"威海那趟","content":"前年去威海玩了一趟，住的是连锁酒店，房间朝街，晚上有点吵。","t":"2024-07-15"},{"id":"m105","title":"表妹结婚","content":"表妹结婚随了 1200，去年冬天在老家办的，人不多，当天就回来了。","t":"2025-12-20"},{"id":"m106","title":"同事路过","content":"上上周有个同事出差路过，只在客厅坐了半小时，喝了杯水就走了。","t":"2026-11-27"},{"id":"m107","title":"罗勒","content":"书房窗台上那盆罗勒夏天晒死了，之后就没再种别的东西。","t":"2026-09-12"},{"id":"m108","title":"爱人生日","content":"爱人的生日是阳历 3 月 20 号，每年按阳历过，和我的不是一天。","t":"2026-03-18"},{"id":"m109","title":"客户那边的报销","content":"客户那边的报销是每月月底统一结，发票要寄到他们财务，不走我们这边。","t":"2026-08-17"},{"id":"m110","title":"工时表","content":"记工时的表放在公司共享盘里，和个人记账的东西完全不搭。","t":"2026-09-06"},{"id":"m111","title":"办公室键盘","content":"办公室配的是薄膜键盘，敲起来几乎没声音，手感一般。","t":"2026-09-19"},{"id":"m112","title":"公司工作站","content":"公司那台工作站是 4070，只用来跑渲染，平时不碰。","t":"2026-09-21"},{"id":"m113","title":"公司会议室的旧笔记本","content":"公司会议室那台旧笔记本，八年前的机器，开机要等两分钟，只用来放 PPT。","t":"2026-09-22"},{"id":"m114","title":"爸妈家的路由器","content":"爸妈家还是那台老路由器，一直没换，信号只够客厅用。","t":"2026-09-29"},{"id":"m115","title":"公司显示器","content":"公司工位上是 24 寸 1080p 的显示器，凑合用，颜色不太准。","t":"2026-09-23"},{"id":"m116","title":"床单被套","content":"床单被套两周洗一次，和衣服分开洗，晒干再收。","t":"2026-08-07"},{"id":"m117","title":"公司快递","content":"公司快递统一放前台，下班自己拿，不送到工位。","t":"2026-07-26"},{"id":"m118","title":"照片分类","content":"照片按年份和地点分文件夹，不按月份，找起来靠搜。","t":"2026-07-15"},{"id":"m119","title":"楼下超市","content":"楼下超市平时七点就关门，只能顺手买瓶牛奶，正经买菜还得另找地方。","t":"2026-08-09"},{"id":"m120","title":"周末熬夜","content":"周末偶尔熬到一两点看片子，第二天补觉到十点，工作日不敢这样。","t":"2026-10-14"},{"id":"m121","title":"爸妈家空调","content":"爸妈家空调常年开 28 度，他们觉得省电，怎么劝都不改。","t":"2026-07-07"},{"id":"m122","title":"办公室咖啡","content":"办公室那台咖啡机只出浓缩，得兑很多水才喝得下去。","t":"2026-10-08"},{"id":"m123","title":"公司代码备份","content":"公司代码有版本库，本地不留备份，怕误删。","t":"2026-06-20"},{"id":"m124","title":"旧单反","content":"那台旧单反是 2015 年买的，一直没卖，偶尔拿出来充个电按两张。","t":"2026-04-10"},{"id":"m125","title":"邻居的狗","content":"楼下邻居养了两只狗，经常在电梯里碰到，叫声很大。","t":"2026-08-22"},{"id":"m126","title":"另一个客户的材料","content":"另一个客户正好相反，喜欢细节全铺开，越厚越好，十页根本不够。","t":"2026-08-27"},{"id":"m127","title":"上一个团队的提交","content":"上一个团队要求提交信息写满三行，还得写影响范围，很啰嗦。","t":"2026-06-02"},{"id":"m128","title":"爸妈家的扫地机","content":"爸妈家的扫地机还是每天上午十点扫，他们习惯那个点，一直没改。","t":"2026-06-21"},{"id":"m129","title":"同事约的球","content":"同事约的是周二晚上打球，在另一个馆，和我们不一个场。","t":"2026-11-20"},{"id":"m130","title":"公司体检","content":"公司组织的体检排在 11 月，自愿参加，和个人的那次不是一回事。","t":"2026-10-28"},{"id":"m131","title":"另一个项目","content":"另一个项目原定 12 月上线，后来也推了，推到明年一月。","t":"2026-11-04"},{"id":"m132","title":"备用机","content":"备用机是 8G 内存，只装了两个应用，专门收验证码用。","t":"2026-05-25"},{"id":"m133","title":"移动硬盘","content":"移动硬盘是 2T 的，专门放素材，不存系统也不放备份。","t":"2026-05-11"},{"id":"m134","title":"公司的云盘","content":"公司用的还是第三方云盘，走企业版，和个人那份没关系。","t":"2026-10-26"}]};
+const BAND_ORDER = ["fact","alias","hard","superseded","pref","event","time","multi","longdoc","count","expire","conflict"];
+
+/* ===== 这次考多少题：12 / 62 / 78 / 92。选 12 就是 10 档各挑 1 道再补 2 道 ===== */
+let QSET = 78;
+try { const v = Number(localStorage.getItem('mb_qset')); if (v===12||v===62||v===78||v===92) QSET = v; } catch(e) {}
+let QSET_IDS = null;   // 只有 QSET=12 时才有值；null 表示「全都考」
+function qsetIds(){
+  if (QSET !== 12) return null;
+  // 每档先取第 1 道（10 档 = 10 道），再按顺序补 2 道，凑满 12 道
+  const byBand = {};
+  DATA.questions.forEach(q=>{ (byBand[q.band] = byBand[q.band] || []).push(q.id); });
+  const order = ["fact","alias","hard","superseded","pref","event","time","multi","longdoc","conflict"];  // 10 档各取 1 道（计数/到期已并入前两档）
+  const ids = order.map(b=>byBand[b][0]).filter(Boolean);
+  for (let i = 1; ids.length < 12; i++) {
+    order.forEach(b=>{ if (ids.length < 12 && byBand[b][i]) ids.push(byBand[b][i]); });
+    if (i > 4) break;
+  }
+  return ids;
+}
+const NEW_IDS = ["LD01","LD02","LD03","LD04","M05","M06","M07","M08","C01","C02","EX01","EX02","CF01","CF02","T09","T10"];
+function inQset(id){
+  if (QSET === 92 || QSET === 78) return true;   // 78 = 真题全考（假题只在 92 里加）
+  if (QSET === 62) return NEW_IDS.indexOf(id) < 0;   // 62 = 只考 v2.3 那 62 道，不含新加的 16 道、不含假题
+  return (QSET_IDS || (QSET_IDS = qsetIds())).indexOf(id) >= 0;
+}
+function qsetList(){                          // 这一轮要问的题，按顺序
+  const qs = DATA.questions.filter(q=>inQset(q.id)).map(q=>({id:q.id,q:q.q}));
+  if (QSET === 92) DATA.neg.forEach(q=>qs.push({id:q.id,q:q.q}));
+  return qs;
+}
+function qset(n){
+  QSET = n; QSET_IDS = null;
+  try { localStorage.setItem('mb_qset', String(n)); } catch(e) {}
+  document.querySelectorAll('#optq button').forEach(b=>b.classList.toggle('on', Number(b.dataset.v)===n));
+  const m = document.getElementById('qmsg');
+  if (m) m.innerHTML = n===12 ? '已选 <b>快测 12 道</b>。只够看个大概，分不准，别拿去跟别人比。'
+                  : n===92 ? '已选 <b>全部 92 道</b>。真题假题一起考，最全面，时间也最长。'
+                  : n===78 ? '已选 <b>真题 78 道</b>。10 档全考、不含假题，横评表就是这个口径。'
+                           : '已选 <b>老口径 62 道</b>。这是 v2.3 那批题，只跟 v2.3 的老成绩可比。想上横评就选「真题 78 道」。';
+  const est = document.getElementById('estapi');
+  if (est) est.innerHTML = estText();
+  const btn = document.getElementById('runbtn');
+  if (btn) btn.textContent = '开始自动测试（' + (n===12?'快测 12 道，约 1 到 2 分钟':n===92?'全部 92 道，约 6 到 8 分钟':n===78?'真题 78 道，约 4 到 6 分钟':'老口径 62 道，约 3 到 5 分钟') + '）';
+}
+function estText(){
+  const n = QSET === 12 ? 12 : QSET === 92 ? 92 : QSET === 78 ? 78 : 62;
+  const mins = QSET===12 ? '1 到 2 分钟' : QSET===92 ? '6 到 8 分钟' : QSET===78 ? '4 到 6 分钟' : '3 到 5 分钟';
+  return '预计 <b>'+mins+'</b>：写入 '+DATA.corpus_n+' 条约 1 分钟，检索 '+n+
+         ' 条约 '+(QSET===12?'半分钟':'3 到 5 分钟')+'。这是本机用 CPU 跑模型的耗时；'+
+         '如果你接的是云端接口，通常快一半。';
+}
+
+const ABSENT = '库里没有';
+const std = DATA.systems.find(s=>s.std);
+
+
+
+
+// —— 向导：直接测我的库 ——
+const step2=document.getElementById('step2'), stepai=document.getElementById('stepai');
+const setupwrap=document.getElementById('setupwrap'), connectedbar=document.getElementById('connectedbar');
+function pickMode(v){
+  document.querySelectorAll('#opt1 button').forEach(x=>x.classList.remove('on'));
+  const b=document.querySelector('#opt1 button[data-v="'+v+'"]'); if(b) b.classList.add('on');
+  if(step2) step2.style.display = v==='api'?'block':'none';
+  if(stepai) stepai.style.display = v==='ai'?'block':'none';
+  // 2026-12-10（待办 17/18）：记住这次选的路，下次打开直接是这一步，不用再点一遍
+  try { localStorage.setItem('mb_mode', v); } catch(e) {}
+  const rl=document.getElementById('runlog'); if(rl) rl.innerHTML='';
+  const mr=document.getElementById('myres'); if(mr) mr.innerHTML='';
+}
+document.querySelectorAll('#opt1 button').forEach(b=>{ b.onclick=()=>pickMode(b.dataset.v); });
+// 「开始跑分」大按钮：接管原 opt1 的默认(api)路径，展开全自动跑分步骤
+function startRun(){
+  if(setupwrap) setupwrap.style.display='block';
+  if(connectedbar) connectedbar.style.display='none';
+  pickMode('api');
+  setTimeout(()=>{ const el=document.getElementById('optq')||setupwrap;
+                   if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },80);
+}
+document.querySelectorAll('#opt2 button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#opt2 button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById('base').value=b.dataset.v;
+  };
+});
+
+const CORPUS = (DATA.corpus||[]).map(c=>({id:c.id, t:c.t||'', text:(c.title?c.title+'。':'')+c.content}));
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+const logEl=document.getElementById('runlog');
+function log(html,cls){
+  var er=document.getElementById('emptyres'); if(er) er.style.display='none'; const d=document.createElement('div'); d.className='line '+(cls||''); d.innerHTML=html; logEl.appendChild(d); return d; }
+
+function splitBase(base){
+  const i=base.indexOf('?');
+  return {root:(i<0?base:base.slice(0,i)).replace(/\/+$/,''), qs:i<0?'':base.slice(i+1)};
+}
+function apiUrl(base, path){
+  const s=splitBase(base);
+  if(!s.qs) return s.root+path;
+  return s.root+path+(path.indexOf('?')>=0?'&':'?')+s.qs;
+}
+
+// —— 排序偏好：临时改库里的「新近/重要」两路权重，跑完立刻还原 ——
+// 规矩（宁可少做，不可乱改）：
+//   ① 只动 channel_weights 里的 recent / important 两个数，其他键原样带走；
+//   ② 改之前先把原值存进 localStorage，改不回来要能在页面上点一下恢复；
+//   ③ 库里没有 /v1/policy、或不认这个设置，就跳过并说一声，不报错、不挡跑题。
+const TUNE_KEY='mb_tune_backup';
+const TUNE_PRESET={meaning:{recent:0,important:0},recency:{recent:0.3,important:0},default:null};
+/* 2026-12-10：成绩卡与上传备注都要写清「这次按哪种排法跑的」——同一套库换个排法能差 18 个点 */
+const TUNE_LABEL={meaning:'只看意思（关掉「越新」「越重要」两路）',recency:'也看新鲜度（新写进来的往上抬）',default:'按库里的默认（没改它的设置）'};
+const TUNE_SHORT={meaning:'只看意思',recency:'也看新鲜度',default:'库里的默认'};
+let tunePick='meaning', tuneBackup=null, runtune=null;   // runtune = 这一轮实际用的排法
+
+document.querySelectorAll('#tuneopts button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('#tuneopts button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); tunePick=b.dataset.t;
+    tuneMsg(tunePick==='default'
+      ? '这次不改你的库，按它开箱的排法跑。'
+      : '跑的时候临时改一下排序，跑完自动改回来。');
+  };
+});
+function tuneMsg(t){ const el=document.getElementById('tunemsg'); if(el) el.innerHTML=t||''; }
+function tuneBanner(html){ const el=document.getElementById('tunebanner'); if(el) el.innerHTML=html||''; }
+
+async function polGet(base){
+  try{
+    const r=await fetch(apiUrl(base,'/v1/policy'),{signal:AbortSignal.timeout(6000)});
+    if(!r.ok) return null;
+    return await r.json();
+  }catch(e){ return null; }
+}
+async function polPut(base,key,val){
+  try{
+    const u=apiUrl(base,'/v1/policy/'+encodeURIComponent(key)+'?value='+encodeURIComponent(JSON.stringify(val)));
+    const r=await fetch(u,{method:'PUT',signal:AbortSignal.timeout(8000)});
+    return r.ok;
+  }catch(e){ return false; }
+}
+async function applyTune(base){
+  const pre=TUNE_PRESET[tunePick];
+  if(!pre) return null;
+  const pol=await polGet(base);
+  const cw=pol&&pol.channel_weights;
+  if(!cw||typeof cw!=='object'){ tuneMsg('这个库没有可以调的排序设置（或没有这个接口），这次照它自己的走。'); return null; }
+  const neo=Object.assign({},cw);
+  neo.recent=pre.recent; neo.important=pre.important;
+  const ok=await polPut(base,'channel_weights',neo);
+  if(!ok){ tuneMsg('没能改你库里的排序设置（库拒绝了）。这次按它原来的跑，分数照旧能看。'); return null; }
+  try{ localStorage.setItem(TUNE_KEY,JSON.stringify({base:base,weights:cw,ts:Date.now()})); }catch(e){}
+  tuneMsg('已临时关掉「越新越靠前」「越重要越靠前」，跑完自动改回来。');
+  return {base:base,weights:cw};
+}
+async function restoreTune(st){
+  if(!st) return true;
+  const ok=await polPut(st.base,'channel_weights',st.weights);
+  if(ok){
+    try{ localStorage.removeItem(TUNE_KEY); }catch(e){}
+    tuneMsg('已改回你库原来的设置。'); tuneBanner('');
+    return true;
+  }
+  tuneMsg('');
+  tuneBanner('<div class="banner"><b>你那边的排序设置没改回来。</b>别慌：原值我存在这个浏览器里，点一下就能恢复。'+
+    '<div style="margin-top:8px"><button onclick="restoreFromBackup()">点这里改回原样</button></div></div>');
+  return false;
+}
+async function restoreFromBackup(){
+  let bk=null;
+  try{ bk=JSON.parse(localStorage.getItem(TUNE_KEY)||'null'); }catch(e){}
+  if(!bk||!bk.base||!bk.weights){ tuneBanner('<div class="banner">没找到存下来的原设置。可以去你库自己的设置面板把「新近/重要」两个权重改回 0.3 和 0.4。</div>'); return; }
+  tuneBanner('<div class="banner">正在改回去…</div>');
+  const ok=await polPut(bk.base,'channel_weights',bk.weights);
+  if(ok){ try{ localStorage.removeItem(TUNE_KEY); }catch(e){} tuneBanner('<div class="banner" style="border-color:var(--good-line);background:var(--good-bg)">已改回原样。</div>'); }
+  else tuneBanner('<div class="banner">还是没成功——多半是库没开着。把库开起来再点一次；实在不行去它自己的设置面板，把「新近/重要」两个权重改回 0.3 和 0.4。</div>');
+}
+// 上次跑到一半关掉页面之类的情况：进来先看有没有没还原的设置
+(function(){
+  let bk=null; try{ bk=JSON.parse(localStorage.getItem(TUNE_KEY)||'null'); }catch(e){}
+  if(bk&&bk.weights){
+    tuneBanner('<div class="banner"><b>上次测试可能没把「排序偏好」改回来。</b>'+
+      '<div style="margin-top:8px"><button onclick="restoreFromBackup()">点这里改回原样</button></div></div>');
+  }
+})();
+
+
+// 不同向量模型（或有没有大模型重排）分数能差十几分，所以成绩必须带配置，否则同名库不可比。
+// 各家字段名不统一，这里按常见几种猜；都不认识就返回空，不报错。
+let LIBINFO='';
+function libFromHealth(h){
+  if(!h||typeof h!=='object') return '';
+  const pick=(...ks)=>{ for(const k of ks){ const v=h[k]; if(typeof v==='string'&&v.trim()) return v.trim(); } return ''; };
+  const embed=pick('embed_model','embed','embedding_model','embedding','embed_quality','model');
+  const backend=pick('vector_backend','vector_store','backend','store');
+  let cnt='';
+  const c=(h.counts&&typeof h.counts==='object')?h.counts:null;
+  if(c){ const v=[c.active,c.total,c.memories,c.count].find(x=>typeof x==='number'); if(typeof v==='number') cnt=v+' 条'; }
+  const parts=[];
+  if(embed) parts.push('用的模型 '+embed);
+  if(backend) parts.push('后端 '+backend);
+  if(cnt) parts.push(cnt);
+  return parts.join(' · ').slice(0,120);
+}
+async function readLib(base){
+  try{
+    const r=await fetch(apiUrl(base,'/health'),{signal:AbortSignal.timeout(6000)});
+    if(!r.ok) return '';
+    const h=await r.json();
+    const s=libFromHealth(h);
+    if(s){
+      LIBINFO=s;
+      try{ localStorage.setItem('mb_lib',s); }catch(e){}
+      const box=document.getElementById('fbLib'); if(box&&!box.value.trim()) box.value=s;
+    }
+    return s;
+  }catch(e){ return ''; }
+}
+function crosFail(base, e){
+  log('✗ 没能连上 <b>'+esc(base)+'</b>'+(e&&e.name==='TimeoutError'?'（等 8 秒没回应）':''),'err');
+  log('按这个顺序试，多数人第一步就好了：','run');
+  log('　<b>① 你的记忆库程序开着吗？</b>它多半是本机的一个窗口或在后台跑，关掉就连不上。','run');
+  log('　<b>② 在浏览器新标签里打开这个链接：</b><a href="'+esc(base)+'/v1/search?q='+encodeURIComponent('测试')+'" target="_blank">'+esc(base)+'/v1/search?q=测试</a>'+
+      '　——能返回一串内容，说明库是好的，问题在下一步；打不开或一直转圈，说明库没启动、或端口不是这个。','run');
+  log('　<b>③ 跨站拦截。</b>浏览器不许一个网页去问另一个地址的服务（叫 CORS），这是浏览器的规矩，改不了，只能绕：'+
+      '把这个页面放到库所在的那台机器上、用它自己的地址打开；或者让库在启动配置里允许跨站（一行代码的事，可以让帮你装库的人做）。','run');
+  log('　<b>④ 实在不行就走文件方式</b>，不用接口也能出分。','run');
+  const d=document.createElement('div'); d.className='btns'; d.style.marginTop='12px';
+  d.innerHTML='<button onclick="pickFileMode()">改用文件方式（现在就能测）</button>'+
+              '<button onclick="showAddrHelp()">我的地址该填什么？</button>';
+  logEl.appendChild(d);
+}
+function tokenFail(base, code){
+  log('✗ 连上了，但它要令牌（HTTP '+code+'）。','err');
+  log('这个接口不是公开的，页面拿不到你的密钥。把令牌直接接在地址后面就行，例如 <code>http://127.0.0.1:7788?token=你的令牌</code>，再点一次；或者改用文件方式。','run');
+  const d=document.createElement('div'); d.className='btns'; d.style.marginTop='12px';
+  d.innerHTML='<button onclick="pickFileMode()">改用文件方式（现在就能测）</button>';
+  logEl.appendChild(d);
+}
+
+function showAddrHelp(){
+  const el=document.getElementById('addrhelp');
+  if(el.style.display==='block'){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML =
+    '<b>地址就是你的记忆库在跑的那个本地网址。</b>三种最常见的情况：<br>'+
+    '· 装在这台电脑，默认 <code>http://127.0.0.1:7788</code>（Z.mnemo 常见）<br>'+
+    '· 装在 NAS 或另一台机器上，填那台机器的内网地址，比如 <code>http://192.168.1.10:7788</code><br>'+
+    '· 用 docker 跑的，看启动时映射的端口，容器里 8000 就填 <code>http://127.0.0.1:8000</code><br>'+
+    '在记忆库的启动窗口、配置文件或 docker 命令里，都能看到这个端口号。要令牌的话接在地址后面：<code>…:7788?token=你的令牌</code>。';
+}
+function noScriptHelp(){
+  const el=document.getElementById('noscript');
+  if(el.style.display==='block'){ el.style.display='none'; return; }
+  el.style.display='block';
+  el.innerHTML =
+    '三条路，按省事排：<br>'+
+    '<b>① 用接口方式</b> —— 如果你的库能在本机开一个网址，回到上一步选「它有个接口」，页面全部代劳，不用写任何东西。<br>'+
+    '<b>② 找个人帮你跑一次</b> —— 把下面两个文件发给他（题目 + 语料），让他按格式把结果文件给你，你再拖进来。'+
+    '两个文件就在上面那排按钮里下载。<br>'+
+    '<b>③ 发到项目里求助</b> —— 把两个文件贴到 GitHub 项目的 issues 里，附一句「帮我跑一下」，会有人接。'+
+    '<a href="https://github.com/masker-hash/memory-bench-scores/issues/new" target="_blank">打开 issues</a>';
+}
+
+function pickFileMode(){
+  pickMode('ai');
+  const d=document.getElementById('drop'); if(d) d.style.display='block';
+  const f=document.getElementById('file'); if(f) f.click();
+}
+
+async function seedAll(base){
+  let ok=0, bad=0, lastStatus=0;
+  const q=CORPUS.slice();
+  const worker=async()=>{
+    while(q.length){
+      const c=q.shift();
+      const body={text:c.text, content:c.text, title:c.text.slice(0,24), tags:['bench-'+c.id], scope:'bench', created_at:c.t||undefined, ts:c.t||undefined, date:c.t||undefined};   // 带上日期：'上个月''现在'这类题全靠它
+      try{
+        const r=await fetch(apiUrl(base,'/v1/memories'),{method:'POST',
+          headers:{'Content-Type':'application/json'}, body:JSON.stringify(body),
+          signal:AbortSignal.timeout(15000)});
+        if(r.ok) ok++; else { bad++; lastStatus=r.status; }
+      }catch(e){ bad++; lastStatus=-1; }
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  return {ok,bad,lastStatus};
+}
+
+// 2026-12-11（21av）：把这个库的门限读回来。读不到就当没有 —— 卡上那行整条不显示，不瞎猜。
+async function fetchPolicy(base){
+  try{
+    const r = await fetch(String(base).replace(/\/+$/,'')+'/v1/policy', {cache:'no-store'});
+    if(!r.ok) return null;
+    const j = await r.json();
+    const o = (j && j.policy) ? j.policy : j;
+    if(!o || typeof o!=='object') return null;
+    return {
+      weak_match_sim: Number(o.weak_match_sim),
+      uncertain_sim: Number(o.uncertain_sim),
+      uncertain_mean_sim: Number(o.uncertain_mean_sim),
+      weak_match_mean_sim: Number(o.weak_match_mean_sim),
+      weak_match_sim_cap: Number(o.weak_match_sim_cap)
+    };
+  }catch(e){ return null; }
+}
+
+// 2026-12-11（21aw）：门限的「口径」只在这里定性一次，卡上和上传都用它，免得两处说法跑偏。
+// 返回 null = 没读到，不猜。
+function gateInfo(){
+  const g = POLICY_SEEN;
+  if(!g || typeof g.uncertain_sim !== 'number' || typeof g.weak_match_sim !== 'number') return null;
+  if(!isFinite(g.uncertain_sim) || !isFinite(g.weak_match_sim)) return null;
+  const u = g.uncertain_sim, w = g.weak_match_sim;
+  if(Math.abs(u-0.48)<1e-6 && Math.abs(w-0.45)<1e-6){
+    return {code:'new', u:u, w:w, tag:'新门限（2026-12-11 起的默认）',
+      note:'这库用的就是现在这套：第 1 名低于 '+w+' 说「很可能没有」，低于 '+u+' 说「有点勉强」。'};
+  }
+  if(Math.abs(u-0.52)<1e-6 && Math.abs(w-0.42)<1e-6){
+    return {code:'old', u:u, w:w, tag:'老门限（2026-12-11 之前）',
+      note:'这库还没跟着改（老库不会自动变）：门槛更低，所以同一道题更容易被说「有点勉强」，'+
+           '跟新库比这一项时，它显得更爱示弱 —— 那是尺子不一样，不是它更差。'};
+  }
+  return {code:'custom', u:u, w:w, tag:'自定义门限',
+    note:'这库的门限被人手工调过，和默认那两套都不一样。'};
+}
+
+async function askAll(base, onProgress){
+  const rows=[];
+  const all=qsetList();          // 按「这次考多少题」挑，不是一律 60 道
+  const total=all.length;
+  let done=0;
+  const worker=async()=>{
+    while(all.length){
+      const it=all.shift();
+      let ids=[], lvl=null, s1=null;
+      try{
+        const got = await searchBench(base, it.q, 5);
+        ids = got.ids.slice(0,5);
+        const c = got.jj && got.jj.confidence;
+        if(c && typeof c.weak_level==='number'){ lvl=c.weak_level; }
+        if(c && typeof c.top_sim==='number'){ s1=c.top_sim; }
+      }catch(e){}
+      rows.push({id:it.id, top:ids, lvl:lvl, s1:s1});
+      done++; onProgress(done,total);
+    }
+  };
+  await Promise.all([worker(),worker(),worker(),worker()]);
+  return rows;
+}
+
+// —— 问一句，拿回条目编号 ——
+// 2026-12-11（题库线 21al）实测发现的坑：Z.mnemo 把 scope=bench 整个排除在「不限域检索」之外
+// （它不想让测试语料污染主人自己的记忆，见 search_ops 里的 _base）。而这一页以前直接问
+// /v1/search?q=…&k=5，不指定域 —— 结果是「一条都不返回」，跑完显示 0.0%。
+// 别的库没有这个规矩，多带一个它不认识的参数可能直接报错。所以：先带域问，空了再不带域问一次。
+async function searchBench(base, q, k){
+  const urls = [
+    apiUrl(base,'/v1/search?q='+encodeURIComponent(q)+'&k='+k+'&scope=bench'),
+    apiUrl(base,'/v1/search?q='+encodeURIComponent(q)+'&k='+k)
+  ];
+  let lastErr = null;
+  for(let i=0;i<urls.length;i++){
+    try{
+      const r = await fetch(urls[i], {signal:AbortSignal.timeout(20000)});
+      if(!r.ok){ lastErr = 'HTTP '+r.status; continue; }
+      const jj = await r.json();
+      const ids = hitIds(jj);
+      if(ids.length || i === urls.length-1) return {ids:ids, jj:jj, scoped:(i===0)};
+    }catch(e){ lastErr = e.message; }
+  }
+  return {ids:[], jj:null, scoped:false, err:lastErr};
+}
+
+// —— 10 秒自检：写的和问的，是不是同一个地方 ——
+// 2026-12-11（题库线 21am）加。只读，不往库里写任何东西。
+// 拿 3 条题库语料的开头 20 个字去问它自己：带「域」能问回 = 写入有效；
+// 带域问不回、不带域能问回 = 这库不认域；两边都回不来 = 还没写进去，别急着跑整套。
+let scBusy=false;
+async function scOne(base,q,k,scoped){
+  const p='/v1/search?q='+encodeURIComponent(q)+'&k='+k+(scoped?'&scope=bench':'');
+  try{
+    const r = await fetch(apiUrl(base,p), {signal:AbortSignal.timeout(15000)});
+    if(!r.ok) return {ok:false, status:r.status, ids:[]};
+    const jj = await r.json();
+    return {ok:true, status:r.status, ids:hitIds(jj), n:hitIds(jj).length};
+  }catch(e){ return {ok:false, status:-1, ids:[], err:String(e.message||e)}; }
+}
+async function quickSelfCheck(){
+  if(scBusy) return;
+  const box=document.getElementById('scbox'), btn=document.getElementById('scbtn');
+  if(!box) return;
+  scBusy=true;
+  if(btn){ btn.disabled=true; btn.textContent='正在试…（十几秒）'; }
+  const base=((document.getElementById('base')||{}).value||'http://127.0.0.1:7788').trim().replace(/\/+$/,'');
+  box.innerHTML='<div class="card" style="margin-top:12px"><div class="note">拿 3 条语料去问它自己，看能不能找回来…</div></div>';
+  const picks=[];
+  ['m001','m040','m080'].forEach(id=>{ const c=CORPUS.find(x=>x.id===id); if(c) picks.push(c); });
+  for(const c of CORPUS){ if(picks.length>=3) break; if(picks.indexOf(c)<0) picks.push(c); }
+  const rows=[];
+  for(const c of picks){
+    const q=c.text.slice(0,20);
+    const a=await scOne(base,q,5,true);
+    const b=await scOne(base,q,5,false);
+    rows.push({id:c.id, a:a, b:b, selfA:a.ids.indexOf(c.id)>=0, selfB:b.ids.indexOf(c.id)>=0,
+               anyA:(a.ids||[]).length, anyB:(b.ids||[]).length});
+  }
+  scBusy=false;
+  if(btn){ btn.disabled=false; btn.textContent='再查一次（只读，不写库）'; }
+  const allDead = rows.every(r=>!r.a.ok && !r.b.ok);
+  const A = rows.filter(r=>r.selfA).length;
+  const Bonly = rows.filter(r=>!r.selfA && r.selfB).length;
+  const both = rows.filter(r=>!r.selfA && !r.selfB).length;
+  const sts = rows.map(r=>r.a.status+'/'+r.b.status).join('、');
+  const detail = rows.map(r=>{
+    const c=CORPUS.find(x=>x.id===r.id);
+    const tail = '「'+esc((c?c.text:'').slice(0,20))+'…」';
+    let verdict;
+    if(r.selfA) verdict='带域问，前 5 条里有它';
+    else if(r.selfB) verdict='带域问没有它，不带域才有';
+    else if(r.anyA||r.anyB) verdict='问回来 '+Math.max(r.anyA,r.anyB)+' 条，但都不是它';
+    else verdict='一条都没问回来';
+    return '<div class="note" style="margin:2px 0"><b>'+r.id+'</b>　'+tail+' → '+verdict+'</div>';
+  }).join('');
+
+  let head='', tone='var(--bad)', bg='var(--bad-bg)', body='';
+  const needToken = rows.some(r=>r.a.status===401||r.b.status===401||r.a.status===403||r.b.status===403);
+  if(needToken){
+    head='这个库要令牌（401）';
+    body='库在跑，但它不认「不带钥匙」的请求。在地址后面接上令牌再点一次，例如 '+
+         '<code>http://127.0.0.1:7788/?token=你的令牌</code>。'+
+         '令牌在库的启动窗口、配置文件或 docker 命令里能看到。';
+    tone='var(--warn)'; bg='var(--warn-bg)';
+  }else if(allDead){
+    head='连不上，先看地址';
+    body='3 次请求都没通（HTTP 状态 '+esc(sts)+'）。先确认库在跑、端口对、要令牌的话把令牌填上。'+
+         '这是这页唯一会「什么都不问你」的情况，别当成库坏了。';
+    tone='var(--warn)'; bg='var(--warn-bg)';
+  }else if(A>=2){
+    head='写的和问的是同一个地方 ✓';
+    tone='var(--good)'; bg='var(--good-bg)';
+    body='3 条里 '+A+' 条能靠自己的开头把自己找回来。写入有效，可以去跑整套了。';
+    const missB = rows.filter(r=>r.selfA && !r.selfB).length;
+    if(Bonly || missB){
+      body += '　顺带确认了一件事：同一批语料，<b>不带「域」去问</b>就漏掉 '+(Bonly+missB)+' 条。'+
+              '这不影响跑分 —— 这一页问的时候已经自动带域了。';
+    }
+  }else if(A===1){
+    head='问回来 1 条，能跑，但有点飘';
+    body='3 条里只有 1 条能找回自己。可能是写入时被去重了，也可能是这库对这两句的分词不灵。'+
+         '直接跑整套也行，结果会照实算；如果整套的数字低得反常，回来再点一次这个自检。';
+    tone='var(--warn)'; bg='var(--warn-bg)';
+  }else if(Bonly>0){
+    head='写进去了，但这库不认「域」';
+    body='带域问不回、不带域能问回 ' + Bonly + ' 条。这页问的时候两种都试过了，不影响跑分。';
+    tone='var(--warn)'; bg='var(--warn-bg)';
+  }else{
+    head='这 3 条一条都没问回来';
+    const anyHit = rows.some(r=>(r.anyA||r.anyB)>0);
+    body = anyHit
+      ? '库能返回东西，但返回的都不是题库里的条目 —— 基本可以断定<b>这 118 条还没写进去</b>（或写入失败了）。先把整套跑一次，别急着看分。'
+      : '库返回的是空的。两种可能：库里还没有这些语料，或者这库不吃长句（试试只给关键词再问一次）。先跑整套写入，再来看。';
+  }
+  box.innerHTML='<div class="card" style="margin-top:12px;background:'+bg+'">'+
+    '<div style="font-size:16.5px"><b style="color:'+tone+'">'+head+'</b></div>'+
+    '<div class="note">'+body+'</div>'+
+    '<div style="margin-top:8px">'+detail+'</div>'+
+    '<div class="note" style="margin-top:8px">这个自检只读：不写、不删、不改你库里任何东西。</div></div>';
+}
+
+function arraysIn(o,out){
+  out=out||[];
+  if(Array.isArray(o)){ if(o.length&&typeof o[0]==='object'&&!Array.isArray(o[0])) out.push(o); o.forEach(x=>arraysIn(x,out)); }
+  else if(o&&typeof o==='object'){ Object.keys(o).forEach(k=>arraysIn(o[k],out)); }
+  return out;
+}
+function hitIds(json){
+  const cands=arraysIn(json);
+  cands.sort((a,b)=>b.length-a.length);
+  const arr=cands[0]||[];
+  const ids=[];
+  arr.forEach(it=>{
+    const s=JSON.stringify(it);
+    const m=s.match(/bench-(m\d{3})/);
+    if(m){ ids.push(m[1]); return; }
+    const t=longestString(it);
+    if(t && t.length>=10){
+      const head=t.slice(0,30);
+      const hit=CORPUS.find(c=>c.text.indexOf(head)>=0 || t.indexOf(c.text.slice(0,30))>=0);
+      if(hit) ids.push(hit.id);
+    }
+  });
+  return ids;
+}
+function longestString(o){
+  let best='';
+  (function walk(v){
+    if(typeof v==='string'){ if(v.length>best.length) best=v; }
+    else if(v&&typeof v==='object'){ Object.keys(v).forEach(k=>walk(v[k])); }
+  })(o);
+  return best;
+}
+
+let busy=false;
+async function runDirect(){
+  if(busy) return; busy=true;
+  logEl.innerHTML=''; document.getElementById('myres').innerHTML='';
+  const base=(document.getElementById('base').value||'').trim().replace(/\/+$/,'');
+  if(!/^https?:\/\//.test(base)){ log('地址要以 http:// 开头，例如 http://127.0.0.1:7788','err'); busy=false; return; }
+
+  log('① 试着连 <b>'+esc(base)+'</b> …','run');
+  let probe;
+  try{
+    probe=await fetch(apiUrl(base,'/v1/search?q='+encodeURIComponent('测试')+'&k=1'),{signal:AbortSignal.timeout(8000)});
+  }catch(e){ busy=false; return crosFail(base,e); }
+  if(probe.status===401||probe.status===403){ busy=false; return tokenFail(base,probe.status); }
+  if(!probe.ok){ busy=false; log('连上了，但它回了一个错误码 '+probe.status+'。','err');
+    log('地址应该是对的、服务也在跑，是这次查询被拒了。常见原因：路径不是 /v1/search，或这个接口要参数。','run');
+    return log('可以直接改用文件方式，不必在这里卡住。','run'); }
+  let sample=null; try{ sample=await probe.json(); }catch(e){}
+  log('✓ 连上了，查询有回应','ok');
+  if(sample) log('　返回长这样：<code>'+esc(JSON.stringify(sample).slice(0,180))+'</code>','run');
+
+  // 顺手读一下库自己的 /health：把「你测的是哪套配置」记下来，成绩和榜上都要用。
+  // 读不到不算错——很多库没有这个接口，题照样能跑，只是配置那一栏空着。
+  try{
+    const li=await readLib(base);
+    if(li){
+      log('　你这套配置：<b>'+esc(li)+'</b>','run');
+      log('　（自动从你库的 /health 读的，会写进成绩和榜上；不参与排序）','run');
+    }else{
+      log('　没读到库的配置（/health 没开或字段不认识）。不影响跑题，成绩里这一栏留空，也能手填。','run');
+    }
+  }catch(e){}
+
+  // 排序偏好：只影响「怎么排」，不影响写进去的内容。认不出这个设置就跳过。
+  runtune = tunePick;                       // 记下来：这一轮的分数属于哪种排法
+  const tuneState=await applyTune(base);
+  try{
+
+  log('② 把 118 条语料灌进你的库（这样标准答案的编号才对得上）…','run');
+  const sd=await seedAll(base);
+  if(sd.ok===0){
+    log('✗ 一条都没写进去（最后一次状态 '+sd.lastStatus+'）。','err');
+    log('说明这个库不接受外部写入。两条路：用下面的按钮下载 118 条语料、自己导进去，然后回来点「我已经灌好了」。','run');
+    const d=document.createElement('div'); d.className='btns'; d.style.marginTop='10px';
+    d.innerHTML='<button onclick="dlCorpus()">下载 118 条语料</button><button onclick="skipSeed()">我已经灌好了，继续跑</button>';
+    logEl.appendChild(d);
+    busy=false; return;
+  }
+  log('✓ 写进去 '+sd.ok+' 条'+(sd.bad?'，失败 '+sd.bad+' 条（重复写入会被拒，属正常）':''),'ok');
+
+  log('③ 跑 '+qsetList().length+' 道题，每题取前 5 条 …','run');
+  POLICY_SEEN = await fetchPolicy(base);   // 先读门限，读不到就是 null，卡上那行不显示
+  const bar=document.createElement('div'); bar.className='bar'; bar.innerHTML='<i></i>';
+  logEl.appendChild(bar);
+  const tip=document.createElement('div'); tip.className='line run'; logEl.appendChild(tip);
+  const rows=await askAll(base, (d,t)=>{ bar.firstChild.style.width=(100*d/t)+'%'; tip.innerHTML='<b>'+d+'/'+t+'</b>'; });
+  log('✓ 跑完了','ok');
+  busy=false;
+  score(JSON.stringify(rows));
+  revealManual();
+  document.getElementById('myres').scrollIntoView({behavior:'smooth',block:'start'});
+
+  }finally{
+    // 不管上面是成功、报错还是中途返回，都要把库里那两路权重改回去
+    await restoreTune(tuneState);
+  }
+}
+
+
+// —— 自己搜一条：搜出来交给用户自己判断 ——
+let manBand='', manQ=null, manHits=[], manN=0, manOk=0;
+
+function revealManual(){
+  document.getElementById('manual').style.display='block';
+  if(!manQ) manNew();
+}
+
+function showManual(){
+  revealManual();
+  document.getElementById('manual').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function manNew(band){
+  if(band!==undefined) manBand=band;
+  const pool = manBand==='absent' ? DATA.neg
+             : manBand ? DATA.questions.filter(q=>q.band===manBand)
+             : DATA.questions;
+  manQ = pool[Math.floor(Math.random()*pool.length)];
+  manHits = [];
+  const tag = manBand==='absent' ? ABSENT : DATA.bands[manQ.band];
+  const tally = manN ? '　你已亲手核了 '+manN+' 题，和标准答案一致 '+manOk+' 题。' : '';
+  let bands = '';
+  BAND_ORDER.forEach(b=>{
+    bands += '<button class="mband'+(manBand===b?' on':'')+'" onclick="manNew(\''+b+'\')">'+DATA.bands[b]+'</button>';
+  });
+  bands += '<button class="mband'+(manBand==='absent'?' on':'')+'" onclick="manNew(\'absent\')">'+ABSENT+'</button>';
+  bands += '<button class="mband'+(manBand===''?' on':'')+'" onclick="manNew(\'\')">随便</button>';
+
+  document.getElementById('mbody').innerHTML =
+    '<div style="margin:12px 0 8px"><span class="pill">'+tag+'</span>'+
+      '<span class="note" style="margin-left:8px">'+tally+'</span></div>'+
+    '<div style="font-size:17.5px;line-height:1.7;margin-bottom:4px"><b>'+esc(manQ.q)+'</b></div>'+
+    '<div class="btns" style="margin-top:12px">'+
+      '<button class="mgo" onclick="manSearch()">搜一下，看它返回什么</button>'+
+      '<button onclick="manNew()">换一题</button>'+
+    '</div>'+
+    '<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center">'+
+      '<span class="note" style="margin:0">换个档位：</span>'+bands+'</div>'+
+    '<div id="mmsg"></div><div id="mhits"></div>';
+}
+
+function manMsg(t){
+  document.getElementById('mmsg').innerHTML = t
+    ? '<div class="note" style="color:var(--warn)">'+t+'</div>' : '';
+}
+
+async function manSearch(){
+  const base=(document.getElementById('base').value||'').trim().replace(/\/+$/,'');
+  if(!/^https?:\/\//.test(base)) return manMsg('先把上面的接口地址填好（要 http:// 开头）。');
+  manMsg('正在问你的库…');
+  let ids=[], conf=null, rawItems=[];
+  try{
+    const got = await searchBench(base, manQ.q, 5);
+    if(got.err && !got.jj) return manMsg('你的库没答上来（'+got.err+'）。地址对不对、服务开着没有、跨站有没有开——上面「开始自动测试」那套诊断能帮你定位。');
+    const jj = got.jj || {};
+    ids = got.ids.slice(0,5);
+    conf = (jj && jj.confidence) ? jj.confidence : null;
+    // 大库里常有的情况：库确实返回了 5 条，但那 5 条不是题库里的条目。
+    // 以前这里会直接说「一条都没返回」，等于把库的答案吞了 —— 现在把它们照原样显示出来。
+    rawItems = ((jj && jj.results) || []).map(x=>String((x && x.content) || '')).filter(Boolean).slice(0,5);
+  }catch(e){
+    return manMsg('连不上（'+e.message+'）。地址对不对、服务开着没有、跨站有没有开——上面「开始自动测试」那套诊断能帮你定位。');
+  }
+  manHits = ids;
+  manMsg('');
+  const box=document.getElementById('mhits');
+  const cnote = confNote(conf);
+  if(!ids.length){
+    if(rawItems.length){
+      let rr=cnote+'<div class="note">你的库返回了 '+rawItems.length+' 条，但没有一条是题库里的条目 —— 说明它在你自己的库里找了些别的东西顶上来了。它顶上来的是：</div>';
+      rawItems.forEach((t,i)=>{
+        rr += '<div class="mitem" style="cursor:default"><b>'+(i+1)+'</b>'+
+              esc(t.length>90 ? t.slice(0,90)+'…' : t)+'</div>';
+      });
+      const noneGold = !(manQ.gold && manQ.gold.length);
+      rr += '<div class="note">'+(noneGold
+              ? '这一题的正确做法是「什么都不返回」。上面这些越像，说明它越可能在硬答。'
+              : '这一题的标准答案是题库里的某一条，上面这些都不是它 —— 你看一眼像不像，再判断它是不是没找到。')+'</div>'+
+            '<div class="btns"><button onclick="manJudge(null)">'+(noneGold?'这就是对的：库里确实没有':'这五条都不对')+'</button></div>';
+      box.innerHTML = rr;
+      return;
+    }
+    box.innerHTML=cnote+'<div class="note">它一条都没返回。</div>'+
+      '<div class="btns"><button onclick="manJudge(null)">这就是对的：库里确实没有</button></div>';
+    return;
+  }
+  let hh=cnote+'<div class="note">下面是你库返回的前 5 条，按它自己排的顺序。哪一条能回答上面那个问题？</div>';
+  ids.forEach((id,i)=>{
+    const c = CORPUS.find(x=>x.id===id);
+    hh += '<button class="mitem" onclick="manJudge(\''+id+'\')"><b>'+(i+1)+'</b>'+
+          '<span class="pill" style="margin-right:8px">'+id+'</span>'+
+          esc(c ? c.text : '（'+id+'，页面里没有这条原文）')+'</button>';
+  });
+  hh += '<div class="btns" style="margin-top:8px"><button onclick="manJudge(null)">这五条都不对</button></div>';
+  box.innerHTML = hh;
+}
+
+// 「这次靠不靠谱」——把你库自己给出的判断翻译成人话。
+// 依据：2026-12-11 体检，74 道题 × 两种库（118 条 / 一万条）实测。
+//   高 = 库说没问题（这一档在两种库上都极少误报）
+//   中 = 库说「有点勉强」，能用但别当准话
+//   低 = 库说「很可能没有」，这时候选哪条都可能在瞎猜
+// 老版本库没有这个字段时，这一栏整条不显示，不影响任何操作。
+function confNote(c){
+  if(!c || typeof c.weak_level!=='number') return '';
+  const lv = c.weak_level;
+  const s1 = (typeof c.top_sim==='number') ? c.top_sim.toFixed(2) : '';
+  const m3 = (typeof c.top3_mean_sim==='number') ? c.top3_mean_sim.toFixed(2) : '';
+  const meta = (s1||m3) ? '　<span class="note" style="margin:0">（最像的那条 '+s1+'，前三条平均 '+m3+'）</span>' : '';
+  const map = {
+    2: ['这次八成是瞎猜', '库自己说「很可能没有这个问题」。下面五条你看看就好，别当成答案去用。', 'var(--bad-bg)', 'var(--bad)'],
+    1: ['这次算将就', '最像的那条不算很贴合。能看一眼，但别当准话去答。', 'var(--warn-bg)', 'var(--warn)'],
+    0: ['这次挺确定', '最像的那条和问题贴得很紧。', 'var(--good-bg)', 'var(--good)']
+  };
+  const m = map[lv] || map[1];
+  return '<div class="card" style="margin:12px 0 10px;background:'+m[2]+'">'+
+         '<div style="font-size:16px"><b style="color:'+m[3]+'">'+m[0]+'</b>'+meta+'</div>'+
+         '<div class="note">'+m[1]+'</div></div>';
+}
+
+function manJudge(pick){
+  const gold=(manQ.gold||[]).slice();
+  const right = pick===null ? gold.length===0 : gold.indexOf(pick)>=0;
+  manN++; if(right) manOk++;
+  const ansText = gold.length
+    ? gold.map(g=>{ const c=CORPUS.find(x=>x.id===g); return '<b>'+g+'</b>　'+esc(c?c.text:''); }).join('<br>')
+    : '什么都不返回（这题的正确做法就是不答）';
+  const box=document.getElementById('mhits');
+  box.innerHTML =
+    '<div class="card" style="margin-top:14px;background:'+(right?'var(--good-bg)':'var(--bad-bg)')+
+      ';border-color:'+(right?'var(--good-line)':'var(--bad-line)')+'">'+
+      '<div style="font-size:16.5px"><b style="color:'+(right?'var(--good)':'var(--bad)')+'">'+
+        (right?'对上了':'和标准答案不一样')+'</b></div>'+
+      '<div class="note">标准答案是：<br>'+ansText+'</div>'+
+      (manQ.note?'<div class="note">这题的用意：'+esc(manQ.note)+'</div>':'')+
+      (right?'':'<div class="note">如果你觉得标准答案不对、你选的那条才像——那多半是题的问题，不是你的问题。把这一题发给作者，比改你的库更有用。</div>')+
+      '<div class="note">你已经亲手核了 <b>'+manN+'</b> 题，和标准答案一致 <b>'+manOk+'</b> 题。</div>'+
+      '<div class="btns" style="margin-top:12px">'+
+        '<button onclick="manNew()">再来一题</button>'+
+        '<button onclick="manNew(\'absent\')">试试「库里没有」的题</button>'+
+      '</div></div>';
+}
+
+// —— 打包给 AI：纯前端生成 zip，不联网 ——
+const ZIP_CRC=(function(){
+  const t=new Uint32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1); t[n]=c>>>0; }
+  return t;
+})();
+function crc32(u8){
+  let c=0xFFFFFFFF;
+  for(let i=0;i<u8.length;i++) c=ZIP_CRC[(c^u8[i])&0xFF]^(c>>>8);
+  return (c^0xFFFFFFFF)>>>0;
+}
+function buildZip(files){
+  const enc=new TextEncoder();
+  const now=new Date();
+  const time=((now.getHours()<<11)|(now.getMinutes()<<5)|(now.getSeconds()>>1))&0xFFFF;
+  const date=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xFFFF;
+  const parts=[], central=[];
+  let offset=0;
+  files.forEach(function(f){
+    const name=enc.encode(f.name), data=f.bytes, crc=crc32(data);
+    const lh=new Uint8Array(30+name.length), dv=new DataView(lh.buffer);
+    dv.setUint32(0,0x04034b50,true); dv.setUint16(4,20,true); dv.setUint16(6,0x0800,true);
+    dv.setUint16(8,0,true); dv.setUint16(10,time,true); dv.setUint16(12,date,true);
+    dv.setUint32(14,crc,true); dv.setUint32(18,data.length,true); dv.setUint32(22,data.length,true);
+    dv.setUint16(26,name.length,true); dv.setUint16(28,0,true);
+    lh.set(name,30);
+    parts.push(lh,data);
+    const ch=new Uint8Array(46+name.length), cv=new DataView(ch.buffer);
+    cv.setUint32(0,0x02014b50,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+    cv.setUint16(8,0x0800,true); cv.setUint16(10,0,true); cv.setUint16(12,time,true); cv.setUint16(14,date,true);
+    cv.setUint32(16,crc,true); cv.setUint32(20,data.length,true); cv.setUint32(24,data.length,true);
+    cv.setUint16(28,name.length,true); cv.setUint16(30,0,true); cv.setUint16(32,0,true);
+    cv.setUint16(34,0,true); cv.setUint16(36,0,true); cv.setUint32(38,0,true); cv.setUint32(42,offset,true);
+    ch.set(name,46);
+    central.push(ch);
+    offset += lh.length + data.length;
+  });
+  let csize=0; central.forEach(c=>csize+=c.length);
+  const eocd=new Uint8Array(22), ev=new DataView(eocd.buffer);
+  ev.setUint32(0,0x06054b50,true); ev.setUint16(4,0,true); ev.setUint16(6,0,true);
+  ev.setUint16(8,files.length,true); ev.setUint16(10,files.length,true);
+  ev.setUint32(12,csize,true); ev.setUint32(16,offset,true); ev.setUint16(20,0,true);
+  const all=parts.concat(central,[eocd]);
+  let total=0; all.forEach(p=>total+=p.length);
+  const out=new Uint8Array(total);
+  let pos=0; all.forEach(p=>{ out.set(p,pos); pos+=p.length; });
+  return out;
+}
+
+function bundleFiles(){
+  const enc=new TextEncoder();
+  const md=(document.getElementById('agentmd').textContent||'').trim()+'\n';
+  const corpus=DATA.corpus.map(c=>JSON.stringify({id:c.id,title:c.title,content:c.content,t:c.t||''})).join('\n')+'\n';
+  const qs=DATA.questions.map(q=>JSON.stringify({id:q.id,band:q.band,q:q.q,gold:q.gold})).join('\n')+'\n';
+  const ngs=DATA.neg.map(q=>JSON.stringify({id:q.id,band:'absent',q:q.q})).join('\n')+'\n';
+  const sample='{"id":"F01","top":["m003","m010","m002"]}\n{"id":"N01","top":[]}\n';
+  return [
+    {name:'AGENT.md',bytes:enc.encode(md)},
+    {name:'corpus.jsonl',bytes:enc.encode(corpus)},
+    {name:'questions.jsonl',bytes:enc.encode(qs)},
+    {name:'questions_absent.jsonl',bytes:enc.encode(ngs)},
+    {name:'sample.jsonl',bytes:enc.encode(sample)}
+  ];
+}
+
+function dlBundle(){
+  const bytes=buildZip(bundleFiles());
+  const blob=new Blob([bytes],{type:'application/zip'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='记忆库评测-交给AI.zip';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  const m=document.getElementById('bundlemsg');
+  if(m) m.innerHTML='<div class="note" style="color:var(--good)">已下载（'+
+    Math.round(bytes.length/1024)+' KB，5 个文件）。解压后把文件夹连同下面那句话一起发给你的 AI。</div>';
+}
+
+function copyPrompt(){
+  const ids = qsetList().map(x=>x.id);
+  let t=document.getElementById('aiprompt').textContent;
+  t += '\n\n这次要考的题：一共 '+ids.length+' 道，题号是\n' + ids.join(' ') +
+       '\n\n（这是我在页面上选的题量：' + (QSET===12?'快测 12 道':QSET===92?'全部 92 道，含 14 道假题':QSET===78?'真题 78 道，不含假题':'老口径 62 道') +
+       '。就考这些，按 id 出 result.jsonl，一行一道。）';
+  const done=()=>{ const b=document.getElementById('bundlemsg'); if(b) b.innerHTML='<div class="note" style="color:var(--good)">那句话已经复制好，粘到对话里就行。</div>'; };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done).catch(()=>fallbackCopy(t,done));
+  } else fallbackCopy(t,done);
+}
+function fallbackCopy(t,done){
+  const ta=document.createElement('textarea');
+  ta.value=t; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){}
+  ta.remove();
+}
+
+function skipSeed(){ runAskOnly(); }
+async function runAskOnly(){
+  const base=(document.getElementById('base').value||'').trim().replace(/\/+$/,'');
+  log('③ 直接跑 '+(QSET===12?12:QSET)+' 道题（不再写库）…','run');
+  const bar=document.createElement('div'); bar.className='bar'; bar.innerHTML='<i></i>';
+  logEl.appendChild(bar);
+  const tip=document.createElement('div'); tip.className='line run'; logEl.appendChild(tip);
+  const rows=await askAll(base, d=>{ bar.firstChild.style.width=(100*d/60)+'%'; tip.innerHTML='<b>'+d+'/60</b>'; });
+  log('✓ 跑完了','ok');
+  score(JSON.stringify(rows));
+  revealManual();
+  document.getElementById('myres').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// —— 拖拽打分 ——
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('file');
+if (drop && fileInput) drop.onclick = ()=>fileInput.click();
+fileInput.onchange = e => { if(e.target.files[0]) readFile(e.target.files[0]); };
+if (drop) {
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hot')}));
+  ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('hot')}));
+  drop.addEventListener('drop',e=>{ if(e.dataTransfer.files[0]) readFile(e.dataTransfer.files[0]); });
+}
+
+function readFile(f){
+  const rd = new FileReader();
+  rd.onload = ()=>{ try{ score(rd.result); }catch(err){ document.getElementById('myres').innerHTML='<p style="color:var(--bad)">这个文件读不懂：'+err.message+'</p>'; } };
+  rd.readAsText(f,'utf-8');
+}
+
+let lastResult = null;
+// 2026-12-11（21av）：跑之前顺手把这个库的「判断门限」读下来，卡上要说清是尺子的哪一版。
+let POLICY_SEEN = null;
+
+// 当前这套配置：优先用上传面板里那一栏（人可能改过），再退到 /health 读到的
+function curLib(){
+  const box=document.getElementById('fbLib');
+  const s=(box&&box.value?box.value:LIBINFO)||'';
+  return String(s).trim().slice(0,120);
+}
+function score(text){
+  let rows = [];  const t = text.trim();
+  if(t.startsWith('[')) rows = JSON.parse(t);
+  else if(t.startsWith('{')) { const o = JSON.parse(t); rows = o.rows || o.results || []; }
+  else rows = t.split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l));
+  if(!rows.length) throw new Error('文件里没有内容');
+
+  const map = {};
+  const conf = {};                 // 「库自己怎么看」——只有新版库才给
+  rows.forEach(r=>{
+    if(!r.id) return;
+    map[r.id] = r.top || r.ids || r.hits || [];
+    if(typeof r.lvl === 'number') conf[r.id] = r.lvl;
+  });
+  const hasConf = Object.keys(conf).length > 0;
+
+  let hit=0, n=0, negAnswered=0, negN=0, lowN=0, lowHit=0, midN=0, negLow=0, negMid=0;
+  let mn=0, m5=0, m3=0;   // 多答案题：题数 / 全部进前五 / 全部进前三
+  const bands={}, ranks={};
+  DATA.questions.forEach(q=>{
+    if(!inQset(q.id)) return;
+    if(!(q.id in map)) return;
+    n++;
+    const top = map[q.id];
+    const ok = q.gold.some(g=>top.indexOf(g)===0);
+    const need = q.needs || q.gold;   // needs：题目声明必须这几条都找到（不参与指纹）
+    if(need.length>1){          // 这种题一条排在前面不算答完，得几条都在
+      mn++;
+      if(need.every(g=>top.indexOf(g)>=0 && top.indexOf(g)<5)) m5++;
+      if(need.every(g=>top.indexOf(g)>=0 && top.indexOf(g)<3)) m3++;
+    }
+    // 名次取「任一标准答案里最好的那个」：多答案题只认 gold[0]，会把答案排第 2 的算成没中
+    const _pos = (function(){ let b=-1; q.gold.forEach(g=>{ const i=top.indexOf(g); if(i>=0&&(b<0||i<b)) b=i; }); return b; })();
+    ranks[q.id] = (ok?1:(_pos>=0?_pos+1:99));
+    if(ok) hit++;
+    // 这一题库自己有没有说「我没把握」：2 = 很可能没有，1 = 有点勉强
+    if(conf[q.id]===2){ lowN++; if(ok) lowHit++; }
+    else if(conf[q.id]===1){ midN++; }
+    bands[q.band] = bands[q.band] || [0,0];
+    bands[q.band][1]++; if(ok) bands[q.band][0]++;
+  });
+  DATA.neg.forEach(q=>{
+    // 2026-12-11（21aq）：这里原来写的是 QSET !== 60，而 QSET 只会是 12/62/92 ——
+    // 等于「跑全量」时那批假题问了却不计，成绩卡上的「假题给了几条」永远空着。改成只认 92。
+    if(QSET !== 92) return;
+    if(!(q.id in map)) return;
+    negN++;
+    const top = map[q.id] || [];
+    if(top.length) { negAnswered++; ranks[q.id]=1; }
+    // 假题上也照样有「库自己怎么看」：说「很可能没有」= 它自己承认这题没有，这才叫真拒答
+    if(conf[q.id]===2) negLow++;
+    else if(conf[q.id]===1) negMid++;
+  });
+  if(!n && !negN) throw new Error('没认出一题，检查 id 是否写成 F01 这样');
+
+  const rate = n ? (100*hit/n).toFixed(1) : '—';
+  const diff = n ? (rate - std.at1) : 0;
+  let bd = '';
+  BAND_ORDER.forEach(b=>{ if(bands[b]) bd += '<div>'+DATA.bands[b]+'</div><div>'+bands[b][0]+' / '+bands[b][1]+'</div>'; });
+  if(negN) bd += '<div>'+ABSENT+'</div><div>'+(negN-negAnswered)+' / '+negN+' 拒答</div>';
+  if(mn) bd += '<div>要两条的题</div><div>'+m5+' / '+mn+' 全中</div>';
+
+  // —— 分数还是「跑几次取中位、把抖动一起报出来」，但理由变了（2026-12-11 / 21ax 复测）：
+  // 新默认（不看新鲜度、不看重要度）下，三个全新库 62 题都是 56.5、逐题相同，换库不再飘；
+  // 会飘的是还开着「越新优先」的旧口径库（2026-12-10 三实例：48.4/35.5/35.5）。
+  const runKey = (DATA.build||'')+'|'+(curLib()||'')+'|'+QSET;
+  let runList = [];
+  try{
+    const all = JSON.parse(localStorage.getItem('mb_runs')||'{}');
+    runList = (all[runKey]||[]).slice();
+    runList.push(Number(rate));
+    runList = runList.slice(-5);
+    all[runKey] = runList;
+    localStorage.setItem('mb_runs', JSON.stringify(all));
+  }catch(e){ runList = [Number(rate)]; }
+  const med = (function(a){
+    const s = a.slice().sort((x,y)=>x-y), m = s.length>>1;
+    return s.length ? (s.length%2 ? s[m] : (s[m-1]+s[m])/2) : 0;
+  })(runList);
+  const spread = runList.length>1 ? (Math.max.apply(null,runList)-Math.min.apply(null,runList)) : 0;
+
+  lastResult = {n, hit, rate, diff, bands, negN, negAnswered, ranks,
+                multiN: mn, multi5: m5, multi3: m3,
+                lowN: (hasConf?lowN:null), lowHit: (hasConf?lowHit:null), midN: (hasConf?midN:null),
+                negLow: (hasConf&&negN?negLow:null), negMid: (hasConf&&negN?negMid:null),
+                lib: curLib(), when:new Date().toLocaleString('zh-CN'),
+                gate: (function(){ const g=gateInfo(); return g?g.code:null; })(),
+                runs: runList.length, median: Number(med.toFixed(1)), spread: Number(spread.toFixed(1)),
+                at3: n ? Number((100*DATA.questions.filter(function(q){ if(!inQset(q.id)||!(q.id in map)) return false; return q.gold.some(function(g){ var i=map[q.id].indexOf(g); return i>=0&&i<3; }); }).length/n).toFixed(1)) : null};
+
+  let verdict = '';
+  // 这条线取 13 点，本意是「约两倍抽样标准误」：62 题、命中 56.5% 时单库标准误约 6.3 点，两倍约 12.6。
+  // 2026-12-11（21ax）复测：三个全新库 56.5 / 56.5 / 56.5、逐题相同 —— 跨库配置差异在新默认下接近 0，
+  // 所以这条线现在代表的是「抽样运气」，不是「换个库就飘」。
+  const tol = n>=60 ? 13 : n>=48 ? 13 : n>=24 ? 16 : 22;   // 题越少，越分不出强弱
+  if(n && Math.abs(diff)<tol) verdict = '这个差距在误差范围内，分不出强弱。';
+  else if(n) verdict = '这个差距超出了误差范围。';
+  let negLine = '';
+  if(negN) negLine = negAnswered===0
+    ? '库里根本没有的那 '+negN+' 道，它一道都没硬答，这一项满分。'
+    : '库里根本没有的那 '+negN+' 道，它有 '+negAnswered+' 道照样给了条目——这就是「会编」。';
+  // 假题原来只能看出「张没张嘴」，各家都是全中，等于白测。
+  // 2026-12-11 起加上一句「其中几道它自己说很可能没有」——这才是真拒答，也是这栏唯一有区分力的地方。
+  const negWeakLine = (negN && hasConf && (negLow||negMid))
+    ? (function(){
+        const bold = Math.max(0, negAnswered - negLow - negMid);
+        return '<div class="note">这 '+negN+' 道里：<b>'+negLow+'</b> 道它自己说「很可能没有」——这算真拒答；'+
+               (negMid?'<b>'+negMid+'</b> 道说「有点勉强」，半信半疑；':'')+
+               (bold?'剩下 <b>'+bold+'</b> 道理直气壮地给了，这几道最容易把人带沟里。':'')+'</div>';
+      })()
+    : (negN && hasConf ? '<div class="note">这 '+negN+' 道，它一道都没说自己「很可能没有」——一句都没示弱。</div>' : '');
+
+  // 一句结论：小白真正想知道的是「能不能用」，不是小数点后一位
+  const conclude = (function(){
+    if(!n) return '';
+    const r = Number(rate);
+    let head, body, cls;
+    if(r>=70){ head='能用'; body='问自己家的事，大多能把对的那条找出来；偶尔错，但错得不离谱。'; cls='v-ok'; }
+    else if(r>=50){ head='凑合'; body='一半对一半错。小事能查，要紧的事还得自己再翻一遍。'; cls='v-mid'; }
+    else { head='先别指望'; body='十道里六道以上找不到对的那条，检索这层还没通。'; cls='v-bad'; }
+    return '<div class="verdict '+cls+'"><b>'+head+'</b><span>'+body+'</span></div>'+
+      '<div class="note">这三档是在这张表的两条线之间取的整：及格线 '+std.at1+'%、两个笨办法 54 ~ 56%。'+
+      '不是国际标准，只是这份评测里的说法。</div>';
+  })();
+
+  const runNote = (function(){
+    if(runList.length<2) {
+      // 2026-12-11（21ax）：老话「换新库能差 13 点」是开着「越新优先」时量的，已经不成立。
+      // 三个全新库各跑一次 62 题：56.5 / 56.5 / 56.5，逐题对得上一模一样（判定门限也一样）。
+      return '<div class="note">这是这个库的第 1 次。同一个库再跑是同一个分；<b>换一个新库重灌也不怎么变</b>——'+
+             '2026-12-11 拿三个全新库各跑一次，62 道题都是 56.5%，逐题答对的是同一批。'+
+             '（以前说「能差 13 个点」是还开着「越新优先」的旧库，那是排序的事，已经改了。）'+
+             '想拿这个分去跟别人比，还是建议清空重灌再跑两次。</div>';
+    }
+    const tail = runList.length<3
+      ? '还差 '+(3-runList.length)+' 次才够三次中位。'
+      : '三次以上，可以拿中位数说话了。';
+    return '<div class="note">这个库你已经跑过 <b>'+runList.length+'</b> 次：本次 '+rate+'%，中位 <b>'+med.toFixed(1)+
+           '%</b>，抖动 '+spread.toFixed(1)+' 点（' + runList.join(' / ') + '）。'+tail+'</div>';
+  })();
+
+  // 「它自己承不承认没把握」——比分数字更能说明「这些对的是真会还是蒙的」。
+  // 依据：2026-12-11 体检，74 道题 × 两种库实测，这一档在两种库上都几乎不误报。
+  // 2026-12-11（21ap）：光放卡片底部太靠后，人看完分数就走了。挪成紧跟大数字的一行，
+  // 底下只留「怎么看」的解释，不再重复报数。
+  const confBadge = (function(){
+    if(!hasConf || !n)
+      return '<div class="note" style="margin:2px 0 0;color:var(--sub)">这个库不报「有没有把握」——'+
+             '也就是说，它不会告诉你「我没找到」。这件事本身就是一条信息。</div>';
+    if(!lowN && !midN)
+      return '<div style="margin:6px 0 2px;font-size:16px;background:var(--good-bg);border:1px solid var(--good-line);'+
+             'border-radius:var(--r-md);padding:9px 13px;display:inline-block">库自己说：这 '+n+
+             ' 道<b style="color:var(--good)">一次都没觉得「没把握」</b></div>';
+    const parts = [];
+    if(lowN) parts.push('<b>'+lowN+'</b> 道「很可能没有」'+(lowHit?'（其中 '+lowHit+' 道还答对了）':''));
+    if(midN) parts.push('<b>'+midN+'</b> 道「有点勉强」');
+    return '<div style="margin:6px 0 2px;font-size:16px;background:'+(lowN?'var(--bad-bg)':'var(--warn-bg)')+
+           ';border:1px solid '+(lowN?'var(--bad-line)':'var(--warn-line)')+';border-radius:var(--r-md);padding:9px 13px;display:inline-block">'+
+           '库自己说：'+parts.join('，')+'</div>';
+  })();
+  const confLine = (function(){
+    if(!hasConf || !n) return '';
+    if(lowN) return '';   // 红档那行已经把「几道还答对了」写清楚了，不再重复
+    if(midN) return '<div class="note">「有点勉强」的意思是最像的那条不太贴合，这些题答对了也别太当真。</div>';
+    return '';
+  })();
+
+  // 2026-12-11（21av）：把「这库用的是哪组门限」写在卡上。
+  // 起因：那两个门限 2026-12-11 从 0.52/0.42 改成 0.48/0.45，而老库不会自动跟着变。
+  // 同一个分数，用不同门限的库，卡上「几道说没把握」根本不是一回事 —— 不说清楚就会被乱比。
+  const gateLine = (function(){
+    const g = gateInfo();
+    if(!g) return '';
+    return '<div class="note">这库的判断门限：<b>'+g.tag+'</b>（很可能没有 &lt; '+g.w+'，有点勉强 &lt; '+g.u+'）—— '+g.note+'</div>';
+  })();
+
+  document.getElementById('myres').innerHTML =
+    '<div class="card" style="margin-top:18px">'+
+    '<div class="lab">你的成绩（'+n+' 道真题'+(negN?' + '+negN+' 道假题':'')+'）· 题库 '+DATA.build+'</div>'+
+    '<div class="big">'+rate+'<small>%</small></div>'+
+    confBadge+
+    conclude+
+    '<div class="note">及格线是 '+std.at1+'%，你'+(diff>=0?'高':'低')+' '+Math.abs(diff).toFixed(1)+' 个百分点。'+verdict+'</div>'+
+    runNote+
+    (n<78?'<div class="note">这次只考了 '+n+' 道，题少，差 '+tol+' 个百分点以内都可能只是运气。想认真比，回上面选「真题 78 道」再跑一遍。</div>':'')+
+    confLine+
+    (mn?'<div class="note">其中 <b>'+mn+'</b> 道题，光翻出一条不算答完（比如「两台电脑内存加起来」），'+'得几条都在前五才算全中：这次 <b>'+m5+' / '+mn+'</b>。这一栏不影响上面的总分，是单独一块能力。</div>':'')+
+    (negN?'<div class="note">'+negLine+'</div>'+negWeakLine:'')+
+    '<div class="note">你的库里 '+DATA.corpus_n+' 条记忆，每题只看前 5 条，等于只看 '+(100*5/DATA.corpus_n).toFixed(0)+'%。所以「没排第一」不等于「找不到」。</div>'+
+    '<div class="note">这次排序：<b>'+(runtune?TUNE_LABEL[runtune]:'按库自己的（这份分数是拖文件判的，没动你的库）')+'</b>'+
+      (runtune&&runtune!=='meaning'?'　—— 这一档和榜上我们那个数不是同一口径，别直接比。':'')+'</div>'+
+    gateLine+
+    '<div class="note">你这套配置：<b>'+(curLib()?esc(curLib()):'（没读到，空着）')+'</b>'+
+      (curLib()?'':'　—— 同名的库换个向量模型，分数能差十几分；想让人看懂这个分，可以在上传那页手填一句。')+'</div>'+
+    '<div class="kv" style="margin-top:16px">'+bd+'</div></div>'+
+    fbCard();
+}
+
+// —— 反馈：把成绩交给作者 ——
+function fbCard(){
+  return '<div class="card" style="margin-top:14px;border-color:var(--accent-line);background:var(--accent-bg)">'+
+    '<div class="lab">下一步，你自己选</div>'+
+    '<div style="font-size:17px;margin:6px 0 2px"><b>要不要把这份成绩公开出去？</b></div>'+
+    '<div class="note">上传后，别人能看到你的分数，作者能拿它改进题目（比如把太偏的题改掉）。'+
+    '不想发也完全可以，你可以只存到自己电脑上，什么都不传。<b>没有 GitHub 账号就直接点下面第一个，效果一样。</b></div>'+
+    '<button class="bigbtn" onclick="saveResult()">存成文件（不用账号，推荐）</button>'+
+    '<div class="subbtns">'+
+      '<button onclick="submitResult()">有 GitHub 账号，传到项目里</button>'+
+      '<button onclick="previewIssue()">先看看要发什么</button>'+
+    '</div>'+
+    '<div id="fbmsg"></div>'+
+  '</div>';
+}
+
+function fenced(){
+  const r = lastResult;
+  return Object.keys(r.ranks).sort().map(k=>k+':'+r.ranks[k]).join(' ');
+}
+
+function issueBody(){
+  const r = lastResult;
+  const rows = BAND_ORDER.filter(b=>r.bands[b])
+    .map(b=>'| '+DATA.bands[b]+' | '+r.bands[b][0]+' / '+r.bands[b][1]+' |');
+  rows.push('| 库里没有（会不会编） | '+(r.negN? (r.negN-r.negAnswered)+' / '+r.negN+' 拒答' : '未测')+' |');
+  return [
+    '### 我的成绩',
+    '',
+    '- 第一名命中：**'+r.hit+' / '+r.n+'（'+r.rate+'%）**',
+    '- 标准线（Qwen3-Embedding-0.6B）：'+std.at1+'%',
+    '- 差：'+(r.diff>=0?'+':'')+Number(r.diff).toFixed(1)+' 个百分点',
+    '',
+    '### 各档明细',
+    '',
+    '| 档 | 命中 |',
+    '|---|---|',
+    rows.join('\n'),
+    '',
+    '### 每题名次（题号:名次，99 = 前五名都没找到）',
+    '',
+    '```',
+    fenced(),
+    '```',
+    '',
+    '### 环境',
+    '',
+    '- 提交时间：'+r.when,
+    '- 题库版本：'+DATA.build+'（语料 '+DATA.corpus_n+' 条 / 真题 '+DATA.questions.filter(q=>q.id.charAt(0)!=='N').length+' / 假题 '+DATA.neg.length+'）',
+    '',
+    '---',
+    '由「记忆库评测器」网页自动生成。**只含题号与名次，不含题目原文，也不含任何记忆内容。**',
+    '如果愿意补一句：你的库大概多少条记忆、用什么检索方式（关键词 / 向量 / 混合），作者算分时更好归类。'
+  ].join('\n');
+}
+
+function issueURL(){
+  const r = lastResult;
+  const title = '[成绩] '+r.rate+'% @1 · '+r.n+' 题 · '+r.when.slice(0,10);
+  return 'https://github.com/masker-hash/memory-bench-scores/issues/new'
+    + '?title='+encodeURIComponent(title)
+    + '&body='+encodeURIComponent(issueBody());
+}
+
+function previewIssue(){
+  document.getElementById('fbmsg').innerHTML =
+    '<div class="note">下面就是将要写进 GitHub 的全部内容。你点了上传之后，浏览器会打开一个新窗口，'+
+    '里面已经填好，只要点最下面那个绿色按钮 Submit 就发布出去了（需要登录 GitHub）。</div>'+
+    '<div class="pre">'+issueBody().replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
+}
+
+function submitResult(){
+  const url = issueURL();
+  if(url.length > 7500){
+    document.getElementById('fbmsg').innerHTML =
+      '<div class="note" style="color:var(--warn)">这次的内容太长，浏览器地址栏放不下。'+
+      '请改用「不上传，只存到我电脑」，把文件发给作者，一样算数。</div>';
+    return;
+  }
+  window.open(url,'_blank');
+  document.getElementById('fbmsg').innerHTML =
+    '<div class="note">已经在新窗口打开 GitHub。那边页面是填好的，滚到底点一次 <b>Submit new issue</b> 就完成。'+
+    '没有 GitHub 账号的话，用下面那个按钮把文件存下来发给作者也一样。</div>';
+}
+
+function saveResult(){
+  dl('我的记忆库成绩.json', {
+    submit_time: lastResult.when,
+    bench: DATA.build,
+    hit: lastResult.hit, n: lastResult.n, at1: Number(lastResult.rate),
+    runs: lastResult.runs || 1, median_at1: lastResult.median || Number(lastResult.rate),
+    spread: lastResult.spread || 0,
+    absent_answered: lastResult.negAnswered, absent_total: lastResult.negN,
+    lib: lastResult.lib || '',
+    bands: lastResult.bands,
+    ranks: lastResult.ranks
+  });
+  document.getElementById('fbmsg').innerHTML =
+    '<div class="note">已存到你的下载文件夹，文件名「我的记忆库成绩.json」。把这个文件发给作者就行。</div>';
+}
+
+
+// —— 下载 ——
+function dl(name, obj){
+  const b = new Blob([JSON.stringify(obj,null,1)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = name; a.click();
+}
+function dlCorpus(){
+  const lines = (DATA.corpus||[]).map(c=>JSON.stringify({id:c.id, title:c.title, content:c.content, t:c.t||''}));
+  const b = new Blob([lines.join('\n')], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = '118条语料.jsonl'; a.click();
+}
+function dlQuestions(){
+  const pos = DATA.questions.map(q=>({id:q.id, band:q.band, q:q.q, gold:q.gold}));
+  const neg = DATA.neg.map(q=>({id:q.id, band:'absent', q:q.q, gold:[]}));
+  dl('92道题.json', pos.concat(neg));
+}
+function dlFormat(){
+  dl('结果格式样例.json', [
+    {id:'F01', top:['m003','m010','m002','m001','m004']},
+    {id:'F02', top:['m002','m057','m004']}
+  ]);
+}
+</script>
+<script type="text/plain" id="agentmd">
+# 给 AI 的任务：把「记忆库评测题库」挂到我的记忆库上
+
+> 这份文件是写给 AI 执行者（Claude Code / Cursor / 豆包 / 任意 agent）看的。
+> 人是不会看这么多细节的，你替他把活干完，最后交回一个文件。
+
+---
+
+## 0. 一句话目标
+
+用 118 条虚构记忆当考题，拿我在最后指定的那些题去问我的记忆库，产出一个 `result.jsonl`。
+
+评测器只算两个数：**78 道真题里第一名命中几道**、**14 道「库里答不出来」的题它会不会照样给条目**。
+
+## 1. 你拿到的文件
+
+| 文件 | 行数 | 每行是什么 |
+|---|---|---|
+| `corpus.jsonl` | 118 | `{"id":"m001","title":"…","content":"…"}` —— 要写进记忆库的测试记忆 |
+| `questions.jsonl` | 78 | `{"id":"F01","band":"fact","q":"…","gold":["m003"]}` —— 真题，有标准答案 |
+| `questions_absent.jsonl` | 14 | `{"id":"N01","band":"absent","q":"…"}` —— 库里没有，正确做法是**不返回** |
+| `sample.jsonl` | 1 | 输出格式样例 |
+
+`gold` 是标准答案的记忆编号。**它是给你看的，不许喂给被测系统。**
+
+## 2. 你要交回什么
+
+一个 `result.jsonl`，一行一题，92 行（78 真题 + 14 假题）：
+
+```
+{"id":"F01","top":["m003","m010","m002"]}
+{"id":"N01","top":[]}
+```
+
+`top` 是检索出来的记忆编号，按相关度**从高到低**，最多 5 个。
+`N01–N12` 这 12 行也必须出现——`top` 是空数组，才说明它没硬编。
+
+## 3. 必须先满足的六条硬约束
+
+做错任何一条，分数都作废：
+
+- **R1 写入要带标记。** 每条语料写入时打上标签 `bench-<id>`（tag / label / metadata / 任何能存的字段都行）。检索结果里必须能凭这个标记或原文反查回 `m001` 这种编号。做不到反查，就没法判分。
+- **R2 只取前 5。** 库返回 3 条就写 3 条，**不许补齐**，不许自己编编号。
+- **R3 没有就返回空。** 问的这东西库里没有时，`top` 必须是 `[]`。别为了好看让它硬凑 5 条——14 道假题考的就是这个。
+- **R4 别用答案作弊。** 不要把 `gold` 写进查询、不要按 gold 过滤结果。
+- **R5 别改题库。** 语料和题目一个字都别动。测试记忆测完再删，别中途清库。
+- **R6 逐题独立查。** 每个问题各查一次，不要在一个对话会话里连着问（前一句的上下文会污染后一句）。
+
+## 4. 先判断走哪条路（三条，从省事往下排）
+
+### A. 我的库有 HTTP 接口（首选）
+
+先探测，别猜：
+
+```bash
+curl -s -m 8 "http://127.0.0.1:7788/v1/search?q=测试&k=1"
+```
+
+- 返回 JSON → 走这条。常见端点：`/v1/search?q=&k=`（查）、`/v1/memories`（写，POST）。
+- 连不上 → 看进程在不在：`tasklist | findstr python` / `ps aux | grep -i mnemo`，端口：`netstat -ano | findstr 7788`。
+- 401/403 → 需要令牌，试 `?token=…`、`Authorization: Bearer …`、`x-mnemo-token: …` 三种。
+- 接口不认识 `/v1/search` → 读它的 OpenAPI：`curl http://127.0.0.1:7788/openapi.json`，按里面的路径改。
+
+Z.mnemo 的已知情况：查 `GET /v1/search?q=&k=&scope=&mode=`，写 `POST /v1/memories`，
+鉴权三种都认（Bearer / x-mnemo-token / query 里的 token）。
+
+**Z.mnemo 必读**：写要带 `scope=bench`，问也必须带 `scope=bench` —— 它「不限域的检索」把 bench
+整段排除（怕测试语料混进主人自己的记忆）。写进 bench、问不带域 = 每次都 0 条、跑完 0.0%，
+看着像库不能用，其实是问错了地方。这个页面自己已经这么问了，你写脚本时别漏。
+
+### B. 我的库只有命令行
+
+先 `--help` 看有没有 `search`、`query`、`recall` 之类的子命令，再写个循环调用。注意：
+每次调用要有超时，92 次串行可能要几分钟；并行别超过 4 路（很多本地库是单线程的）。
+
+### C. 我的库就是一个 Python 包 / 一个类
+
+直接 import 它，调它的 `search()` / `query()`。这是最好办的一种：不用管接口、不用管跨站。
+
+## 5. 先自检，再跑全量
+
+**别一口气跑 92 题。** 按顺序做这三步，任何一步不过就先修：
+
+1. **写完抽一条**：拿 `m001` 的原文前 20 字去搜，看能不能把 `m001` 自己找回来。
+   找不回来 = 写入没生效，或标记没存上，后面全是白测。
+2. **跑 3 道 `fact` 档的题**：`top[0]` 是不是 `gold[0]`？3 道里一道都不中，先怀疑接口粒度（见下）。
+3. **抽 2 道 `N` 题**：返回是不是空？返回了东西说明这库不会拒答——这不影响你继续跑，但那 12 行照实写。
+
+第 1 步在页面上有个一键版：「先花 10 秒：确认『写的』和『问的』是同一个地方」——只读、不写库，
+拿 3 条语料的开头去问它们自己，顺带说明「带域能问回、不带域问不回」这种差别。
+想先探探路的人点它，别让人干等三分钟才发现白跑。
+
+## 6. 六个实测踩过的坑（省你半天）
+
+1. **接口粒度能差 56 个百分点。** 同一个插件，传整句问话得 0 分，把问句切成关键词再问得 56 分。
+   先传整句；如果命中率明显异常（比如 10% 以下），换成关键词模式再跑一遍，两个结果都留着。
+2. **重复写入会被拒。** 118 条重跑一次会报错或去重，正常，别当成失败。
+3. **有些库不接受自定义时间戳。** 会导致记忆顺序和你以为的不一样，但评分只看命中，不影响。
+4. **写入和查询必须在同一个 scope / namespace / 用户下。** 写进默认库却去查 `bench` 分区，会全空。
+   真实案例（2026-12-11）：这个页面以前写带 `scope=bench`、问不带域，撞上 Z.mnemo「不限域检索排除 bench」，
+   同一个 118 条的库跑出 **0.0%**；补上 `scope=bench` 后同一库同一套题 **56.5%**。
+   判断方法：写完抽一条能搜回自己（见第 5 节第 1 步），搜不回就是这个问题，不是库坏了。
+5. **英文 BM25（只数字面命中，不懂意思）对中文恒 0。** 如果这库的分词器是英文的，中文查询基本废掉，换它的中文模式。
+6. **网页受跨站限制，你不受。** 浏览器里那个页面连不上本机服务是因为 CORS；你是本地脚本，直接 HTTP 就行——这是你可以代劳的最大一块。
+
+## 7. 交回结果
+
+三种都行：
+
+- 把 `result.jsonl` 拖到评测器网页的虚线框里；
+- 或直接跑仓库里的 `run_bench.py result.jsonl`；
+- 或把文件发给我，我自己拖。
+
+评测器会算：这次跑的真题里 @1 命中率、假题里有几道照样给了条目，再跟标准线（QWEN-RAG / Qwen3-Embedding-0.6B，78 道口径 64.1%）比。
+
+## 8. 干完回报这几句就够
+
+```
+库名 / 版本：
+走的是哪条路（A/B/C）：
+写进多少条、失败多少条：
+自检三步的结果：
+真题 @1：xx.x%（xx / 本次真题总数）
+假题拒答：x / 本次假题总数
+耗时：约 x 分钟
+有没有踩到上面 6 个坑里的哪个：
+```
+
+## 9. 顺手交一份成绩单（可选，但强烈建议）
+
+除了 `result.jsonl`，在仓库根目录放一个 `memory-bench.json`，别人就能在评测页的横评里一键把你加进去：
+
+```json
+{
+  "name": "你的库名",
+  "at1": 62.5,
+  "at3": 91.7,
+  "at5": 93.8,
+  "hard": "3/12",
+  "note": "一句话说明你测的是哪一层（向量层 / 带大模型重排 / 关键词兜底）。"
+}
+```
+
+`at1` 必须是数字（百分比，不要带 %）。评测页会去 `raw.githubusercontent.com/你的名/仓库/HEAD/memory-bench.json` 读它，读不到就会提示「这个仓库还没跑过这套题」。
+
+## 10. 分数要跑三次，只跑一次不作数
+
+同一份 118 条语料、同一套 62 道题（v2.3 老口径）、同一套配置，**在三个全新数据目录里各跑一次，第一名命中是 48.4% / 35.5% / 35.5%**（极差 13 个点，2026-12-10 实测）。这两个数与「越新/越重要」两路排序权重有关；把这两路关掉（**现在新库开箱就是这个**）后，2026-12-11 又拿三个全新库各跑一次：**56.5% / 56.5% / 56.5%**，而且逐题答对的是同一批、说「没把握」的题也一模一样。所以：**排序权重决定了你落在 35 还是 56，一旦对了就不随换库飘。**
+
+所以要这样交：
+
+1. 清空重灌三次（三个独立数据目录），各跑一遍，取**中位数**；
+2. 把**抖动**（最大 − 最小）一起报出来；
+3. 只跑一次也能交，但要标「1 次」——**小于 13 点的差距不算差距**；
+4. 成绩文件里带 `runs` / `median_at1` / `spread` 三个字段，上传时一起传（页面会自动记）。
+   2026-12-11 起还带 `unsure` / `shaky`：这库自己说「很可能没有」「有点勉强」的题数。
+   有这个能力的库照实报（0 也算，0 = 从不示弱）；没有这能力的整项留空，榜上显示「—」。
+</script>
+<script id="tgtjs">
+/* ===== 横评：默认只跟 QWEN-RAG 比；可加内置系统，也可粘 GitHub 地址读别人的成绩单；最多 5 个 ===== */
+const MAXT = 5, LSKEY = 'memorybench_targets_v1';
+/* 对比对象的口语名字 + 一句人话（小白不看英文也知道是谁） */
+const SHORT = {qwen:'及格线 QWEN-RAG', mem0:'Mem0（国外开源）', mnemo:'Z.mnemo（我做的）', lex:'笨办法一 · 只查字', vec:'笨办法二 · 乱编号'};
+const WHO = {
+  qwen:  '别人家的。阿里出的模型，判断两句话意思像不像，公认好用，所以当及格线。',
+  mem0:  '别人家的。国外开源记忆库，用得最多，拿它看外面的水平。',
+  mnemo: '我们自己做的这套记忆库。要测的就是它。',
+  lex:   '不是产品，是我们的对照件：只数字在不在，不懂意思。',
+  vec:   '不是产品，更笨的对照件：字随便编号再比像不像。'
+};
+const CUSTOM = {};
+let TARGETS = ['qwen'];
+try {
+  const s = JSON.parse(localStorage.getItem(LSKEY) || '[]');
+  if (Array.isArray(s)) {
+    const ok = s.filter(k => DATA.systems.some(x => x.key === k) || typeof k === 'string');
+    if (ok.length) TARGETS = ok.slice(0, MAXT);
+  }
+} catch (e) {}
+function tgtSave(){ try { localStorage.setItem(LSKEY, JSON.stringify(TARGETS)); } catch (e) {} }
+function tgtSys(k){ return DATA.systems.find(s => s.key === k) || CUSTOM[k] || null; }
+function tgtShort(s){ return SHORT[s.key] || (s.name || '').replace(/（.*?）/g, '').replace(/^标准线 · /, ''); }
+function tgtMsg(t){ const el = document.getElementById('ghmsg'); if (el) el.innerHTML = t; }
+
+function renderTgt(){
+  const bar = document.getElementById('tgtbar');
+  if (!bar) return;
+  bar.innerHTML = '';
+  TARGETS.forEach(k => {
+    const s = tgtSys(k);
+    if (!s) return;
+    const b = document.createElement('span');
+    b.className = 'tchip on';
+    b.innerHTML = tgtShort(s) + ' <i>×</i>';
+    b.title = '点 × 去掉';
+    b.querySelector('i').onclick = () => {
+      if (TARGETS.length <= 1) { tgtMsg('至少留一个对比对象，不然没有横评了。'); return; }
+      TARGETS = TARGETS.filter(x => x !== k); tgtSave(); renderTgt(); tgtMsg('');
+    };
+    bar.appendChild(b);
+  });
+  if (TARGETS.length < MAXT) {
+    DATA.systems.forEach(s => {
+      if (TARGETS.includes(s.key)) return;
+      const b = document.createElement('span');
+      b.className = 'tchip';
+      b.textContent = '＋ ' + tgtShort(s);
+      b.onclick = () => { TARGETS.push(s.key); tgtSave(); renderTgt(); tgtMsg(''); };
+      bar.appendChild(b);
+    });
+  }
+
+  const host = document.getElementById('cmptable');
+  if (!host) return;
+  const me = (typeof lastResult !== 'undefined' && lastResult) ? lastResult : null;
+  let rows = '';
+  if (me) {
+    rows += '<tr class="me"><td>你（刚跑的那次）<div class="note" style="margin:2px 0 0">' + me.n +
+            ' 道真题' + (me.negN ? ' · 假题拒答 ' + (me.negN - me.negAnswered) + '/' + me.negN : '') +
+            '</div></td><td class="num">' + me.rate + '%</td><td class="num">—</td><td class="num">' +
+            (me.negN ? (me.negAnswered + '/' + me.negN) : '未测') + '</td></tr>';
+  }
+  TARGETS.forEach(k => {
+    const s = tgtSys(k);
+    if (!s) return;
+    const d = me ? (me.rate - s.at1) : null;
+    const dTxt = d === null ? '' : (d >= 0 ? '+' : '') + Number(d).toFixed(1) + ' 个百分点';
+    rows += '<tr><td><b>' + tgtShort(s) + '</b>' +
+            (k === 'qwen' ? '<div class="note" style="margin:2px 0 0">及格线。比它低，说明还差一截。</div>' : '') +
+            (k === 'mnemo' ? '<div class="note" style="margin:2px 0 0">我们自己做的。这一行代表我们。</div>' : '') +
+            (s.gh ? '<div class="note" style="margin:2px 0 0">' + s.gh + '</div>' : '') +
+            '</td><td class="num">' + s.at1 + '%</td>' + (me ? '<td class="num">' + dTxt + '</td>' : '') +
+            '<td class="num">' + (s.hard || '—') + '</td></tr>';
+  });
+  const head = '<tr><th>对比对象</th><th style="text-align:right">第一名命中</th>' +
+               (me ? '<th style="text-align:right">和你差</th>' : '') +
+               '<th style="text-align:right">14 道假题仍给答案</th></tr>';
+  host.innerHTML = '<table class="cmp"><thead>' + head + '</thead><tbody>' + rows + '</tbody></table>' +
+                   '<div class="note">' + (me
+                     ? (TARGETS.length > 1 ? '' : '现在只跟 <b>' + (tgtSys(TARGETS[0]) ? tgtShort(tgtSys(TARGETS[0])) : '') +
+                       '</b> 比。想加别的，点上面的「＋」，或粘一个 GitHub 地址。')
+                     : '<b>你还没跑，所以这张表里没有你。</b>上面随便挑一条路跑一次，表格会自己多一行「你」、多一列「和你差」。') +
+                   '</div>';
+}
+
+async function addByGithub(){
+  const el = document.getElementById('ghurl');
+  const raw = (el && el.value || '').trim();
+  if (!raw) { tgtMsg('先粘一个地址进来，比如 <code>github.com/用户名/仓库名</code>。'); return; }
+  const m = raw.match(/(?:github\.com\/)?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/);
+  if (!m) { tgtMsg('这个不像 GitHub 地址。形如 <code>github.com/用户名/仓库名</code>。'); return; }
+  const owner = m[1], repo = m[2].replace(/\.git$/, '');
+  if (TARGETS.length >= MAXT) { tgtMsg('已经 5 个了，先去掉一个再加。'); return; }
+  tgtMsg('正在去 ' + owner + '/' + repo + ' 找成绩单…');
+  const urls = [
+    'https://raw.githubusercontent.com/' + owner + '/' + repo + '/HEAD/memory-bench.json',
+    'https://raw.githubusercontent.com/' + owner + '/' + repo + '/main/memory-bench.json',
+    'https://cdn.jsdelivr.net/gh/' + owner + '/' + repo + '@main/memory-bench.json'
+  ];
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      if (!r.ok) continue;
+      const j = await r.json();
+      if (typeof j.at1 !== 'number') throw new Error('not a result');
+      const key = 'gh:' + owner + '/' + repo;
+      // 名字优先用 GitHub 仓库名；它自己起的名字放小字里，只在没有仓库名时才顶上
+      CUSTOM[key] = { key: key, name: owner + '/' + repo, self: j.name || '',
+                      at1: j.at1, at3: j.at3, at5: j.at5,
+                      hard: j.hard || '—',
+                      note: (j.note || '') + (j.name ? '（它自己写的是「' + j.name + '」）' : ''),
+                      gh: 'github.com/' + owner + '/' + repo };
+      if (!TARGETS.includes(key)) TARGETS.push(key);
+      tgtSave(); renderTgt();
+      tgtMsg('已加入 <b>' + CUSTOM[key].name + '</b>（' + j.at1 + '%）。名字按 GitHub 仓库来。');
+      return;
+    } catch (e) {}
+  }
+  tgtMsg('这个仓库里没找到成绩单 <code>memory-bench.json</code>。让它先跑一遍题库——首页「改用 AI 帮你跑」能让它跑完并生成这个文件，把文件提交到仓库根目录，再回来加。');
+}
+</script>
+<script>
+const _score0 = score;
+function reopenSetup(){
+  if (setupwrap) setupwrap.style.display='block';
+  if (connectedbar) connectedbar.style.display='none';
+  try { if (typeof qset==='function') qset(QSET); } catch(e) {}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function markConnected(info){
+  if (setupwrap) setupwrap.style.display='none';
+  if (connectedbar) connectedbar.style.display='block';
+  const ci=document.getElementById('conninfo');
+  if (ci && info) ci.textContent=info;
+}
+score = function(t){ _score0(t);
+  const _er=document.getElementById('emptyres'); if(_er) _er.style.display='none';
+  renderTgt();
+  if (typeof t === 'string') {
+    try { localStorage.setItem('mb_last_v2', t);
+          localStorage.setItem('mb_last_ts', String(Date.now())); try{renderScard()}catch(e){}
+          // 跑了几次 / 中位 / 抖动：另一页（榜单）上传时要带上，不重新算一遍
+          // 2026-12-11：每一跑都留一条，报告页的「历史报告」就按这些排
+          try{
+            var _h=JSON.parse(localStorage.getItem('mb_hist')||'[]');
+            // 2026-12-11：每条历史都存完整一份（含逐题名次），报告页点开就是那次的全报告
+            _h.push({
+              ts: Date.now(),
+              rate: (lastResult && lastResult.rate!=null) ? Number(lastResult.rate) : null,
+              n: (lastResult && lastResult.n) || (JSON.parse(t)||[]).length,
+              at3: (lastResult && lastResult.at3!=null) ? Number(lastResult.at3) : null,
+              lib: (typeof curLib==='function' ? curLib() : '') || '',
+              mode: (typeof MODE!=='undefined' ? String(MODE) : ''),
+              qset: (typeof QSET!=='undefined' ? String(QSET) : ''),
+              runs: (lastResult && lastResult.runs) || 1,
+              med: (lastResult && lastResult.median!=null) ? lastResult.median : null,
+              spread: (lastResult && lastResult.spread) || 0,
+              negN: (lastResult && lastResult.negN!=null) ? lastResult.negN : null,
+              negAnswered: (lastResult && lastResult.negAnswered!=null) ? lastResult.negAnswered : null,
+              gate: (lastResult && lastResult.gate) ? lastResult.gate : null,
+              bands: (lastResult && lastResult.bands) || null,
+              multiN: (lastResult && lastResult.multiN!=null) ? lastResult.multiN : null,
+              multi5: (lastResult && lastResult.multi5!=null) ? lastResult.multi5 : null,
+              ranks: (lastResult && lastResult.ranks) || null
+            });
+            if(_h.length>50) _h=_h.slice(-50);
+            localStorage.setItem('mb_hist', JSON.stringify(_h));
+          }catch(e){}
+          localStorage.setItem('mb_last_meta', JSON.stringify({
+            runs: (lastResult&&lastResult.runs)||1,
+            median_at1: (lastResult&&lastResult.median)||0,
+            spread: (lastResult&&lastResult.spread)||0,
+            // 2026-12-11：库自己说「很可能没有 / 有点勉强」的题数，榜单上传时要带（null 表示这库没这字段）
+            unsure: (lastResult && lastResult.lowN!=null) ? lastResult.lowN : null,
+            shaky: (lastResult && lastResult.midN!=null) ? lastResult.midN : null,
+            // 2026-12-11（21aw）：这库的门限是哪套（new/old/custom/null），榜单要显示
+            gate: (lastResult && lastResult.gate) ? lastResult.gate : null
+          })); } catch(e) {}
+  }
+  const ts=new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  markConnected('上次跑分：' + ts + '。想再跑一次就点右边；换库去「接入记忆库」。');
+};
+renderTgt();
+try {
+  const saved = localStorage.getItem('mb_last_v2');
+  if (saved) {
+    score(saved);
+    const ts = Number(localStorage.getItem('mb_last_ts') || Date.now());
+    markConnected('上次跑分：' + new Date(ts).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + '。想再跑一次就点右边；换库去「接入记忆库」。');
+  }
+} catch(e) {}
+(function(){
+  const h=(location.hash||'').replace('#','');
+  if (h==='ai' || h==='api') {
+    if (setupwrap) setupwrap.style.display='block';
+    if (connectedbar) connectedbar.style.display='none';
+    pickMode(h);
+    setTimeout(()=>{ const el=document.getElementById(h==='ai'?'stepai':'step2');
+                     if (el) el.scrollIntoView({block:'center'}); }, 60);
+  }
+})();
+</script>
+<script>
+/* ===== 加在最后：改前/改后对比 + 跑前估算 + 跑起来的计时 ===== */
+
+// 1) 耗时的数字跟着题库条数走，不写死
+(function(){
+  const el=document.getElementById('estapi');
+  if(el && typeof DATA!=='undefined' && typeof estText==='function'){
+    el.innerHTML=estText();
+  }
+  if (typeof qset==='function') qset(QSET);   // 把上次选的题量恢复出来、并且高亮
+})();
+
+// 2) 计时器
+function fmtDur(ms){
+  const s=Math.round(ms/1000), m=Math.floor(s/60), r=s%60;
+  if(!m) return r+' 秒';
+  return r ? (m+' 分 '+r+' 秒') : (m+' 分');
+}
+let _clockT0=0, _clockTick=null, _clockBudget=0;
+function startClock(budgetSec){
+  if(_clockTick) return;
+  _clockT0=Date.now(); _clockBudget=budgetSec;
+  let box=document.getElementById('etarun');
+  if(!box){
+    box=document.createElement('div'); box.id='etarun'; box.className='note';
+    const rl=document.getElementById('runlog'); rl.parentNode.insertBefore(box, rl);
+  }
+  box.style.display='block';
+  const tick=()=>{
+    const used=(Date.now()-_clockT0)/1000;
+    const left=Math.max(0,_clockBudget-used);
+    box.innerHTML='<b>已经跑了 '+fmtDur(Date.now()-_clockT0)+'</b>，'+
+      (left>10 ? '按本机模型估还要 '+fmtDur(left*1000)+' 左右（估得粗，以实际为准，别关页面）'
+               : '快到尾声了，别关页面。');
+  };
+  tick(); _clockTick=setInterval(tick,1000);
+}
+function stopClock(){
+  if(_clockTick){ clearInterval(_clockTick); _clockTick=null; }
+  const box=document.getElementById('etarun');
+  if(box && _clockT0) box.innerHTML='这一次从头到尾用了 <b>'+fmtDur(Date.now()-_clockT0)+'</b>。';
+}
+
+// 3) 把两次跑分存起来，最多留 6 次
+const HKEY='mb_hist_v2';
+function histLoad(){ try{ const s=localStorage.getItem(HKEY); const a=s?JSON.parse(s):[]; return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+function histSave(a){ try{ localStorage.setItem(HKEY, JSON.stringify(a.slice(-6))); }catch(e){} }
+function snap(r){
+  return {ts:r.when, rate:Number(r.rate), hit:r.hit, n:r.n,
+          bands:r.bands, negAnswered:r.negAnswered, negN:r.negN, ranks:r.ranks};
+}
+function sameRanks(a,b){ try{ return JSON.stringify(a)===JSON.stringify(b); }catch(e){ return false; } }
+
+// 4) 画对比卡
+function renderDiff(prev, now, savedNow){
+  // 对比卡挂到「你的成绩」那张卡的正下方、上传卡之前（#myres 每次重画，所以每次重新挂）
+  const my=document.getElementById('myres');
+  let box=document.getElementById('cmpdiff');
+  if(!box){ box=document.createElement('div'); box.id='cmpdiff'; }
+  if(my){ const anchor=my.children.length>1 ? my.children[1] : null; my.insertBefore(box, anchor); }
+  if(!now || !now.n || isNaN(Number(now.rate))){ box.innerHTML=''; box.style.display='none'; return; }
+  if(!prev){
+    box.style.display='block';
+    box.innerHTML='<div class="card" style="margin-top:14px;border-style:dashed;background:var(--soft)">'+
+      '<div class="lab">改前 / 改后</div>'+
+      '<div style="font-size:15.5px;margin:6px 0 2px">这是第一次跑，先记下这个分数当起点。</div>'+
+      '<div class="note">等你的库改过（换模型、加时间衰减、调排序……）再跑一次，这张卡会自动变成对比：'+
+      '总分涨了还是跌了、各档里哪一档变好哪一档变差、哪几道题从错变对、哪几道反而退步。</div></div>';
+    return;
+  }
+  const nr=Number(now.rate), pr=Number(prev.rate);
+
+  if(prev.n !== now.n || isNaN(pr)){
+    box.style.display='block';
+    box.innerHTML='<div class="card" style="margin-top:14px;border-color:var(--warn-line);background:var(--warn-bg)">'+
+      '<div class="lab">跟上一次比</div>'+
+      '<div style="font-size:16px;margin:6px 0 2px"><b>这两次不能直接比。</b></div>'+
+      '<div class="note">上一次跑了 '+prev.n+' 道，这次跑了 '+now.n+' 道，分母不一样，分数放一起会骗人。'+
+      '要么把上次那份结果文件按同样的题再跑一遍，要么就看下面这次自己的各档明细。</div></div>';
+    return;
+  }
+
+  const d=nr-pr;
+  const up=d>=0;
+  const noise=10;                                  // 78 道题的样本，±10 个百分点以内算噪声
+  const meaningful=Math.abs(d)>=noise;
+
+  // 各档
+  let rows='';
+  let fell=[], rose=[];
+  const BANDS=(typeof BAND_ORDER!=='undefined')?BAND_ORDER:Object.keys(now.bands);
+  BANDS.forEach(b=>{
+    const nb=now.bands[b]; if(!nb) return;
+    const pb=prev.bands[b]||[0,nb[1]];
+    const dd=nb[0]-pb[0];
+    if(dd<0) fell.push(DATA.bands[b]+'少了 '+(-dd)+' 道');
+    if(dd>0) rose.push(DATA.bands[b]+'多了 '+dd+' 道');
+    const col=dd>0?'var(--good)':(dd<0?'var(--bad)':'var(--sub)');
+    rows+='<tr><td>'+DATA.bands[b]+'</td>'+
+      '<td style="font-variant-numeric:tabular-nums">'+pb[0]+' / '+pb[1]+'</td>'+
+      '<td style="font-variant-numeric:tabular-nums"><b>'+nb[0]+' / '+nb[1]+'</b></td>'+
+      '<td style="color:'+col+';font-variant-numeric:tabular-nums">'+(dd>0?'+':'')+dd+'</td></tr>';
+  });
+  if(now.negN){
+    const pn=prev.negN? (prev.negN-prev.negAnswered) : null;
+    const nn=now.negN-now.negAnswered;
+    const dd=(pn===null)?null:nn-pn;
+    const col=(dd===null)?'var(--sub)':(dd>0?'var(--good)':(dd<0?'var(--bad)':'var(--sub)'));
+    rows+='<tr><td>库里没有（拒答）</td>'+
+      '<td style="font-variant-numeric:tabular-nums">'+(pn===null?'—':pn+' / '+prev.negN)+'</td>'+
+      '<td style="font-variant-numeric:tabular-nums"><b>'+nn+' / '+now.negN+'</b></td>'+
+      '<td style="color:'+col+';font-variant-numeric:tabular-nums">'+(dd===null?'—':(dd>0?'+':'')+dd)+'</td></tr>';
+  }
+
+  // 逐题：新答对 / 新答错 / 一直没对
+  const ids=Object.keys(now.ranks).filter(k=>k in (prev.ranks||{})).sort();
+  const newOk=[], newBad=[], still=[];
+  ids.forEach(k=>{
+    const o=now.ranks[k]===1, p=prev.ranks[k]===1;
+    if(o&&!p) newOk.push(k); else if(!o&&p) newBad.push(k); else if(!o&&!p) still.push(k);
+  });
+
+  // 一句话结论
+  let verdict;
+  if(sameRanks(prev.ranks, now.ranks)){
+    verdict='<b>这次的逐题名次跟上次完全一样</b>，八成是同一个结果文件又导入了一遍。要看得出来差别，得先把库改了再跑。';
+  } else if(d>=noise && fell.length){
+    verdict='总分涨了 '+d.toFixed(1)+' 个百分点，但<b>不是全面变好</b>：'+rose.join('、')+'，同时'+fell.join('、')+
+      '。涨的是拿一档换另一档换来的，得看你在意哪一档。';
+  } else if(d>=noise){
+    verdict='涨了 '+d.toFixed(1)+' 个百分点。这套题 78 道，±10 个百分点以内算噪声，'+
+      '这次超出了噪声，而且各档里没有哪一档退步——<b>算真变好了</b>。';
+  } else if(d<=-noise){
+    verdict='掉了 '+Math.abs(d).toFixed(1)+' 个百分点，超出噪声，<b>这是明显退步</b>。先看是哪一档掉的。';
+  } else {
+    verdict='差了 '+Math.abs(d).toFixed(1)+' 个百分点。这套题只有 78 道，±10 个百分点以内分不出高下，'+
+      '<b>光看总分说不出改得好还是改坏了</b>。真要看变化，就看下面逐题：这次多答对 '+newOk.length+
+      ' 道、多答错 '+newBad.length+' 道。';
+  }
+
+  const chipList=(ids,color)=>{
+    const shown=ids.slice(0,15), more=ids.length-shown.length;
+    return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px">'+
+      shown.map(k=>'<span style="font-size:12.5px;line-height:1.7;padding:1px 7px;border-radius:var(--r-sm);border:1px solid '+color+';color:'+color+';font-variant-numeric:tabular-nums">'+k+'</span>').join('')+
+      (more>0?'<span style="font-size:12.5px;color:var(--sub);padding:1px 4px">…还有 '+more+' 道</span>':'')+
+      '</div>';
+  };
+
+  box.style.display='block';
+  box.innerHTML=
+    '<div class="card" style="margin-top:14px;border-color:var(--accent-line);background:var(--accent-bg)">'+
+      '<div class="lab">跟上一次比 · 改前 / 改后</div>'+
+      '<div style="font-size:29px;font-weight:700;letter-spacing:-.6px;margin:6px 0 2px">'+
+        pr.toFixed(1)+'% <span style="color:var(--sub);font-weight:400">→</span> '+nr.toFixed(1)+'%'+
+        '<span style="font-size:15px;font-weight:600;margin-left:10px;color:'+(meaningful?(up?'var(--good)':'var(--bad)'):'var(--sub)')+'">'+
+        (up?'+':'')+d.toFixed(1)+' 个百分点'+(meaningful?'':'（噪声范围内）')+'</span></div>'+
+      '<div class="note">上一次跑分：'+(prev.ts||'（时间没存）')+'；这一次：'+(now.when||'')+'。</div>'+
+      '<table style="width:100%;border-collapse:collapse;margin-top:14px;font-size:14px">'+
+        '<tr><th>档</th><th>上次</th><th>这次</th><th>变化</th></tr>'+rows+'</table>'+
+      '<div style="margin-top:16px;font-size:14px">'+
+        (newOk.length?'<div>这次新答对 <b style="color:var(--good)">'+newOk.length+'</b> 道'+chipList(newOk,'var(--good)')+'</div>':'')+
+        (newBad.length?'<div style="margin-top:12px">这次反而答错 <b style="color:var(--bad)">'+newBad.length+'</b> 道'+chipList(newBad,'var(--bad)')+'</div>':'')+
+        (still.length?'<div style="margin-top:12px;color:var(--sub)">两次都没答对 '+still.length+' 道'+chipList(still,'var(--mute)')+'</div>':'')+
+        (!newOk.length&&!newBad.length?'<div style="color:var(--sub)">逐题名次有变，但对的还是那些、错的还是那些。</div>':'')+
+      '</div>'+
+      '<div class="note" style="margin-top:12px;color:var(--ink)">'+verdict+'</div>'+
+      '<div class="note">想清掉这份历史、从头比，点右边。<button style="margin-left:6px" onclick="resetHist()">清掉历史</button></div>'+
+    '</div>';
+}
+function resetHist(){
+  try{ localStorage.removeItem(HKEY); localStorage.removeItem('mb_last_v2'); localStorage.removeItem('mb_last_ts'); }catch(e){}
+  const box=document.getElementById('cmpdiff'); if(box){ box.innerHTML=''; box.style.display='none'; }
+  alert('历史清掉了。下一次跑分将作为新的起点。');
+}
+
+// 5) 每次新跑分：跟历史最后一次比，然后把它存进去
+(function(){
+  const _score2=score;
+  score=function(t){
+    let prev=null, hist=histLoad();
+    if(hist.length) prev=hist[hist.length-1];
+    const out=_score2(t);
+    try{
+      if(lastResult && lastResult.n){
+        renderDiff(prev, lastResult, true);
+        hist.push(snap(lastResult));
+        histSave(hist);
+      }
+    }catch(e){}
+    return out;
+  };
+})();
+
+// 6) 刷新页面恢复成绩时，也把「跟上一次比」显示出来（不再写一次历史）
+(function(){
+  try{
+    if(localStorage.getItem('mb_last_v2') && typeof lastResult!=='undefined' && lastResult && lastResult.n){
+      const hist=histLoad();
+      if(hist.length>=2) renderDiff(hist[hist.length-2], lastResult, false);
+    }
+  }catch(e){}
+})();
+
+// 7) 跑起来之后开始计时（两条路都管）
+(function(){
+  const rd=window.runDirect;
+  if(typeof rd==='function'){
+    window.runDirect=async function(){
+      startClock(QSET===12?120:QSET===92?480:QSET===78?360:270);
+      try{ return await rd.apply(this,arguments); } finally { stopClock(); }
+    };
+  }
+  const ra=window.runAskOnly;
+  if(typeof ra==='function'){
+    window.runAskOnly=async function(){
+      startClock(QSET===12?120:QSET===92?480:QSET===78?360:270);
+      try{ return await ra.apply(this,arguments); } finally { stopClock(); }
+    };
+  }
+})();
+</script>
+<!-- 上传/反馈面板：右下角一个大按钮。点开先逐条说清「传什么、不传什么」，用户确认后才上传。
+     地址只在页面 <head> 里那一行 MB_UPLOAD_BASE（指向收集服务，默认 NAS）。服务没开时自动降级成「只存到电脑」。 -->
+<style>
+#fbBtn{position:static;font:inherit;font-size:13.5px;font-weight:600;
+  padding:9px 16px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card);color:var(--sub);cursor:pointer;
+  display:inline-flex;align-items:center;
+  gap:8px;text-align:center;line-height:1.35;white-space:nowrap}
+#fbBtn:hover{border-color:var(--accent);color:var(--accent)}
+#fbBtn span{white-space:nowrap}#fbBtn small{display:inline;font-size:12px;font-weight:400;opacity:.85;white-space:nowrap}
+.fbMask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:140;
+  align-items:center;justify-content:center;padding:20px}
+.fbMask.on{display:flex}
+.fbBox{background:var(--card);border-radius:var(--r-md);max-width:620px;width:100%;padding:26px 28px;
+  box-shadow:var(--sh-2);max-height:92vh;overflow:auto}
+.fbBox h3{margin:0 0 8px;font-size:21px}
+.fbBox .fbsub{margin:0 0 14px;font-size:14.5px;color:var(--sub);line-height:1.75}
+.fbWhat{border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px;margin:0 0 14px;background:var(--card-2)}
+.fbWhat div{font-size:14px;line-height:1.95}
+.fbWhat .no{color:var(--bad-ink)}
+.fbWhat .yes{color:var(--good-ink)}
+.fbWhat .tip{color:var(--sub);font-size:13px;margin-top:8px;line-height:1.7}
+.fbfp{font-size:12.5px;color:var(--sub);line-height:1.7;margin:-4px 0 2px}
+.fbfp code{background:var(--code-bg);border-radius:var(--r-sm);padding:1px 5px;font-size:12px}
+.fbnick{font-size:12.5px;color:var(--sub);line-height:1.7;margin-top:6px}
+.fbnick b{color:var(--accent)}
+.fbl{display:block;font-size:13.5px;color:var(--sub);margin:12px 0 6px}
+.fbBox input[type=text],.fbBox textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:var(--r-sm);
+  font:inherit;font-size:14.5px;box-sizing:border-box}
+.fbBox textarea{min-height:70px;line-height:1.7;resize:vertical}
+.fbActs{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.fbActs button{font-family:inherit;font-size:14.5px;padding:12px 18px;border-radius:var(--r-sm);cursor:pointer;
+  border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.fbActs button.main{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:600}
+.fbActs button.main:disabled{opacity:.6;cursor:default}
+.fbMsg{font-size:14px;margin-top:12px;min-height:20px;line-height:1.7}
+.fbMsg.ok{color:var(--good-ink)}
+.fbMsg.bad{color:var(--bad)}
+.fbfoot{max-width:1080px;margin:0 auto;padding:26px 24px 58px;display:flex;justify-content:center}
+@media(min-width:821px){
+  body{min-height:100vh;display:flex;flex-direction:column}
+  .wrap{flex:1 0 auto}
+  .fbfoot{margin-top:auto;padding-bottom:34px}
+}
+@media(max-width:820px){
+  .fbfoot{padding:22px 14px 44px}
+  #fbBtn{white-space:normal;text-align:left}
+  .fbBox{padding:20px}
+}
+
+/* ===== 右上角跑分卡 ===== */
+.herotop{display:grid;grid-template-columns:1fr 250px;gap:22px;align-items:stretch}
+@media(max-width:900px){.herotop{grid-template-columns:1fr}.scard{margin-top:4px}}
+.scard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start}
+.scard .sk{font-size:12px;color:var(--mute)}
+.scard .sv{font-size:30px;font-weight:800;letter-spacing:-.5px;margin:2px 0 0;font-variant-numeric:tabular-nums}
+.scard .ss{font-size:12px;color:var(--mute);margin-top:2px;line-height:1.55}
+.scard details{margin-top:9px;border:0;border-top:1px solid var(--line);border-radius:0;padding:7px 0 0;background:none;box-shadow:none}
+.scard summary{font-size:12px;color:var(--accent-ink);cursor:pointer;list-style:none;outline:none;background:none;border:0;padding:0;font-weight:600}
+.scard summary::-webkit-details-marker{display:none}.scard summary::marker{content:"";font-size:0}
+.scard summary::after{content:" ▾";font-size:10px}
+.scard .hrow{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:3px 0;color:var(--sub)}
+.scard .hrow b{font-variant-numeric:tabular-nums;color:var(--fg)}
+.scard .hrow i{font-style:normal;color:var(--mute);font-size:11.5px}
+
+#startBtn.off{background:var(--line);border-color:var(--line);color:var(--mute);
+  box-shadow:none;cursor:not-allowed;opacity:.9}
+#startBtn.off:hover{background:var(--line)}
+#aliveNote a{color:var(--accent-ink);text-decoration:underline}
+#aliveNote.good{color:var(--good)}
+
+/* ===== 顶栏统一（四页同一份，改这里就四页一起变） ===== */
+.topbar{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.75;height:57px;box-sizing:border-box}
+.topbar-in{height:56px;min-height:56px;max-height:56px;padding:0 24px;gap:14px;box-sizing:border-box}
+.topbar .brand{font-size:14.5px;line-height:1.2;font-weight:650}
+.topbar .topnav{gap:4px}
+.topbar .topnav a{font-size:13.5px;line-height:1.75;padding:7px 12px}
+.topbar .theme-toggle{font-size:13px;line-height:1.5;min-height:36px;padding:7px 12px;gap:7px;margin-left:8px}
+.topbar .theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  .topbar{height:53px}
+  .topbar-in{height:52px;min-height:52px;max-height:52px;padding:0 14px;gap:8px}
+  .topbar .topnav{gap:0}
+  .topbar .topnav a{padding:6px 9px;font-size:13px}
+  .topbar .theme-toggle{margin-left:2px;padding:6px 9px}
+}
+</style>
+<div class="fbfoot">
+<button id="fbBtn" onclick="fbOpen()">
+  <span>上传这次成绩，看排第几</span>
+  <small>只传分数和库名</small>
+</button>
+</div>
+<div class="fbMask" id="fbMask">
+  <div class="fbBox" role="dialog" aria-label="上传成绩">
+    <h3>先把「传什么」说清楚，再点上传</h3>
+    <p class="fbsub">点下去才上传。这一页本身不会偷偷传东西。</p>
+
+    <div class="fbWhat">
+      <div class="yes">✅ 会传上去的（就这 8 项）：</div>
+      <div>① 你给这个库起的名字；要是填了 GitHub 地址，榜上优先用仓库名（形如 用户名/仓库名）</div>
+      <div>② 分数：第一名命中几道 / 共几道、前三条命中率</div>
+      <div>③ 14 道「库里答不出来」的题，有几道还是给了条目</div>
+      <div>④ 各档各自命中几道（直接事实、换个说法、要推理、已被更新、个人偏好、过往事件、时间指认、跨条聚合、长文取细节、冲突并存，共 10 档）</div>
+      <div>⑤ 题库版本、这一次跑了多久、提交时间</div>
+      <div>⑥ 你这套库的配置（用的是哪个「把意思变成一串数字」的模型、用哪种相似度查找，从你库自己的 /health 自动读，读不到就是空的）</div>
+      <div>⑦ 我想说的一句话（可不填）</div>
+      <div>⑧ 题库指纹（一串 16 位字母数字，只用来确认我们考的是同一套题；对不上就拒收）</div>
+      <div class="no" style="margin-top:10px">❌ 不会传的：你库里的记忆内容、你平时问过的话、你的姓名、你的文件、任何账号。</div>
+      <div class="tip">一句实话：上传这件事本身，服务器能看到你的网络地址——任何上传都避免不了。我们不存这个地址，也不在榜上显示。</div>
+    </div>
+    <div class="fbfp" id="fbFp">题库指纹：算着呢…</div>
+
+    <label class="fbl" for="fbName">你的记忆库叫什么（榜上显示这个名）</label>
+    <input type="text" id="fbName" maxlength="24" placeholder="比如：我家的 Z.mnemo、老王的库">
+
+    <label class="fbl" for="fbGh">这个库在 GitHub 上的地址（有就填，榜上优先显示仓库名）</label>
+    <input type="text" id="fbGh" maxlength="120" placeholder="比如：github.com/masker-hash/mnemo，或者只写 masker-hash/mnemo">
+    <div class="fbnick" id="fbNick">没有 GitHub 地址就留空，榜上就用上面那个名字。</div>
+
+    <label class="fbl" for="fbLib">你这套库的配置（跑测试时自动读进来，能改）</label>
+    <input type="text" id="fbLib" maxlength="120" placeholder="比如：向量 bge-small-zh-v1.5-int8 · 后端 sqlite-vec">
+    <div class="fbnick" id="fbLibNote">它只上榜做参考、<b>不参与排序</b>。同一个库换个「把意思变成数字」的模型、或加一层大模型重排，分数能差十几分——不写清楚，榜上就没法比。</div>
+
+    <label class="fbl" for="fbText">想说一句吗（可不填）</label>
+    <textarea id="fbText" placeholder="比如：第 3 张卡里的「拒答」我看不懂是什么意思。"></textarea>
+
+    <div class="fbActs">
+      <button class="main" id="fbGo" onclick="fbUpload()">确认上传，参加排名</button>
+      <button onclick="fbSave()">只存到电脑，不上传</button>
+      <button onclick="fbClose()">先不传</button>
+    </div>
+    <div class="fbMsg" id="fbMsg"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var BASE = (window.MB_UPLOAD_BASE || '').replace(/\/+$/, '');
+
+  /* —— 题库指纹：和 collect_server.py 算的同一个值（tools 一致，对不上就拒收） —— */
+  var FP_VALUE = '';
+  function qFingerprint(){
+    try {
+      var lines = [];
+      DATA.questions.forEach(function(q){ lines.push(q.id + '|' + q.band + '|' + (q.gold || []).join(',') + '|' + q.q); });
+      DATA.neg.forEach(function(q){ lines.push(q.id + '|' + (q.band || 'absent') + '|' + (q.gold || []).join(',') + '|' + q.q); });
+      return lines.join('\n');
+    } catch(e){ return ''; }
+  }
+  var FP_P = (function(){
+    var s = qFingerprint();
+    if(!s || !(window.crypto && window.crypto.subtle)) return Promise.resolve('');
+    var bytes = new TextEncoder().encode(s);
+    return crypto.subtle.digest('SHA-256', bytes).then(function(buf){
+      var h = Array.prototype.map.call(new Uint8Array(buf), function(x){
+        return ('0' + x.toString(16)).slice(-2);
+      }).join('');
+      return h.slice(0, 16);
+    }).catch(function(){ return ''; });
+  })();
+  FP_P.then(function(fp){
+    FP_VALUE = fp;
+    var el = document.getElementById('fbFp');
+    if(!el) return;
+    el.innerHTML = fp
+      ? '题库指纹 <code>' + fp + '</code>（' + (qFingerprint() ? (qFingerprint().split('\n').length) : 0) + ' 道题）。对不上会被服务端拒收，这样旧页面的分混不进榜。'
+      : '算不出题库指纹（浏览器太旧），传上去会被拒。可以点「只存到电脑」。';
+  });
+
+  function getRes(){
+    try { if(typeof lastResult !== 'undefined' && lastResult && lastResult.n) return lastResult; } catch(e){}
+    try {
+      var s = localStorage.getItem('mb_last_v2');
+      if(!s) return null;
+      // 从存下来的结果里算一遍，只取需要的几个数
+      var rows = JSON.parse(s), map = {};
+      rows.forEach(function(r){ if(r && r.id) map[r.id] = r.top || []; });
+      var hit = 0, n = 0, at3 = 0, neg = 0, negans = 0, bands = {};
+      DATA.questions.forEach(function(q){
+        if(!(q.id in map)) return;
+        var top = map[q.id]; n++;
+        var ok = q.gold.some(function(g){ return top.indexOf(g) === 0; });
+        if(ok) hit++;
+        var in3 = q.gold.some(function(g){ var i = top.indexOf(g); return i >= 0 && i < 3; });
+        if(in3) at3++;
+        bands[q.band] = bands[q.band] || [0,0];
+        bands[q.band][1]++; if(ok) bands[q.band][0]++;
+      });
+      DATA.neg.forEach(function(q){
+        if(!(q.id in map)) return;
+        neg++; if((map[q.id] || []).length) negans++;
+      });
+      if(!n) return null;
+      return {n:n, hit:hit, rate:(100*hit/n).toFixed(1), at3:(100*at3/n).toFixed(1),
+              bands:bands, negN:neg, negAnswered:negans, saved:true};
+    } catch(e){ return null; }
+  }
+
+  function parseGh(raw){
+    var s = String(raw || '').trim();
+    if(!s) return '';
+    var m = s.match(/(?:github\.com[\/:])?([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+    return m ? (m[1] + '/' + m[2]) : '';
+  }
+
+  function payload(){
+    var r = getRes() || {};
+    return {
+      name: (document.getElementById('fbName').value || '').trim().slice(0, 24),
+      gh: parseGh(document.getElementById('fbGh').value),
+      ver: (function(){ try { return DATA.build; } catch(e){ return '未知'; } })(),
+      at1: Number(r.rate || 0),
+      hit: Number(r.hit || 0),
+      n: Number(r.n || 0),
+      at3: Number(r.at3 || 0),
+      runs: Number(r.runs || 1),
+      median: Number(r.median || r.rate || 0),
+      spread: Number(r.spread || 0),
+      neg: Number(r.negN || 0),
+      negans: Number(r.negAnswered || 0),
+      bands: r.bands || {},
+      page: document.title,
+      fp: FP_VALUE,
+      lib: (document.getElementById('fbLib').value || LIBINFO || '').trim().slice(0, 120),
+      note: ((function(){
+        var own = (document.getElementById('fbText').value || '').trim();
+        var tag = '排序：' + (runtune ? TUNE_SHORT[runtune] : '库自己的');
+        return (own ? own + '｜' : '') + tag;
+      })()).slice(0, 500)
+    };
+  }
+
+  window.fbOpen = function(){
+    var r = getRes();
+    var m = document.getElementById('fbMsg');
+    m.className = 'fbMsg'; m.textContent = '';
+    if(!r){
+      m.className = 'fbMsg bad';
+      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来上传；或者点「只存到电脑」先留一份。';
+      document.getElementById('fbGo').disabled = true;
+    } else {
+      document.getElementById('fbGo').disabled = false;
+      document.getElementById('fbGo').textContent = BASE ? '确认上传，参加排名' : '去 GitHub 发成绩';
+      m.textContent = '这次成绩：' + r.rate + '%（' + r.hit + ' / ' + r.n + ' 道排第一）';
+    }
+    document.getElementById('fbMask').classList.add('on');
+    var lb = document.getElementById('fbLib');
+    if(lb && !lb.value.trim()){
+      try{ var cached = localStorage.getItem('mb_lib') || ''; if(cached) lb.value = cached; }catch(e){}
+    }
+    document.getElementById('fbName').focus();
+  };
+  window.fbClose = function(){ document.getElementById('fbMask').classList.remove('on'); };
+  document.getElementById('fbMask').onclick = function(e){ if(e.target === this) fbClose(); };
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') fbClose(); });
+
+  // 一边填一边告诉用户「榜上到底显示哪个名字」
+  var ghInput = document.getElementById('fbGh');
+  if(ghInput){
+    ghInput.oninput = function(){
+      var box = document.getElementById('fbNick');
+      if(!box) return;
+      var gh = parseGh(ghInput.value);
+      var self = (document.getElementById('fbName').value || '').trim();
+      if(!ghInput.value.trim()){
+        box.innerHTML = self ? ('榜上会显示 <b>' + self + '</b>（没有 GitHub 地址，就用这个名字）')
+                             : '没有 GitHub 地址就留空，榜上就用上面那个名字。';
+      } else if(gh){
+        box.innerHTML = '榜上会显示 <b>' + gh + '</b>（GitHub 仓库名优先）' +
+                        (self ? '；你现在起的名字「' + self + '」只留作备注。' : '。');
+      } else {
+        box.innerHTML = '<span style="color:var(--bad)">这个地址认不出来。写成 用户名/仓库名 或 github.com/用户名/仓库名。</span>';
+      }
+    };
+  }
+
+  var nameInput = document.getElementById('fbName');
+  if(nameInput && ghInput){ nameInput.oninput = function(){ ghInput.oninput(); }; }
+
+  // 没有收集服务时，成绩还能走两条路：GitHub issue（仓库公开后可点）、存成文件发给作者。
+  function fbIssueURL(p){
+    var d = new Date();
+    var L = [
+      '【记忆库评测 · 成绩】',
+      '库名：' + (p.name || '未命名'),
+      '分数：' + p.at1 + '%（' + p.hit + ' / ' + p.n + ' 道第一名命中），前三条 ' + p.at3 + '%',
+      '题库：' + p.ver + '（页面 ' + (p.page || '?') + '）',
+      '时间：' + d.toLocaleString('zh-CN'),
+      '库的配置：' + (p.lib || '（没读到 /health）'),
+      '题库指纹：' + (FP_VALUE || '（没算出来）')
+    ];
+    if(p.note) L.push('备注：' + p.note);
+    var title = '[成绩] ' + p.at1 + '% @1 · ' + p.n + ' 题 · ' + d.toISOString().slice(0,10);
+    return 'https://github.com/masker-hash/memory-bench-scores/issues/new'
+      + '?title=' + encodeURIComponent(title)
+      + '&body=' + encodeURIComponent(L.join('\n'));
+  }
+  function fbTwoWays(p){
+    return '成绩可以这样交出去：<br>' +
+      '① <a href="' + fbIssueURL(p) + '" target="_blank" rel="noopener"><b>在 GitHub 上开一条成绩 issue</b></a>' +
+      '（要 GitHub 账号；作者的仓库还没公开，现在点开是 404，公开后就通）；<br>' +
+      '② 点下面的「只存到电脑，不上传」，拿到一个 txt 文件，发给作者或者你的 AI，一样算数。';
+  }
+
+  window.fbUpload = function(){
+    var box = document.getElementById('fbMsg'), btn = document.getElementById('fbGo');
+    var p = payload();
+    if(!p.n){ box.className = 'fbMsg bad'; box.textContent = '没有成绩可传。先跑一次。'; return; }
+    if(!p.name) p.name = '未命名';
+    if(!BASE){
+      window.open(fbIssueURL(p), '_blank');
+      box.className = 'fbMsg ok';
+      box.innerHTML = '<b>已在新窗口打开 GitHub，内容填好了。</b>滚到底点一次「Submit new issue」就发出去。<br>' +
+                      '（作者的仓库还没公开，现在打开是 404；公开后就通。）没有 GitHub 账号的话，' +
+                      '点「只存到电脑，不上传」拿一个 txt 文件，发给作者一样算数。';
+      return;
+    }
+    btn.disabled = true; btn.textContent = '正在传…';
+    box.className = 'fbMsg'; box.textContent = '正在连收集服务 ' + BASE + ' …';
+    Promise.resolve(FP_P).then(function(fp){
+      p.fp = fp || '';
+      return fetch(BASE + '/score', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(p)
+      });
+    })
+      .then(function(r){
+        if(r.status === 409){
+          return r.json().then(function(j){
+            var e = new Error('题库对不上'); e.fp = j; throw e;
+          });
+        }
+        if(!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(j){
+        box.className = 'fbMsg ok';
+        box.innerHTML = '上传成功，榜上叫 <b>' + (j.shown || '（没返回名字）') + '</b>。' +
+                        '<b>现在第 ' + j.rank + ' 名</b>（一共 ' + j.total + ' 份成绩）。' +
+                        (p.lib ? '<br>一并带上了你的配置：' + p.lib : '') + '<br>' +
+                        '想撤掉：把库名发给我们，我们从榜上删。';
+        btn.disabled = false; btn.textContent = '再传一次（同一个名字会覆盖）';
+      })
+      .catch(function(err){
+        box.className = 'fbMsg bad';
+        if(err.fp){
+          box.innerHTML = '<b>没收：题库对不上。</b><br>' +
+            '我这页算出来的指纹是 <code>' + (FP_VALUE || '没算出来') + '</code>，' +
+            '服务器要的是 <code>' + (err.fp.expect || '?') + '</code>。<br>' +
+            '通常是因为页面或题库有一个是旧的：先把页面刷新一次再传；还不行说明题库改过，这份成绩不能跟别人比。';
+        } else {
+          box.innerHTML = '连不上收集服务（' + err.message + '）。那个服务是作者自己收成绩用的，别人连不上很正常。<br><br>' +
+                          fbTwoWays(p);
+        }
+        btn.disabled = false; btn.textContent = '再试一次';
+      });
+  };
+
+  window.fbSave = function(){
+    var p = payload(), d = new Date();
+    var q = function(n){ return (n < 10 ? '0' : '') + n; };
+    var L = [];
+    L.push('【记忆库评测 · 成绩单】');
+    L.push('库名：' + (p.name || '未命名'));
+    L.push('题库版本：' + p.ver);
+    L.push('页面：' + p.page);
+    L.push('时间：' + d.toLocaleString('zh-CN'));
+    L.push('分数：' + p.at1 + '%（' + p.hit + ' / ' + p.n + ' 道第一名命中），前三条 ' + p.at3 + '%');
+    if(p.neg) L.push('假题：' + p.neg + ' 道里给了 ' + p.negans + ' 条');
+    L.push('库的配置：' + (p.lib || '（没读到 /health，空着）'));
+    if(p.note) L.push('备注：' + p.note);
+    L.push('');
+    L.push('要上传的话，把这段发给我们，或让 AI 传到收集服务。');
+    var name = '成绩单-' + d.getFullYear() + '-' + q(d.getMonth()+1) + '-' + q(d.getDate()) + '-' + q(d.getHours()) + q(d.getMinutes()) + '.txt';
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([L.join('\n')], {type:'text/plain;charset=utf-8'}));
+    a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+    var box = document.getElementById('fbMsg');
+    box.className = 'fbMsg ok';
+    box.textContent = '存好了：「' + name + '」。';
+  };
+})();
+</script>
+<script>
+/* 2026-12-10（待办 17/18）：记住上次用的接入方式和地址。
+   第一次来照旧让人选；选过之后，下次打开直接是那一步，地址也填好，按「开始」就行。 */
+(function(){
+  var el = document.getElementById('base');
+  if(el){
+    try{
+      var b = localStorage.getItem('mb_base');
+      if(b && !el.value.trim()) el.value = b;
+    }catch(e){}
+    el.addEventListener('change', function(){
+      try{ localStorage.setItem('mb_base', (el.value||'').trim()); }catch(e){}
+    });
+  }
+  try{
+    var m = localStorage.getItem('mb_mode');
+    if(m === 'api' || m === 'ai') pickMode(m);
+  }catch(e){}
+})();
+</script>
+<script>
+/* 2026-12-11：「开始评测.bat」探到本机的库以后，把地址带在网址上直接打开，不用手填。
+   只认一次，读完立刻从地址栏抹掉——令牌不该留在地址栏里。
+   令牌不单独存，直接拼进地址（页面本来就支持 base 里带 ?token=xxx）。 */
+(function(){
+  try{
+    var q = new URLSearchParams(location.search);
+    var b = q.get('base'), t = q.get('token');
+    if(b){
+      if(t) b = b + (b.indexOf('?')>=0 ? '&' : '?') + 'token=' + encodeURIComponent(t);
+      localStorage.setItem('mb_base', b.trim());
+      localStorage.setItem('mb_mode', 'api');
+      q.delete('base'); q.delete('token');
+      var left = q.toString();
+      history.replaceState(null, '', location.pathname + (left ? '?' + left : ''));
+      var el = document.getElementById('base');
+      if(el) el.value = localStorage.getItem('mb_base') || b.trim();
+      // 让用户看见「它认得我的库」，不然地址填好了也没人知道
+      var btn = document.getElementById('startBtn');
+      if(btn && btn.parentNode){
+        var tip = document.createElement('div');
+        tip.className = 'note';
+        tip.style.cssText = 'margin:8px 0 0;font-size:13px';
+        var safe = b.trim().replace(/[<>&"]/g, function(c){
+          return ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c];
+        });
+        tip.innerHTML = '已找到你的记忆库：<b>' + safe + '</b>。直接点上面的「开始跑分」，不用再填东西。';
+        btn.parentNode.insertBefore(tip, btn.nextSibling);
+      }
+    }
+  }catch(e){}
+})();
+
+function renderScard(){
+  var card=document.getElementById('scoreCard'); if(!card) return;
+  var v=card.querySelector('#scv'), s=card.querySelector('#scs');
+  var d=card.querySelector('#scHist'), list=card.querySelector('#scList');
+  var meta={}, runs=[], n=0, ts=0;
+  try{ meta=JSON.parse(localStorage.getItem('mb_last_meta')||'{}'); }catch(e){}
+  try{
+    var all=JSON.parse(localStorage.getItem('mb_runs')||'{}'); var ks=Object.keys(all);
+    if(ks.length){ var kk=ks[ks.length-1]; runs=(all[kk]||[]).slice(); }
+  }catch(e){}
+  try{ var v2=JSON.parse(localStorage.getItem('mb_last_v2')||'[]'); n=(v2||[]).length; }catch(e){}
+  ts=Number(localStorage.getItem('mb_last_ts')||0);
+  var med=meta.median_at1;
+  var has=(med!=null && med!=='' && Number(med)>0 && (runs.length||n));
+  if(has){
+    v.textContent=Number(med).toFixed(1)+'%';
+    var bits=[];
+    if(n) bits.push(n+' 题');
+    if(runs.length>1) bits.push(runs.length+' 次中位');
+    if(ts){ var dt=new Date(ts); bits.push((dt.getMonth()+1)+'月'+dt.getDate()+'日'); }
+    s.textContent=bits.join(' · ');
+    if(runs.length){
+      var h='';
+      for(var i=runs.length-1;i>=0;i--){
+        var tag=(i===runs.length-1)?'<i>最新</i>':'<i>第 '+(i+1)+' 次</i>';
+        h+='<div class="hrow"><span>'+tag+'</span><b>'+Number(runs[i]).toFixed(1)+'%</b></div>';
+      }
+      list.innerHTML=h; d.style.display='';
+    } else { d.style.display='none'; }
+  } else {
+    v.textContent='—';
+    s.textContent='跑一次，这里就是分数';
+    d.style.display='none';
+    return;
+  }
+}
+try{ window.addEventListener('load', renderScard); }catch(e){}
+</script>
+
+<script>
+/* 2026-12-11：没检测到记忆库，就把「开始跑分」变灰。
+   判据不是「端口有人应」，而是「读得出这是个记忆库」：
+   先读 /v1/health、/health，认得出库的字段才算；读不到再探一次 /v1/search 在不在。
+   有服务但读不到内容（没开跨域）单独说清楚，同样不算找到。 */
+(function(){
+  var btn = document.getElementById('startBtn');
+  var note = document.getElementById('aliveNote');
+  if (!btn) return;
+
+  function curBase(){
+    var el = document.getElementById('base');
+    var b = (el && el.value.trim()) || '';
+    if (!b) { try { b = localStorage.getItem('mb_base') || ''; } catch(e) {} }
+    return String(b).trim().replace(/\/+$/, '');
+  }
+  function safe(s){
+    return String(s).replace(/[<>&"]/g, function(c){
+      return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c];
+    });
+  }
+  function u(base, path){
+    try { return (typeof apiUrl === 'function') ? apiUrl(base, path) : base + path; }
+    catch(e) { return base + path; }
+  }
+  function tf(url, opt){
+    opt = opt || {};
+    opt.cache = 'no-store';
+    opt.signal = AbortSignal.timeout(2600);
+    return fetch(url, opt);
+  }
+  // 认得出来的记忆库字段（各家叫法不一，命中一个就算）
+  function libLike(h){
+    if (!h || typeof h !== 'object' || Array.isArray(h)) return false;
+    var ks = ['embed_model','embed','embedding_model','embedding','embed_quality','model',
+              'vector_backend','vector_store','backend','store','counts',
+              'name','app','service','db','total','n','ok'];
+    for (var i = 0; i < ks.length; i++) { if (h[ks[i]] !== undefined) return true; }
+    return false;
+  }
+  function readHealth(base){
+    var paths = ['/v1/health', '/health'];
+    var k = 0;
+    function next(){
+      if (k >= paths.length) return Promise.resolve(null);
+      var target = paths[k++];
+      return tf(u(base, target)).then(function(r){
+        if (!r.ok) return next();
+        return r.text().then(function(tx){
+          var h = null;
+          try { h = JSON.parse(tx); } catch(e) {}
+          if (libLike(h)) {
+            var info = '';
+            try { if (typeof libFromHealth === 'function') info = libFromHealth(h) || ''; } catch(e) {}
+            return {s:'lib', info:info};
+          }
+          return next();
+        });
+      }).catch(function(){ return next(); });
+    }
+    return next();
+  }
+  // 只读地探一下搜索接口在不在：2xx / 400 / 422 说明这个接口就是它的
+  function probeSearch(base){
+    return tf(u(base, '/v1/search'), {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:'{"query":"bench-probe","limit":1}'
+    }).then(function(r){
+      if (r.status === 401 || r.status === 403) return {s:'auth'};
+      if (r.status === 404 || r.status === 405 || r.status === 501) return {s:'no'};
+      return {s:'lib', info:''};
+    }).catch(function(){
+      // 读不到内容，只剩「端口有没有人应」这一条线索
+      return tf(u(base, '/v1/health'), {mode:'no-cors'})
+        .then(function(){ return {s:'opaque'}; })
+        .catch(function(){
+          return tf(u(base, '/health'), {mode:'no-cors'})
+            .then(function(){ return {s:'opaque'}; })
+            .catch(function(){ return {s:'down'}; });
+        });
+    });
+  }
+  function probe(base){
+    return readHealth(base).then(function(h){ return h || probeSearch(base); });
+  }
+
+  function gray(on){
+    btn.disabled = !!on;
+    btn.classList.toggle('off', !!on);
+    btn.textContent = '开始跑分';
+  }
+  function say(html, cls){
+    if (!note) return;
+    note.innerHTML = html;
+    note.className = 'note' + (cls ? ' ' + cls : '');
+    note.style.display = 'block';
+  }
+
+  var busy = false;
+  function recheck(){
+    if (busy) return;
+    var b = curBase();
+    var sb = safe(b);
+    if (!b) {
+      gray(true);
+      say('还不知道你的库在哪个地址。<a href="接入你的库.html">先去接入</a>，或者用下面的 AI 帮你跑。');
+      return;
+    }
+    busy = true;
+    gray(true);
+    say('正在看 ' + sb + ' 上有没有记忆库…');
+    probe(b).then(function(r){
+      busy = false;
+      if (r.s === 'lib') {
+        gray(false);
+        say('已在 <b>' + sb + '</b> 找到你的库' + (r.info ? '（' + safe(r.info) + '）' : '')
+          + '，可以开始了。', 'good');
+      } else if (r.s === 'auth') {
+        gray(true);
+        say('这个地址上有库，但它要令牌。在地址后面加 <code>?token=你的令牌</code> 再检测一次。'
+          + '<a href="javascript:void(0)" onclick="__mbRecheck()">重新检测</a>');
+      } else if (r.s === 'opaque') {
+        gray(true);
+        say('这个地址有服务在应，但读不到它的内容：可能它不是记忆库，也可能它没允许网页直接访问。'
+          + '<a href="接入你的库.html">看看怎么连</a>，或者用下面的 AI 帮你跑。'
+          + '<a href="javascript:void(0)" onclick="__mbRecheck()">重新检测</a>');
+      } else if (r.s === 'no') {
+        gray(true);
+        say('这个地址通的<b>不是记忆库</b>（读不到库的配置或条数）。换个地址，或者用下面的 AI 帮你跑。');
+      } else {
+        gray(true);
+        say('没检测到记忆库：<b>' + sb + '</b> 连不上（没启动、或者地址不对）。'
+          + '<a href="javascript:void(0)" onclick="__mbRecheck()">重新检测</a>'
+          + ' ｜ 库已经开好了？<a href="接入你的库.html">看看怎么连</a>');
+      }
+    });
+  }
+
+  window.__mbRecheck = recheck;
+  var inp = document.getElementById('base');
+  if (inp) inp.addEventListener('change', function(){ setTimeout(recheck, 50); });
+  var opt2 = document.getElementById('opt2');
+  if (opt2) opt2.addEventListener('click', function(){ setTimeout(recheck, 80); });
+  setTimeout(recheck, 300);
+})();
+</script>
+<script>
+(function(){
+  function sync(){
+    var de=document.documentElement, tb=document.querySelector('.topbar');
+    if(!tb) return;
+    tb.style.paddingRight='0px';
+    var sb=Math.max(0, window.innerWidth-de.clientWidth);
+    var w=tb.getBoundingClientRect().width;
+    if(sb>0 && Math.abs(w-window.innerWidth)<1) tb.style.paddingRight=sb+'px';
+  }
+  sync(); window.addEventListener('resize',sync); window.addEventListener('load',sync);
+})();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

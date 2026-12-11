@@ -1,0 +1,202 @@
+{
+ "note": "8 话题 ×（现行答案 + 同事实旧版 400 天 + 2 条干扰）；旧版未标 superseded，跑 gc 后归档；默认与 include_archived 各问一遍。",
+ "default": [
+  {
+   "id": "S1",
+   "pos_new": 0,
+   "pos_old": null,
+   "tags": [
+    "S1-new",
+    "S1-d1",
+    "S1-d0",
+    "S4-old",
+    "S3-d0"
+   ]
+  },
+  {
+   "id": "S2",
+   "pos_new": 1,
+   "pos_old": null,
+   "tags": [
+    "S8-d0",
+    "S2-new",
+    "S8-d1",
+    "S4-old",
+    "S2-d0"
+   ]
+  },
+  {
+   "id": "S3",
+   "pos_new": 0,
+   "pos_old": null,
+   "tags": [
+    "S3-new",
+    "S3-d0",
+    "S4-old",
+    "S3-d1",
+    "S4-d1"
+   ]
+  },
+  {
+   "id": "S4",
+   "pos_new": 0,
+   "pos_old": 1,
+   "tags": [
+    "S4-new",
+    "S4-old",
+    "S4-d1",
+    "S8-new",
+    "S4-d0"
+   ]
+  },
+  {
+   "id": "S5",
+   "pos_new": 2,
+   "pos_old": null,
+   "tags": [
+    "S5-d1",
+    "S5-d0",
+    "S5-new",
+    "S4-d1",
+    "S3-new"
+   ]
+  },
+  {
+   "id": "S6",
+   "pos_new": 0,
+   "pos_old": null,
+   "tags": [
+    "S6-new",
+    "S6-d0",
+    "S6-d1",
+    "S8-d1",
+    "S8-new"
+   ]
+  },
+  {
+   "id": "S7",
+   "pos_new": 1,
+   "pos_old": null,
+   "tags": [
+    "S7-d0",
+    "S7-new",
+    "S7-d1",
+    "S3-d0",
+    "S5-d1"
+   ]
+  },
+  {
+   "id": "S8",
+   "pos_new": 0,
+   "pos_old": null,
+   "tags": [
+    "S8-new",
+    "S4-new",
+    "S4-old",
+    "S4-d0",
+    "S8-d1"
+   ]
+  }
+ ],
+ "include_archived": [
+  {
+   "id": "S1",
+   "pos_new": 0,
+   "pos_old": 2,
+   "tags": [
+    "S1-new",
+    "S1-d1",
+    "S1-old",
+    "S1-d0",
+    "S4-old"
+   ]
+  },
+  {
+   "id": "S2",
+   "pos_new": 1,
+   "pos_old": 2,
+   "tags": [
+    "S8-d0",
+    "S2-new",
+    "S2-old",
+    "S8-d1",
+    "S4-old"
+   ]
+  },
+  {
+   "id": "S3",
+   "pos_new": 0,
+   "pos_old": 2,
+   "tags": [
+    "S3-new",
+    "S3-d0",
+    "S3-old",
+    "S4-old",
+    "S3-d1"
+   ]
+  },
+  {
+   "id": "S4",
+   "pos_new": 0,
+   "pos_old": 1,
+   "tags": [
+    "S4-new",
+    "S4-old",
+    "S4-d1",
+    "S4-d0",
+    "S8-new"
+   ]
+  },
+  {
+   "id": "S5",
+   "pos_new": 2,
+   "pos_old": null,
+   "tags": [
+    "S5-d1",
+    "S5-d0",
+    "S5-new",
+    "S4-d1",
+    "S3-new"
+   ]
+  },
+  {
+   "id": "S6",
+   "pos_new": 0,
+   "pos_old": 1,
+   "tags": [
+    "S6-new",
+    "S6-old",
+    "S6-d0",
+    "S6-d1",
+    "S8-d1"
+   ]
+  },
+  {
+   "id": "S7",
+   "pos_new": 1,
+   "pos_old": 2,
+   "tags": [
+    "S7-d0",
+    "S7-new",
+    "S7-old",
+    "S7-d1",
+    "S3-d0"
+   ]
+  },
+  {
+   "id": "S8",
+   "pos_new": 0,
+   "pos_old": 1,
+   "tags": [
+    "S8-new",
+    "S8-old",
+    "S4-new",
+    "S4-old",
+    "S4-d0"
+   ]
+  }
+ ],
+ "new_first_default": 5,
+ "new_first_include": 5,
+ "old_above_new": 0
+}

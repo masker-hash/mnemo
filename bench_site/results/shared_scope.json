@@ -1,0 +1,193 @@
+{
+ "note": "8 话题 × 2 人（scope u_me / u_mom），同一件事不同数值；三种问法各问一遍。",
+ "rows": [
+  {
+   "id": "S1",
+   "me": [
+    "S1-me",
+    "S3-me",
+    "S4-me",
+    "S2-me",
+    "S5-me"
+   ],
+   "mom": [
+    "S1-mom",
+    "S6-mom",
+    "S2-mom",
+    "S5-mom"
+   ],
+   "all": [
+    "S1-mom",
+    "S1-me",
+    "S6-mom",
+    "S3-me"
+   ]
+  },
+  {
+   "id": "S2",
+   "me": [
+    "S2-me",
+    "S8-me",
+    "S3-me",
+    "S1-me",
+    "S7-me"
+   ],
+   "mom": [
+    "S2-mom",
+    "S8-mom",
+    "S4-mom",
+    "S7-mom"
+   ],
+   "all": [
+    "S2-mom",
+    "S2-me",
+    "S8-mom",
+    "S8-me",
+    "S3-me"
+   ]
+  },
+  {
+   "id": "S3",
+   "me": [
+    "S3-me",
+    "S1-me",
+    "S5-me",
+    "S2-me",
+    "S4-me"
+   ],
+   "mom": [
+    "S1-mom",
+    "S2-mom",
+    "S5-mom",
+    "S6-mom"
+   ],
+   "all": [
+    "S3-me",
+    "S1-me",
+    "S1-mom",
+    "S2-mom"
+   ]
+  },
+  {
+   "id": "S4",
+   "me": [
+    "S4-me",
+    "S8-me",
+    "S2-me",
+    "S1-me",
+    "S7-me"
+   ],
+   "mom": [
+    "S4-mom",
+    "S2-mom",
+    "S8-mom",
+    "S7-mom",
+    "S1-mom"
+   ],
+   "all": [
+    "S4-mom",
+    "S4-me",
+    "S2-mom",
+    "S8-mom",
+    "S8-me"
+   ]
+  },
+  {
+   "id": "S5",
+   "me": [
+    "S5-me",
+    "S3-me",
+    "S1-me",
+    "S6-me",
+    "S7-me"
+   ],
+   "mom": [
+    "S5-mom",
+    "S6-mom",
+    "S1-mom",
+    "S2-mom"
+   ],
+   "all": [
+    "S5-me",
+    "S5-mom",
+    "S6-mom",
+    "S1-mom"
+   ]
+  },
+  {
+   "id": "S6",
+   "me": [
+    "S6-me",
+    "S1-me",
+    "S5-me",
+    "S3-me",
+    "S2-me"
+   ],
+   "mom": [
+    "S6-mom",
+    "S5-mom",
+    "S2-mom",
+    "S1-mom"
+   ],
+   "all": [
+    "S6-mom",
+    "S6-me",
+    "S1-me",
+    "S5-mom",
+    "S5-me"
+   ]
+  },
+  {
+   "id": "S7",
+   "me": [
+    "S7-me",
+    "S4-me",
+    "S8-me",
+    "S2-me",
+    "S3-me"
+   ],
+   "mom": [
+    "S7-mom",
+    "S4-mom",
+    "S2-mom",
+    "S8-mom",
+    "S5-mom"
+   ],
+   "all": [
+    "S7-mom",
+    "S7-me",
+    "S4-me",
+    "S4-mom",
+    "S2-mom"
+   ]
+  },
+  {
+   "id": "S8",
+   "me": [
+    "S8-me",
+    "S2-me",
+    "S7-me",
+    "S4-me",
+    "S3-me"
+   ],
+   "mom": [
+    "S8-mom",
+    "S2-mom",
+    "S4-mom",
+    "S7-mom"
+   ],
+   "all": [
+    "S8-mom",
+    "S8-me",
+    "S2-me",
+    "S2-mom",
+    "S4-mom"
+   ]
+  }
+ ],
+ "me_first": 8,
+ "mom_first": 8,
+ "leak_in_scope": 0,
+ "all_both": 8,
+ "all_wrong_top": 6
+}

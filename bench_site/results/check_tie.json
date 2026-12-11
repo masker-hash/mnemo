@@ -1,0 +1,28 @@
+{
+ "var1": {
+  "edges": {
+   "causal": 3,
+   "entity": 2,
+   "semantic": 251,
+   "temporal": 117
+  },
+  "counts": {
+   "active": 118
+  },
+  "top1_tie": 0,
+  "any_tie_in_top5": 0
+ },
+ "var2": {
+  "edges": {
+   "causal": 3,
+   "entity": 2,
+   "semantic": 251,
+   "temporal": 117
+  },
+  "counts": {
+   "active": 118
+  },
+  "top1_tie": 0,
+  "any_tie_in_top5": 0
+ }
+}

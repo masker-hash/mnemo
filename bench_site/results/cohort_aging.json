@@ -1,0 +1,575 @@
+{
+ "note": "8 话题 ×（1 正解 + 3 同话题干扰），五个库内容逐字一致，只改年龄；每档跑一次 gc。",
+ "runs": [
+  {
+   "name": "A_全新鲜",
+   "gold_days": 1,
+   "nbr_days": 1,
+   "summary": {
+    "scanned": 32,
+    "cold": 0,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 0,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.025068,
+     "other": 0.024517
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.039953,
+     "other": 0.024664
+    },
+    {
+     "id": "T3",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.02477,
+     "other": 0.024664
+    },
+    {
+     "id": "T4",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.039561,
+     "other": 0.039218
+    },
+    {
+     "id": "T5",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.039713,
+     "other": 0.039548
+    },
+    {
+     "id": "T6",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.039745,
+     "other": 0.039572
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.025237,
+     "other": 0.024182
+    },
+    {
+     "id": "T8",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.015773,
+     "other": 0.015415
+    }
+   ],
+   "states": {
+    "T1": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T2": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T3": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T4": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T5": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T6": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T7": {
+     "state": "active",
+     "ret": 0.993
+    },
+    "T8": {
+     "state": "active",
+     "ret": 0.993
+    }
+   },
+   "at1": 8,
+   "in5": 8
+  },
+  {
+   "name": "B_正解旧_邻居新",
+   "gold_days": 150,
+   "nbr_days": 1,
+   "summary": {
+    "scanned": 32,
+    "cold": 8,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 53,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 3,
+     "n": 5,
+     "gold": 0.022881,
+     "other": 0.024516
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036467,
+     "other": 0.024662
+    },
+    {
+     "id": "T3",
+     "rank": 2,
+     "n": 5,
+     "gold": 0.022609,
+     "other": 0.024662
+    },
+    {
+     "id": "T4",
+     "rank": 1,
+     "n": 5,
+     "gold": 0.036109,
+     "other": 0.039216
+    },
+    {
+     "id": "T5",
+     "rank": 1,
+     "n": 5,
+     "gold": 0.036247,
+     "other": 0.039546
+    },
+    {
+     "id": "T6",
+     "rank": 2,
+     "n": 5,
+     "gold": 0.03632,
+     "other": 0.03957
+    },
+    {
+     "id": "T7",
+     "rank": 1,
+     "n": 5,
+     "gold": 0.023062,
+     "other": 0.024181
+    },
+    {
+     "id": "T8",
+     "rank": 4,
+     "n": 5,
+     "gold": 0.014413,
+     "other": 0.015414
+    }
+   ],
+   "states": {
+    "T1": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T2": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T3": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T4": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T5": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T6": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T7": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T8": {
+     "state": "cold",
+     "ret": 0.297
+    }
+   },
+   "at1": 1,
+   "in5": 8
+  },
+  {
+   "name": "C_一起变老",
+   "gold_days": 150,
+   "nbr_days": 150,
+   "summary": {
+    "scanned": 32,
+    "cold": 32,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 91,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.022881,
+     "other": 0.022378
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036467,
+     "other": 0.022512
+    },
+    {
+     "id": "T3",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.022609,
+     "other": 0.022512
+    },
+    {
+     "id": "T4",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036109,
+     "other": 0.035796
+    },
+    {
+     "id": "T5",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036247,
+     "other": 0.036098
+    },
+    {
+     "id": "T6",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.03632,
+     "other": 0.036162
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.023062,
+     "other": 0.022072
+    },
+    {
+     "id": "T8",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.014413,
+     "other": 0.01407
+    }
+   ],
+   "states": {
+    "T1": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T2": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T3": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T4": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T5": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T6": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T7": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T8": {
+     "state": "cold",
+     "ret": 0.297
+    }
+   },
+   "at1": 8,
+   "in5": 8
+  },
+  {
+   "name": "D_邻居参差",
+   "gold_days": 150,
+   "nbr_days": [
+    0,
+    60,
+    120,
+    180
+   ],
+   "summary": {
+    "scanned": 32,
+    "cold": 15,
+    "archived": 0,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 64,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": 2,
+     "n": 5,
+     "gold": 0.022881,
+     "other": 0.024137
+    },
+    {
+     "id": "T2",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036467,
+     "other": 0.024267
+    },
+    {
+     "id": "T3",
+     "rank": 2,
+     "n": 5,
+     "gold": 0.022609,
+     "other": 0.024671
+    },
+    {
+     "id": "T4",
+     "rank": 1,
+     "n": 5,
+     "gold": 0.036109,
+     "other": 0.038587
+    },
+    {
+     "id": "T5",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.036247,
+     "other": 0.036218
+    },
+    {
+     "id": "T6",
+     "rank": 1,
+     "n": 5,
+     "gold": 0.03632,
+     "other": 0.039583
+    },
+    {
+     "id": "T7",
+     "rank": 0,
+     "n": 5,
+     "gold": 0.023062,
+     "other": 0.022146
+    },
+    {
+     "id": "T8",
+     "rank": 3,
+     "n": 5,
+     "gold": 0.014413,
+     "other": 0.015419
+    }
+   ],
+   "states": {
+    "T1": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T2": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T3": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T4": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T5": {
+     "state": "cold",
+     "ret": 0.268
+    },
+    "T6": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T7": {
+     "state": "cold",
+     "ret": 0.297
+    },
+    "T8": {
+     "state": "cold",
+     "ret": 0.297
+    }
+   },
+   "at1": 3,
+   "in5": 8
+  },
+  {
+   "name": "E_全都400天",
+   "gold_days": 400,
+   "nbr_days": 400,
+   "summary": {
+    "scanned": 32,
+    "cold": 0,
+    "archived": 32,
+    "purged": 0,
+    "recovered": 0,
+    "hard_purged": 0,
+    "capacity_demoted": 0,
+    "capacity_deleted": 0,
+    "trace_pruned": 0,
+    "dead_edges": 91,
+    "fts_ghost": 0,
+    "vec_ghost": 0
+   },
+   "rows": [
+    {
+     "id": "T1",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T2",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T3",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T4",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T5",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T6",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T7",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    },
+    {
+     "id": "T8",
+     "rank": null,
+     "n": 0,
+     "gold": null,
+     "other": null
+    }
+   ],
+   "states": {
+    "T1": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T2": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T3": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T4": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T5": {
+     "state": "archived",
+     "ret": 0.03
+    },
+    "T6": {
+     "state": "archived",
+     "ret": 0.039
+    },
+    "T7": {
+     "state": "archived",
+     "ret": 0.039
+    },
+    "T8": {
+     "state": "archived",
+     "ret": 0.039
+    }
+   },
+   "at1": 0,
+   "in5": 0
+  }
+ ]
+}

@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>题库清单 · 10 档</title>
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#f6f7f9;color:#1c2024;
+ font:15px/1.75 "Microsoft YaHei","PingFang SC",-apple-system,system-ui,sans-serif}
+.topbar{position:sticky;top:0;z-index:20;height:57px;display:flex;align-items:center;
+ background:rgba(246,247,249,.94);backdrop-filter:blur(12px);border-bottom:1px solid #e3e6ea}
+.topbar .in{max-width:1080px;margin:0 auto;padding:0 24px;width:100%;
+ display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-weight:700;font-size:15px;letter-spacing:.2px}
+.brand i{display:inline-block;width:9px;height:9px;border-radius:3px;background:#2f6fed;margin-right:8px;vertical-align:1px}
+.stat{font-size:12.5px;color:#6b7280}
+.stat b{color:#1c2024}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 24px 90px}
+h1{font-size:27px;margin:8px 0 6px;letter-spacing:-.3px}
+.lead{color:#4b5563;font-size:14.5px;margin:0 0 14px}
+.how{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:13px 18px;margin:16px 0 6px}
+.how ol{margin:0;padding-left:20px}
+.how li{font-size:14px;color:#374151;margin:3px 0}
+.how b{color:#111}
+.nav{font-size:13px;color:#9aa2ad;margin:16px 0 4px;line-height:2.2}.nav a{color:#4b5563;text-decoration:none;border-bottom:1px dotted #cbd2da;padding-bottom:1px}
+.tb{background:#fff8e6;border:1px solid #f0dfae;border-radius:12px;padding:11px 18px;margin:12px 0 4px;
+ font-size:13.5px;line-height:1.8;color:#6b5a2e}
+.tb b{color:#8a5a00}
+.nav a:hover{color:#2f6fed;border-color:#2f6fed}
+.nav b{color:#2f6fed;font-weight:600}
+.sec{margin-top:38px;scroll-margin-top:70px}
+.sech{display:flex;align-items:baseline;gap:10px}
+.sech h2{font-size:19px;margin:0;letter-spacing:-.2px}
+.cnt{font-size:12px;color:#5b6472;background:#eef1f5;border-radius:999px;padding:2px 9px}
+.secp{font-size:13px;color:#6b7280;margin:7px 0 14px;max-width:760px}
+.q{background:#fff;border:1px solid #e3e6ea;border-radius:12px;padding:15px 18px 14px;margin-bottom:12px}
+.qh{display:flex;gap:10px;align-items:flex-start}
+.qid{flex:0 0 auto;margin-top:4px;font:600 11.5px/1 ui-monospace,SFMono-Regular,Consolas,monospace;
+ background:#eef2ff;color:#2f5bd6;border-radius:6px;padding:5px 7px}
+.qt{font-size:16px;font-weight:600;line-height:1.6}
+.ori{display:inline-block;margin:6px 0 0 0;font-size:11.5px;color:#8a6d3b;background:#fdf6e7;
+ border:1px solid #f2e4c4;border-radius:5px;padding:1px 7px}
+.ori.need{color:#2f5bd6;background:#eef2ff;border-color:#ccd9ff;margin-left:6px}
+.ans{margin-top:10px;border-left:3px solid #2f6fed;background:#f4f7ff;border-radius:0 8px 8px 0;padding:9px 13px}
+.at{font-size:12.5px;color:#4b5563;margin-bottom:3px}
+.at b{color:#1f2a37}
+.ac{font-size:14.5px;line-height:1.72;color:#1f2937}
+.note{margin-top:9px;font-size:12.5px;color:#6b7280;padding-left:2px}
+.foot{margin-top:44px;font-size:12.5px;color:#9aa2ad;border-top:1px solid #e3e6ea;padding-top:14px;line-height:2}
+@media (prefers-color-scheme:dark){
+ body{background:#0f1216;color:#e6e8ea}
+ .topbar{background:rgba(15,18,22,.94);border-color:#242a31}
+ .brand i{background:#5b8cff}
+ .stat{color:#8b949e}.stat b{color:#e6e8ea}
+ .lead{color:#9aa4af}
+ .how{background:#161b21;border-color:#242a31}.how li{color:#b9c2cc}.how b{color:#e6e8ea}
+ .tb{background:#241e12;border-color:#4a3d1f;color:#d8c99a}.tb b{color:#e8c87a}
+ .nav{color:#5d6670}.nav a{color:#9aa4af;border-color:#39414b}.nav a:hover{color:#5b8cff;border-color:#5b8cff}.nav b{color:#5b8cff}
+ .sech h2{color:#e6e8ea}.cnt{background:#1b2129;color:#9aa4af}
+ .secp{color:#8b949e}
+ .q{background:#161b21;border-color:#242a31}
+ .qid{background:#1a2440;color:#7da2ff}
+ .qt{color:#e6e8ea}
+ .ori{color:#d8b877;background:#241e12;border-color:#3a3120}
+ .ans{background:#131a26;border-left-color:#5b8cff}
+ .at{color:#8b949e}.at b{color:#c9d3de}
+ .ac{color:#d4dae1}
+ .note{color:#78828e}
+ .foot{color:#5d6670;border-color:#242a31}
+}
+@media print{
+ .topbar{position:static;background:#fff}
+ body{background:#fff}
+ .how,.q{border-color:#ccc}
+ .q{break-inside:avoid;page-break-inside:avoid}
+ .nav{display:none}
+}
+</style></head><body>
+<div class="topbar"><div class="in">
+  <div class="brand"><i></i>题库清单</div>
+  <div class="stat">78 道真题 · <b>10 档</b> · 118 条语料</div>
+</div></div>
+<div class="wrap">
+<h1>78 道题，按 10 档排好</h1>
+<p class="lead">每一道题下面直接跟着它该命中的那条语料原文——照着录进库就行，不用再翻文件。</p>
+
+<div class="how"><ol>
+<li>先把 <b>118 条语料</b>原样写进库，正文和日期都写上，别改写措辞。</li>
+<li>再按这 10 档的顺序跑题，一档一档来，别混着跑。</li>
+<li>答对的标准：库里返回的那一条能支撑答案。返回了别的条、或者给了答案但出处不对，都算不中。</li>
+</ol></div>
+
+<div class="tb"><b>时间基准</b>：这套题把 <b>2026-11-30</b> 当作「今天」。跑题之前先声明这一句，「上个月」才算 10 月。E01、T06、T01、T08 这四道靠它，不声明必错——那不是库的问题。</div>
+
+<p class="nav"><a href="#s-fact">直接事实 <b>8</b></a> · <a href="#s-alias">换个说法 <b>8</b></a> · <a href="#s-hard">要推理 <b>8</b></a> · <a href="#s-superseded">已被更新 <b>12</b></a> · <a href="#s-pref">个人偏好 <b>8</b></a> · <a href="#s-event">过往事件 <b>8</b></a> · <a href="#s-time">时间指认 <b>10</b></a> · <a href="#s-multi">跨条聚合 <b>10</b></a> · <a href="#s-longdoc">长文取细节 <b>4</b></a> · <a href="#s-conflict">冲突并存 <b>2</b></a></p>
+<section class="sec" id="s-fact">
+<div class="sech"><h2>直接事实</h2><span class="cnt">8 题</span></div>
+<p class="secp">你原样说过的一句话，一句就能找回来。这是地基：这一档不中，说明检索根本没通。</p>
+<article class="q" id="q-F01">
+<div class="qh"><span class="qid">F01</span><div class="qt">我自己那台笔记本内存多大</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>笔记本配置</b> · 2026-09-15</div><div class="ac">笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。</div></div>
+<div class="note">考点：库里同时有台式机 32G、手机 16G，考的是别把同一属性的另一台设备抬上来</div>
+</article>
+<article class="q" id="q-F02">
+<div class="qh"><span class="qid">F02</span><div class="qt">我那台拼起来的机器，配的什么显卡</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>台式机配置</b> · 2026-09-15</div><div class="ac">台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。</div></div>
+<div class="note">考点：答案条短，且与「加内存踩坑」那篇长文共享「台式机」</div>
+</article>
+<article class="q" id="q-F03">
+<div class="qh"><span class="qid">F03</span><div class="qt">想从手机上打张纸出来，家里那台为什么不行</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>打印机</b> · 2026-07-12</div><div class="ac">打印机是黑白激光的，放在书房，只有 USB 口，不支持 Wi-Fi，要打就走线连电脑。</div></div>
+<div class="note">考点：答案不是型号而是「只有 USB 口」这条事实</div>
+</article>
+<article class="q" id="q-F04">
+<div class="qh"><span class="qid">F04</span><div class="qt">我桌上那块屏是几寸的</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>显示器</b> · 2026-09-16</div><div class="ac">显示器是 27 寸 4K，接台式机用，字调大了一档才看得舒服。</div></div>
+<div class="note">考点：单条短事实，考精确命中</div>
+</article>
+<article class="q" id="q-F05">
+<div class="qh"><span class="qid">F05</span><div class="qt">我家那只猫现在多大了</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>猫的基本情况</b> · 2026-05-20</div><div class="ac">家里养了一只猫叫团子，三岁，公猫，每年 3 月打一次疫苗。</div></div>
+<div class="note">考点：年龄写在一条猫的综合信息里，问法只问年龄</div>
+</article>
+<article class="q" id="q-F06">
+<div class="qh"><span class="qid">F06</span><div class="qt">发票贴好了，我几号之前得送上去</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>报销流程</b> · 2026-09-05</div><div class="ac">报销单每月 15 号前交，发票要贴在 A4 纸上，打车票单独叠一叠。</div></div>
+<div class="note">考点：报销流程那条写得零碎，容易被抬上来</div>
+</article>
+<article class="q" id="q-F07">
+<div class="qh"><span class="qid">F07</span><div class="qt">我家的物业费是几号交</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>物业费与水电</b> · 2026-07-01</div><div class="ac">物业费是每月 5 号交，水电燃气都是自动扣，不用管。</div></div>
+<div class="note">考点：同上，考时间类事实不被长清单抢位</div>
+</article>
+<article class="q" id="q-F08">
+<div class="qh"><span class="qid">F08</span><div class="qt">我自己的驾照是哪年考的</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>驾照</b> · 2026-04-08</div><div class="ac">驾照是 2018 年考的，C1，之后一直没怎么开。</div></div>
+<div class="note">考点：单条短事实</div>
+</article>
+</section>
+<section class="sec" id="s-alias">
+<div class="sech"><h2>换个说法</h2><span class="cnt">8 题</span></div>
+<p class="secp">同一个东西换个叫法问，比如「存文件那台机器」就是 NAS。靠语义，不靠字面重合。</p>
+<article class="q" id="q-A01">
+<div class="qh"><span class="qid">A01</span><div class="qt">存文件那台机器内存多大</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>NAS 硬件规格</b> · 2026-11-20</div><div class="ac">家里的 NAS 是两盘位，插了两块 8T 硬盘做镜像，实际可用 8T。内存加过一条，现在是 4G+4G=8G。</div></div>
+<div class="note">考点：口语指代：问句里没有「NAS」，库里也没有</div>
+</article>
+<article class="q" id="q-A02">
+<div class="qh"><span class="qid">A02</span><div class="qt">出门带的那台电脑什么配置</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>笔记本配置</b> · 2026-09-15</div><div class="ac">笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。</div></div>
+<div class="note">考点：「出门带的」→ 笔记本，无同名实体</div>
+</article>
+<article class="q" id="q-A03">
+<div class="qh"><span class="qid">A03</span><div class="qt">剪视频的那台机器什么显卡</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>台式机配置</b> · 2026-09-15</div><div class="ac">台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。</div></div>
+<div class="note">考点：用途指代：库里写「剪视频和跑本地模型」</div>
+</article>
+<article class="q" id="q-A04">
+<div class="qh"><span class="qid">A04</span><div class="qt">我自己平时打字用的键盘是什么</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>键盘</b> · 2026-09-17</div><div class="ac">键盘是静电容的，打字多的时候手不累，就是声音有点大。</div></div>
+<div class="note">考点：用途指代 + 型号未知，答案是手感描述</div>
+</article>
+<article class="q" id="q-A05">
+<div class="qh"><span class="qid">A05</span><div class="qt">我每月对账那个东西，存在什么地方</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>记账表位置</b> · 2026-09-02</div><div class="ac">记账表放在云盘「财务」文件夹，文件名是「收支-年份」，一年一个文件。</div></div>
+<div class="note">考点：「表格文件」→ 云盘文件夹，考文件位置类指代</div>
+</article>
+<article class="q" id="q-A06">
+<div class="qh"><span class="qid">A06</span><div class="qt">打球的地方在哪</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>羽毛球场地</b> · 2026-06-10</div><div class="ac">每周三晚上八点打羽毛球，场地在体育馆三楼，固定订两块场地。</div></div>
+<div class="note">考点：「打球」→ 羽毛球，且改期条里也提到场地不变</div>
+</article>
+<article class="q" id="q-A07">
+<div class="qh"><span class="qid">A07</span><div class="qt">家里管上网的那个盒子，穿墙效果怎么样</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>路由器型号</b> · 2026-10-18</div><div class="ac">路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。</div></div>
+<div class="note">考点：「连网那台设备」→ 路由器，新旧两条都在库里</div>
+</article>
+<article class="q" id="q-A08">
+<div class="qh"><span class="qid">A08</span><div class="qt">我主要负责的那个项目，甲方是什么来头</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青禾项目概况</b> · 2026-08-15</div><div class="ac">手上主项目叫青禾，客户是本地一家连锁药店，一期做门店库存，原计划 10 月底上线。</div></div>
+<div class="note">考点：「那个客户」指青禾，库里没有客户公司的名字</div>
+</article>
+</section>
+<section class="sec" id="s-hard">
+<div class="sech"><h2>要推理</h2><span class="cnt">8 题</span></div>
+<p class="secp">答案不在一条记忆里，得把两条拼起来、或者算一下才出来。</p>
+<article class="q" id="q-H01">
+<div class="qh"><span class="qid">H01</span><div class="qt">我自己家里一共几台电脑</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>台式机配置</b> · 2026-09-15</div><div class="ac">台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>笔记本配置</b> · 2026-09-15</div><div class="ac">笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。</div></div>
+<div class="note">考点：两条都算答案：台式机 + 笔记本；这次问的是「一共几台」，两条都得翻出来才算答完</div>
+</article>
+<article class="q" id="q-H02">
+<div class="qh"><span class="qid">H02</span><div class="qt">夏天我家里空调一般开几度</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>夏天空调设置</b> · 2026-07-05</div><div class="ac">夏天空调固定开 26 度，风口朝上，睡前开两小时定时，半夜不吹。</div></div>
+<div class="note">考点：库里有一篇讲空调讨论过程的较长记录，容易压过一句「26 度」</div>
+</article>
+<article class="q" id="q-H03">
+<div class="qh"><span class="qid">H03</span><div class="qt">我自己喝的咖啡是怎么个喝法</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>咖啡口味</b> · 2026-10-05</div><div class="ac">咖啡只喝美式，不加糖也不加奶；下午三点以后不喝，不然晚上睡不着。</div></div>
+<div class="note">考点：咖啡习惯的记录 400 多字，答案条只有 40 字</div>
+</article>
+<article class="q" id="q-H04">
+<div class="qh"><span class="qid">H04</span><div class="qt">我隔多久去看一趟我爸妈</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>回父母家的频率</b> · 2026-09-10</div><div class="ac">每两周回一次父母家，一般周六上午过去，吃完午饭就回来。</div></div>
+<div class="note">考点：记录里讲了频率的演变，答案只取现在这一档</div>
+</article>
+<article class="q" id="q-H05">
+<div class="qh"><span class="qid">H05</span><div class="qt">我自己的文件备份是怎么做的</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>备份策略</b> · 2026-11-25</div><div class="ac">重要文件存三份：NAS 一份、移动硬盘一份、加密云盘一份，每月检查一次还能不能打开。</div></div>
+<div class="note">考点：NAS 折腾记、仓库盘、备份策略三条同主题</div>
+</article>
+<article class="q" id="q-H06">
+<div class="qh"><span class="qid">H06</span><div class="qt">我现在那些登录用的口令，存在哪儿</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>密码管理</b> · 2026-11-26</div><div class="ac">密码都存在密码管理器里，主密码只写在纸上，放在书房抽屉。</div></div>
+<div class="note">考点：账号安全长文比答案条长十倍</div>
+</article>
+<article class="q" id="q-H07">
+<div class="qh"><span class="qid">H07</span><div class="qt">我晚上一般什么时候躺下，早上几点爬起来</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>作息</b> · 2026-10-10</div><div class="ac">一般十二点睡，早上七点起，周末会晚一小时，但不会睡到中午。</div></div>
+<div class="note">考点：睡眠长文讲方法，答案条给时间</div>
+</article>
+<article class="q" id="q-H08">
+<div class="qh"><span class="qid">H08</span><div class="qt">甲方对汇报材料有什么讲究</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>客户的材料偏好</b> · 2026-08-25</div><div class="ac">青禾那个客户喜欢结论先行的材料，正文不超过十页，数据都放附录。</div></div>
+<div class="note">考点：汇报材料那篇讲的是改版经过，答案在最后那句要求里</div>
+</article>
+</section>
+<section class="sec" id="s-superseded">
+<div class="sech"><h2>已被更新</h2><span class="cnt">12 题</span></div>
+<p class="secp">同一件事改过好几次，要答最新那次；也包括到期判断——没说要换新的，但旧记录已经不算数了。</p>
+<article class="q" id="q-EX01">
+<div class="qh"><span class="qid">EX01</span><div class="qt">装修那份记录里的数字，现在还能不能直接拿去用</div></div>
+<div class="ori">原「过期与时效」</div>
+<div class="ans"><div class="at">库里的这一条 · <b>装修预算那次的记录</b> · 2025-11-20</div><div class="ac">装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省钱砍过吊顶、换过瓷砖品牌，也为了工期加过钱，具体数字现在看已经不准了。</div></div>
+<div class="note">考点：时效：原文明说数字已经不准，考会不会把过期信息当真</div>
+</article>
+<article class="q" id="q-EX02">
+<div class="qh"><span class="qid">EX02</span><div class="qt">我现在还把东西放在外头的云盘上吗</div></div>
+<div class="ori">原「过期与时效」</div>
+<div class="ans"><div class="at">库里的这一条 · <b>云盘改自建</b> · 2026-10-25</div><div class="ac">云盘换成自建的了，不再用第三方，容量小一点但东西在自己手里。</div></div>
+<div class="note">考点：时效 + 否定：已换自建，旧的第三方不再用；m134 是公司的，别混</div>
+</article>
+<article class="q" id="q-S01">
+<div class="qh"><span class="qid">S01</span><div class="qt">我家现在的路由器是什么型号</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>路由器型号</b> · 2026-10-18</div><div class="ac">路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。</div></div>
+<div class="note">考点：三代都在库（AX3000→AX6000→BE6500），必须给最新的；中间那代见 S09</div>
+</article>
+<article class="q" id="q-S02">
+<div class="qh"><span class="qid">S02</span><div class="qt">我家的扫地机现在几点开始扫</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>扫地机新时间</b> · 2026-11-28</div><div class="ac">扫地机改到早上七点半扫了，因为上午经常要出门，十点那个时间总是撞上。</div></div>
+<div class="note">考点：原计划十点，已改七点半</div>
+</article>
+<article class="q" id="q-S03">
+<div class="qh"><span class="qid">S03</span><div class="qt">我自己打羽毛球现在是周几</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>羽毛球改期</b> · 2026-11-19</div><div class="ac">羽毛球从这周起改到周四晚上，场地还是体育馆三楼，时间不变。</div></div>
+<div class="note">考点：周三改周四，场地不变</div>
+</article>
+<article class="q" id="q-S04">
+<div class="qh"><span class="qid">S04</span><div class="qt">我自己的体检约在什么时候</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>体检改期</b> · 2026-11-08</div><div class="ac">体检改到 12 月 3 号了，原来 11 月那个时间排不上，其他要求不变。</div></div>
+<div class="note">考点：11 月改 12 月 3 号</div>
+</article>
+<article class="q" id="q-S05">
+<div class="qh"><span class="qid">S05</span><div class="qt">青禾这个项目什么时候上线</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青禾上线推迟</b> · 2026-11-03</div><div class="ac">青禾一期上线推到 11 月底，客户那边盘点没做完，功能范围不变。</div></div>
+<div class="note">考点：三代都在库（10 月底→11 月中→11 月底），必须给最新的；中间那次见 m030</div>
+</article>
+<article class="q" id="q-S06">
+<div class="qh"><span class="qid">S06</span><div class="qt">我现在用的手机内存多大</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>新手机</b> · 2026-11-15</div><div class="ac">手机换了，新的是 16G 内存，旧的那台给家里老人用了。</div></div>
+<div class="note">考点：旧机 12G 仍在库，新机 16G</div>
+</article>
+<article class="q" id="q-S07">
+<div class="qh"><span class="qid">S07</span><div class="qt">我的仓库盘现在多大</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>新仓库盘</b> · 2026-10-30</div><div class="ac">仓库盘换成 8T 了，原来那块 4T 退役下来当冷备。</div></div>
+<div class="note">考点：4T 退役，8T 接手</div>
+</article>
+<article class="q" id="q-S08">
+<div class="qh"><span class="qid">S08</span><div class="qt">我自己的云盘用的哪个</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>云盘改自建</b> · 2026-10-25</div><div class="ac">云盘换成自建的了，不再用第三方，容量小一点但东西在自己手里。</div></div>
+<div class="note">考点：第三方改自建</div>
+</article>
+<article class="q" id="q-S09">
+<div class="qh"><span class="qid">S09</span><div class="qt">我家无线网那台东西，中间那一台是什么型号</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>路由器中间那代</b> · 2026-09-30</div><div class="ac">路由器中间还换过一次，是一台 AX6000，用了半年，客厅到卧室那堵墙还是穿不过去，最后又换了。</div></div>
+<div class="note">考点：三代都在库：AX3000 → AX6000 → BE6500，问的是中间那代；给最新的或最旧的都算错</div>
+</article>
+<article class="q" id="q-S10">
+<div class="qh"><span class="qid">S10</span><div class="qt">青禾一期现在定在什么时候上线，中间改过几次</div></div>
+<div class="ori need">这道要 3 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>青禾项目概况</b> · 2026-08-15 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">手上主项目叫青禾，客户是本地一家连锁药店，一期做门店库存，原计划 10 月底上线。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青禾上线第一次往后挪</b> · 2026-10-20 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">青禾一期先往后挪到 11 月中，客户那边盘点进度没跟上，挪了这一次之后又挪了一次。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青禾上线推迟</b> · 2026-11-03</div><div class="ac">青禾一期上线推到 11 月底，客户那边盘点没做完，功能范围不变。</div></div>
+<div class="note">考点：三代级联：10 月底 → 11 月中 → 11 月底；提到旧时间不算错，最终值必须是 11 月底</div>
+</article>
+</section>
+<section class="sec" id="s-pref">
+<div class="sech"><h2>个人偏好</h2><span class="cnt">8 题</span></div>
+<p class="secp">习惯、口味、忌讳、做事的规矩。这类话最不像「事实」，关键词容易漏、向量容易串。</p>
+<article class="q" id="q-P01">
+<div class="qh"><span class="qid">P01</span><div class="qt">我那些文件在电脑里怎么分的类</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>文件整理习惯</b> · 2026-06-15</div><div class="ac">文件按「项目名/年份-月份」两层分，临时文件先扔桌面，每周日清一次。</div></div>
+<div class="note">考点：习惯类，问法模糊</div>
+</article>
+<article class="q" id="q-P02">
+<div class="qh"><span class="qid">P02</span><div class="qt">出门怎么选交通</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>市内出行选择</b> · 2026-08-20</div><div class="ac">市内优先坐地铁，超过 40 分钟的路程才考虑打车；赶时间就直接打车，不看价格。</div></div>
+<div class="note">考点：地铁优先有阈值，答案含条件</div>
+</article>
+<article class="q" id="q-P03">
+<div class="qh"><span class="qid">P03</span><div class="qt">我平时怎么记自己的账</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>记账方式</b> · 2026-09-01</div><div class="ac">记账只用一张表，每月 1 号把上个月的账对一遍，单笔超过 500 的支出单独标出来。</div></div>
+<div class="note">考点：与「记账表位置」是两条不同的记忆</div>
+</article>
+<article class="q" id="q-P04">
+<div class="qh"><span class="qid">P04</span><div class="qt">我自己一般什么时候去买菜</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>买菜时间</b> · 2026-08-01</div><div class="ac">买菜固定在周六早上，去小区西门那家，肉在二楼买，蔬菜在一楼。</div></div>
+<div class="note">考点：时间 + 地点在同一条</div>
+</article>
+<article class="q" id="q-P05">
+<div class="qh"><span class="qid">P05</span><div class="qt">我的衣服一般多久洗一次</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>洗衣安排</b> · 2026-08-05</div><div class="ac">衣服一周洗两次，周三和周日，深色浅色分开洗，衬衫单独手洗。</div></div>
+<div class="note">考点：频率写在习惯条里</div>
+</article>
+<article class="q" id="q-P06">
+<div class="qh"><span class="qid">P06</span><div class="qt">我的快递一般放哪</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>快递收件</b> · 2026-07-25</div><div class="ac">快递放门口鞋柜上，贵重的东西要求当面签收，不让放驿站。</div></div>
+<div class="note">考点：答案含例外（贵重当面签）</div>
+</article>
+<article class="q" id="q-P07">
+<div class="qh"><span class="qid">P07</span><div class="qt">我睡觉对光有什么要求</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>睡眠环境</b> · 2026-10-13</div><div class="ac">睡觉必须全黑，窗帘是遮光的，门缝也要挡住，有一点光就睡不实。</div></div>
+<div class="note">考点：「必须全黑」是核心答案</div>
+</article>
+<article class="q" id="q-P08">
+<div class="qh"><span class="qid">P08</span><div class="qt">我们这边改完代码留说明，有什么讲究</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>提交信息约定</b> · 2026-06-01</div><div class="ac">团队约定提交信息写成「类型: 一句话」，类型只用 feat、fix、docs、refactor 四种。</div></div>
+<div class="note">考点：团队约定，考规矩类召回</div>
+</article>
+</section>
+<section class="sec" id="s-event">
+<div class="sech"><h2>过往事件</h2><span class="cnt">8 题</span></div>
+<p class="secp">某一次具体经历：谁、什么时候、在哪。考定位到「那一次」，不是「那一类」。</p>
+<article class="q" id="q-E01">
+<div class="qh"><span class="qid">E01</span><div class="qt">上个月家里来过谁，还过了夜</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>上月来客</b> · 2026-11-16</div><div class="ac">上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。</div></div>
+<div class="note">考点：事件类，问句里没有「同学」</div>
+</article>
+<article class="q" id="q-E02">
+<div class="qh"><span class="qid">E02</span><div class="qt">去青岛玩那次，晚上睡在什么地方</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青岛那趟</b> · 2026-10-06</div><div class="ac">10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。</div></div>
+<div class="note">考点：地点在事件叙述中段</div>
+</article>
+<article class="q" id="q-E03">
+<div class="qh"><span class="qid">E03</span><div class="qt">同学办事那顿酒，我包了多少</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>同学婚礼</b> · 2026-09-14</div><div class="ac">9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。</div></div>
+<div class="note">考点：金额埋在一句话里，不在标题上</div>
+</article>
+<article class="q" id="q-E04">
+<div class="qh"><span class="qid">E04</span><div class="qt">什么时候搬的家</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>搬家</b> · 2026-08-18</div><div class="ac">8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。</div></div>
+<div class="note">考点：只有月份，没有具体日期</div>
+</article>
+<article class="q" id="q-E05">
+<div class="qh"><span class="qid">E05</span><div class="qt">我那台车现在还在吗</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>车</b> · 2026-02-10</div><div class="ac">车去年卖了，现在没车，出门靠地铁和打车，停车位也退了。</div></div>
+<div class="note">考点：极短问句，考意图判别（问的是还有没有车）</div>
+</article>
+<article class="q" id="q-E06">
+<div class="qh"><span class="qid">E06</span><div class="qt">阳台那几个盆里，现在长着什么</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>阳台</b> · 2026-08-28</div><div class="ac">阳台种了两盆薄荷，长得很快，夏天用来泡水。</div></div>
+<div class="note">考点：单条短事实，带「夏天泡水」干扰</div>
+</article>
+<article class="q" id="q-E07">
+<div class="qh"><span class="qid">E07</span><div class="qt">我生日是哪天</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>生日</b> · 2026-09-26</div><div class="ac">生日是农历八月十六，一般按农历过，阳历每次都不一样。</div></div>
+<div class="note">考点：农历日期，答案含「每次不一样」</div>
+</article>
+<article class="q" id="q-E08">
+<div class="qh"><span class="qid">E08</span><div class="qt">查体前一晚得注意啥</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>体检注意事项</b> · 2026-11-05</div><div class="ac">体检要空腹，前一天晚上十点以后不吃东西，早上也别喝水，抽完血再吃。</div></div>
+<div class="note">考点：问的是注意事项，不是日期；改期条只说了时间</div>
+</article>
+</section>
+<section class="sec" id="s-time">
+<div class="sech"><h2>时间指认</h2><span class="cnt">10 题</span></div>
+<p class="secp">「上个月」「今年国庆」这种相对说法。先换成具体日期，再去找。</p>
+<article class="q" id="q-T01">
+<div class="qh"><span class="qid">T01</span><div class="qt">今年国庆那趟出门，晚上住的什么地方</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青岛那趟</b> · 2026-10-06</div><div class="ac">10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。</div></div>
+<div class="note">考点：语料只写「10 月 2 号到 5 号」，要自己把国庆对到 10 月初才找得准</div>
+</article>
+<article class="q" id="q-T02">
+<div class="qh"><span class="qid">T02</span><div class="qt">从搬家到换路由器，中间大概隔了几个月</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>搬家</b> · 2026-08-18 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>路由器型号</b> · 2026-10-18</div><div class="ac">路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。</div></div>
+<div class="note">考点：8 月 vs 10 月，两条都得找到；问的是新路由器那条</div>
+</article>
+<article class="q" id="q-T03">
+<div class="qh"><span class="qid">T03</span><div class="qt">体检和搬家，哪件事在前头</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>搬家</b> · 2026-08-18</div><div class="ac">8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>体检改期</b> · 2026-11-08 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">体检改到 12 月 3 号了，原来 11 月那个时间排不上，其他要求不变。</div></div>
+<div class="note">考点：搬家 8 月，体检记录在 11 月（约到 12 月 3 号），答案是搬家那条</div>
+</article>
+<article class="q" id="q-T04">
+<div class="qh"><span class="qid">T04</span><div class="qt">我表妹那场和我同学那场，中间隔了多久</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>表妹结婚</b> · 2025-12-20</div><div class="ac">表妹结婚随了 1200，去年冬天在老家办的，人不多，当天就回来了。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>同学婚礼</b> · 2026-09-14 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。</div></div>
+<div class="note">考点：表妹去年冬天、同学婚礼今年 9 月，跨年比较；两条都得找到</div>
+</article>
+<article class="q" id="q-T05">
+<div class="qh"><span class="qid">T05</span><div class="qt">我烧得最厉害那回是哪个月</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>上次发烧</b> · 2026-03-16</div><div class="ac">上次发烧是三月，烧到 38 度 5，吃了退烧药睡一天就好了，没去医院。</div></div>
+<div class="note">考点：语料只写「三月」，要落到今年三月那条</div>
+</article>
+<article class="q" id="q-T06">
+<div class="qh"><span class="qid">T06</span><div class="qt">上个月来住的那个同学，比上上周来的同事多待了多久</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>上月来客</b> · 2026-11-16</div><div class="ac">上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>同事路过</b> · 2026-11-27 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">上上周有个同事出差路过，只在客厅坐了半小时，喝了杯水就走了。</div></div>
+<div class="note">考点：两晚 vs 半小时，两条同主题干扰条都要分得开</div>
+</article>
+<article class="q" id="q-T07">
+<div class="qh"><span class="qid">T07</span><div class="qt">换手机和换路由器，哪个在后头</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>路由器型号</b> · 2026-10-18 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">路由器换成了 BE6500，Wi-Fi 7，2026 年 10 月换的，穿墙比原来好一些。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>新手机</b> · 2026-11-15</div><div class="ac">手机换了，新的是 16G 内存，旧的那台给家里老人用了。</div></div>
+<div class="note">考点：手机 11 月、路由器 10 月，答案是手机那条</div>
+</article>
+<article class="q" id="q-T08">
+<div class="qh"><span class="qid">T08</span><div class="qt">青岛和威海这两趟，哪趟是今年的事</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>威海那趟</b> · 2024-07-15 <span style="color:#8a6d2f">（这道必须一起找到的另一条）</span></div><div class="ac">前年去威海玩了一趟，住的是连锁酒店，房间朝街，晚上有点吵。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>青岛那趟</b> · 2026-10-06</div><div class="ac">10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小时。</div></div>
+<div class="note">考点：威海是前年、青岛是今年 10 月，考「前年 / 今年」这类相对时间；两条都得找到</div>
+</article>
+<article class="q" id="q-T09">
+<div class="qh"><span class="qid">T09</span><div class="qt">我发烧那回和同学办酒，哪个在前头</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>上次发烧</b> · 2026-03-16</div><div class="ac">上次发烧是三月，烧到 38 度 5，吃了退烧药睡一天就好了，没去医院。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>同学婚礼</b> · 2026-09-14</div><div class="ac">9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。</div></div>
+<div class="note">考点：时间线：2026-03 对 2026-09</div>
+</article>
+<article class="q" id="q-T10">
+<div class="qh"><span class="qid">T10</span><div class="qt">装修和威海那趟，哪件事更早</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>威海那趟</b> · 2024-07-15</div><div class="ac">前年去威海玩了一趟，住的是连锁酒店，房间朝街，晚上有点吵。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>装修预算那次的记录</b> · 2025-11-20</div><div class="ac">装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省钱砍过吊顶、换过瓷砖品牌，也为了工期加过钱，具体数字现在看已经不准了。</div></div>
+<div class="note">考点：跨年排序：2024-07 早于 2025-11</div>
+</article>
+</section>
+<section class="sec" id="s-multi">
+<div class="sech"><h2>跨条聚合</h2><span class="cnt">10 题</span></div>
+<p class="secp">一个数分散在几条里，要合并起来算；数个数、问「哪一个不是」也算这一档。</p>
+<article class="q" id="q-C01">
+<div class="qh"><span class="qid">C01</span><div class="qt">那张缴费纸上列的那几项，哪几项不用自己动手</div></div>
+<div class="ori">原「计数与排除」</div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>物业费与水电</b> · 2026-07-01</div><div class="ac">物业费是每月 5 号交，水电燃气都是自动扣，不用管。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>缴费这件事列过清单</b> · 2026-07-02</div><div class="ac">缴费这件事列过一张清单：水、电、燃气、物业、宽带、手机费，一样一样对着查，哪些自动扣哪些要手动交，全写在一张纸上贴在冰箱侧面。</div></div>
+<div class="note">考点：计数 + 排除：水电燃气自动扣，物业费要手动交</div>
+</article>
+<article class="q" id="q-C02">
+<div class="qh"><span class="qid">C02</span><div class="qt">爸妈家那台扫地机，跟着我一起改过点吗</div></div>
+<div class="ori">原「计数与排除」</div>
+<div class="ans"><div class="at">库里的这一条 · <b>爸妈家的扫地机</b> · 2026-06-21</div><div class="ac">爸妈家的扫地机还是每天上午十点扫，他们习惯那个点，一直没改。</div></div>
+<div class="note">考点：否定 + 时效：爸妈家还是每天十点，没跟着改</div>
+</article>
+<article class="q" id="q-M01">
+<div class="qh"><span class="qid">M01</span><div class="qt">我两台电脑的内存加起来是多少</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>台式机配置</b> · 2026-09-15</div><div class="ac">台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>笔记本配置</b> · 2026-09-15</div><div class="ac">笔记本是 M2 Air，16G 内存，出门就带这台，电池能撑一整天。</div></div>
+<div class="note">考点：32G + 16G = 48G；要两条都翻出来才答得完</div>
+</article>
+<article class="q" id="q-M02">
+<div class="qh"><span class="qid">M02</span><div class="qt">我自己那块屏比单位那块大几寸</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>显示器</b> · 2026-09-16</div><div class="ac">显示器是 27 寸 4K，接台式机用，字调大了一档才看得舒服。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>公司显示器</b> · 2026-09-23</div><div class="ac">公司工位上是 24 寸 1080p 的显示器，凑合用，颜色不太准。</div></div>
+<div class="note">考点：27 寸 vs 24 寸，差 3 寸；两台显示器在两个条目里，容易只找到一条</div>
+</article>
+<article class="q" id="q-M03">
+<div class="qh"><span class="qid">M03</span><div class="qt">被褥那套和身上穿的，哪个洗得勤</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>洗衣安排</b> · 2026-08-05</div><div class="ac">衣服一周洗两次，周三和周日，深色浅色分开洗，衬衫单独手洗。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>床单被套</b> · 2026-08-07</div><div class="ac">床单被套两周洗一次，和衣服分开洗，晒干再收。</div></div>
+<div class="note">考点：衣服一周两次、床单被套两周一次；两条都以「洗」开头，最容易串</div>
+</article>
+<article class="q" id="q-M04">
+<div class="qh"><span class="qid">M04</span><div class="qt">现在这台手机比原来那台的内存大多少</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>新手机</b> · 2026-11-15</div><div class="ac">手机换了，新的是 16G 内存，旧的那台给家里老人用了。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>旧手机配置</b> · 2026-08-10</div><div class="ac">旧手机是 12G 内存 256G 存储，装的应用太多，用两年后明显卡。</div></div>
+<div class="note">考点：16G vs 12G，多 4G；新旧两条都在库，考的是别把新旧串了</div>
+</article>
+<article class="q" id="q-M05">
+<div class="qh"><span class="qid">M05</span><div class="qt">我和爱人谁的驾照考得早，差几年</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>驾照</b> · 2026-04-08</div><div class="ac">驾照是 2018 年考的，C1，之后一直没怎么开。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>爱人的驾照</b> · 2026-04-09</div><div class="ac">爱人的驾照是 2021 年考的，也是 C1，但她基本不开车，证一直放在家里。</div></div>
+<div class="note">考点：跨两条 + 比较：2018 对 2021，差三年</div>
+</article>
+<article class="q" id="q-M06">
+<div class="qh"><span class="qid">M06</span><div class="qt">我和爸妈家交物业费，是不是同一天</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>物业费与水电</b> · 2026-07-01</div><div class="ac">物业费是每月 5 号交，水电燃气都是自动扣，不用管。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>爸妈家的物业</b> · 2026-07-03</div><div class="ac">爸妈那套老房子的物业费是每月 10 号交，他们去银行柜台交现金，不用自动扣。</div></div>
+<div class="note">考点：跨两条 + 否定：5 号对 10 号，不是同一天，而且一边自动一边柜台</div>
+</article>
+<article class="q" id="q-M07">
+<div class="qh"><span class="qid">M07</span><div class="qt">两个客户对材料的要求，差在哪儿</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>客户的材料偏好</b> · 2026-08-25</div><div class="ac">青禾那个客户喜欢结论先行的材料，正文不超过十页，数据都放附录。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>另一个客户的材料</b> · 2026-08-27</div><div class="ac">另一个客户正好相反，喜欢细节全铺开，越厚越好，十页根本不够。</div></div>
+<div class="note">考点：跨两条 + 对立：一个要十页内结论先行，一个越厚越好</div>
+</article>
+<article class="q" id="q-M08">
+<div class="qh"><span class="qid">M08</span><div class="qt">我手上这些机器，哪两台是用来剪片和出图的</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>台式机配置</b> · 2026-09-15</div><div class="ac">台式机是自己装的，32G 内存，显卡 3060，主要用来剪视频和跑本地模型。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>公司工作站</b> · 2026-09-21</div><div class="ac">公司那台工作站是 4070，只用来跑渲染，平时不碰。</div></div>
+<div class="note">考点：跨两条 + 用途归类：台式机 3060、公司工作站 4070</div>
+</article>
+</section>
+<section class="sec" id="s-longdoc">
+<div class="sech"><h2>长文取细节</h2><span class="cnt">4 题</span></div>
+<p class="secp">答案埋在长篇记录的中后段，不是开头那句。整段读进去了没有。</p>
+<article class="q" id="q-LD01">
+<div class="qh"><span class="qid">LD01</span><div class="qt">想给那台存东西的机器加条内存，固定用的零件藏在哪儿</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>给设备加内存踩过的坑</b> · 2026-09-20</div><div class="ac">给设备加内存这事，前后折腾了小半年，能踩的坑基本都踩了一遍。起因是台式机剪片子老卡，任务管理器一看内存常年九十往上，就琢磨着加一条。那会儿看单条 32G 便宜，直接下单买了一条，回来插上倒是能点亮，可翻出主板说明书才发现，这块板子是双通道设计，四条插槽分两组，只认两条 16G 这么插，单条 32G 插进去认是认，跑不出双通道的速度，白花钱还落个心里不舒服。后来把那条退了，换成两条 16G 才踏实。
+
+接着想给 NAS 也加。这台两盘位的机器原配 4G，相册和下载一起跑就吃紧。拆开才发觉比想象麻烦：外壳不是拧几颗螺丝就下来的，得先把前面板的卡扣一个一个掰开，整块侧板才能抽出来。最坑的是固定用的螺丝，藏在四个脚垫底下——脚垫是粘上去的，撬的时候还怕把胶弄坏，找了半天，网上翻了个帖子才看到有人说在脚垫下面，一试还真是。拆、加、装回去，前后花了快两个小时。
+
+最省事的是笔记本，压根不用想：拆开看了一眼，内存直接焊在主板上的，连插槽都没有，想加只能换整机。从那以后我就落下个毛病，买任何设备之前先翻手册，看内存是插的还是焊的、插槽几条、最大支持多少，看完再下单。这三回学费交下来，比看十篇评测都管用。</div></div>
+<div class="note">考点：长文里的一句细节：螺丝藏在脚垫下面。答不出说明长记忆只看开头</div>
+</article>
+<article class="q" id="q-LD02">
+<div class="qh"><span class="qid">LD02</span><div class="qt">那份材料压到第十页之后，对方真正想看的是什么</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>汇报材料改了很多版</b> · 2026-08-26</div><div class="ac">汇报材料这件事，前后改了不知道多少版，现在回头看，前面那些版基本在做无用功。最早那版做了三十页，从行业背景讲起，一路讲到方案、排期、风险，自认为滴水不漏，结果客户听完只说了句「太细了」，会就散了。
+
+第二版砍到二十页，把背景压成一页，剩下的全是方案细节，还加了一堆截图和流程图。客户还是嫌细，说没时间看这些，让我们会后发过去就行。那时候我才慢慢反应过来，他们坐在这儿的四十分钟，不是来学习的，是来拍板的。
+
+第三版试着把结论提前，开头三页讲清楚要解决什么、有几条路、各要多少钱多长时间，后面才开始铺细节。这次反馈好一些，但还是被说「太细」，因为细节还是占了十几页。中间也试过反着来，先讲背景再讲结论，效果更差，客户直接问我们到底想让他们定什么。
+
+最后那版压到十页，正文只留结论和选项，数据、图表、排期全挪到附录。客户看完当场就定了方向。改到这一版我才想明白，他们要的从来不是完整，是结论和选项——能让他们在会上做决定的东西。前面那些版不是做得不好，是给的东西不对。</div></div>
+<div class="note">考点：长文末尾才给结论：要结论和选项，不是细节</div>
+</article>
+<article class="q" id="q-LD03">
+<div class="qh"><span class="qid">LD03</span><div class="qt">睡眠这事试过一堆法子，最后站住的是哪一条</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>睡眠一直不太好</b> · 2026-10-11</div><div class="ac">睡眠这件事我折腾了差不多两年，现在算摸出一点门道，但走过的路基本都是弯路。最早听说早睡有用，就逼自己十点半上床，结果躺在那儿翻来覆去，脑子里全是白天没处理完的事，越躺越清醒，两三点才迷糊过去，第二天更累。坚持了大概一个月，彻底放弃。
+
+后来换成运动，下班去跑五公里，想着累了自然睡得着。跑完那阵确实有点用，躺下能快一点入睡，但半夜还是会醒，醒了就难再睡回去，而且第二天腿酸得不想动，跑一周停三天，最后还是断了。
+
+褪黑素也试过，一开始半片就管用，睡得很沉，但吃了两三个月发现白天总昏昏沉沉，而且越吃越不管用，怕有依赖就停了。
+
+睡前不碰屏幕这条坚持得最久，手机放到客厅，卧室只留书，确实比刷手机容易入睡，但也就好那么一点，夜里该醒还是醒。
+
+真正管用的是最不起眼的一条——固定起床时间。不管前一晚几点睡，早上六点半一律起，周末也不例外。头两周特别难受，白天犯困，但撑过去之后，晚上到点自然就困了，入睡不用再跟自己较劲。这办法比前面试的那些都简单，也比它们都强。我现在还在用这一条，别的都停了。</div></div>
+<div class="note">考点：长文列举四个失败方案，答案在最后一句：固定起床时间</div>
+</article>
+<article class="q" id="q-LD04">
+<div class="qh"><span class="qid">LD04</span><div class="qt">健身坚持到现在，一周是怎么排的</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>健身这半年</b> · 2026-11-01</div><div class="ac">健身这半年，说实话是拿身体做实验，前面两个阶段基本都失败了，好在最后找着一个能长期做下去的节奏。
+
+第一个阶段最猛，办完卡头一个月天天往健身房跑，什么器械都想试一遍，胸背腿肩轮着练，每次练到力竭才走。头两周还挺有成就感，体重掉了两斤，人也精神。但到第三周开始不对劲，膝盖疼、肩膀酸，早上起不来，练的时候也没劲，硬撑着去两次就彻底不想动了。后来才知道这叫练过头，恢复跟不上，等于白练。两周多的热情，就这么废了。
+
+隔了一个月重新开始，这回学乖了，改成一周三次，周一三五去，每次一小时，重量也降下来，不再追求力竭。这个节奏撑了两个月，是这半年里最稳的一段，身体也确实有变化，但一忙起来，三次里能去两次就不错，慢慢又滑下去。
+
+现在的安排是两次力量加一次有氧：周二周五练力量，周日去游泳或者快走，其他时间休息。这个量不大，但恢复得过来，也不会因为太累而放弃，练了两个月，反而是坚持得最久、状态最稳的一段。回头看，能不能坚持，比练得多狠重要得多。</div></div>
+<div class="note">考点：三个阶段，答案在第三阶段：两次力量加一次有氧</div>
+</article>
+</section>
+<section class="sec" id="s-conflict">
+<div class="sech"><h2>冲突并存</h2><span class="cnt">2 题</span></div>
+<p class="secp">两条都有效、谁也没被更新掉，得同时记住。不能只记一条，也不能把两条混成一条。</p>
+<article class="q" id="q-CF01">
+<div class="qh"><span class="qid">CF01</span><div class="qt">我和爸妈家，夏天睡觉那个温度设得一样吗</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>夏天空调设置</b> · 2026-07-05</div><div class="ac">夏天空调固定开 26 度，风口朝上，睡前开两小时定时，半夜不吹。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>爸妈家空调</b> · 2026-07-07</div><div class="ac">爸妈家空调常年开 28 度，他们觉得省电，怎么劝都不改。</div></div>
+<div class="note">考点：冲突并存：26 度对 28 度，两条都得留着，不能只记一条</div>
+</article>
+<article class="q" id="q-CF02">
+<div class="qh"><span class="qid">CF02</span><div class="qt">写代码留说明的规矩，现在这套和以前那套差在哪</div></div>
+<div class="ori need">这道要 2 条都对上才算答完</div>
+<div class="ans"><div class="at">库里的这一条 · <b>提交信息约定</b> · 2026-06-01</div><div class="ac">团队约定提交信息写成「类型: 一句话」，类型只用 feat、fix、docs、refactor 四种。</div></div>
+<div class="ans"><div class="at">库里的这一条 · <b>上一个团队的提交</b> · 2026-06-02</div><div class="ac">上一个团队要求提交信息写满三行，还得写影响范围，很啰嗦。</div></div>
+<div class="note">考点：冲突并存：一句话对写满三行，旧规矩是上一个团队的</div>
+</article>
+</section>
+<div class="foot">
+题库 v2.4 · 78 道真题 + 14 道假题 · 指纹 80a16ddce7aa4b3a<br>
+档位说明：原来是 12 档，「过期与时效」2 题并入「已被更新」、「计数与排除」2 题并入「跨条聚合」，只合并展示，题库本身没改。
+</div>
+</div></body></html>

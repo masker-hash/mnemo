@@ -1,0 +1,321 @@
+{
+ "total": 118,
+ "right": 73,
+ "rate": 61.9,
+ "confusion": {
+  "fact": {
+   "fact": 67,
+   "procedure": 7,
+   "preference": 5,
+   "identity": 2
+  },
+  "preference": {
+   "preference": 6,
+   "fact": 10,
+   "procedure": 3
+  },
+  "event": {
+   "fact": 6,
+   "preference": 1
+  },
+  "doc": {
+   "procedure": 5,
+   "preference": 2,
+   "fact": 4
+  }
+ },
+ "by_kind": {
+  "fact": {
+   "n": 81,
+   "right": 67,
+   "rate": 82.7
+  },
+  "preference": {
+   "n": 19,
+   "right": 6,
+   "rate": 31.6
+  },
+  "event": {
+   "n": 7,
+   "right": 0,
+   "rate": 0.0
+  },
+  "doc": {
+   "n": 11,
+   "right": 0,
+   "rate": 0.0
+  }
+ },
+ "wrong": [
+  {
+   "id": "m006",
+   "want": "fact",
+   "got": "procedure",
+   "text": "原来那台 AX3000 路由器用了四年，后期老掉线，最后就换掉了。"
+  },
+  {
+   "id": "m009",
+   "want": "doc",
+   "got": "procedure",
+   "text": "折腾 NAS 这件事从两年前开始：最早只是想给照片找个地方放，后来陆续装了下载、"
+  },
+  {
+   "id": "m010",
+   "want": "doc",
+   "got": "procedure",
+   "text": "给设备加内存这事踩过不少坑：台式机先买了单条 32G，后来发现主板只认两条 16"
+  },
+  {
+   "id": "m012",
+   "want": "preference",
+   "got": "fact",
+   "text": "夏天空调固定开 26 度，风口朝上，睡前开两小时定时，半夜不吹。"
+  },
+  {
+   "id": "m013",
+   "want": "preference",
+   "got": "procedure",
+   "text": "文件按「项目名/年份-月份」两层分，临时文件先扔桌面，每周日清一次。"
+  },
+  {
+   "id": "m014",
+   "want": "preference",
+   "got": "procedure",
+   "text": "市内优先坐地铁，超过 40 分钟的路程才考虑打车；赶时间就直接打车，不看价格。"
+  },
+  {
+   "id": "m015",
+   "want": "preference",
+   "got": "fact",
+   "text": "记账只用一张表，每月 1 号把上个月的账对一遍，单笔超过 500 的支出单独标出"
+  },
+  {
+   "id": "m016",
+   "want": "preference",
+   "got": "fact",
+   "text": "买菜固定在周六早上，去小区西门那家，肉在二楼买，蔬菜在一楼。"
+  },
+  {
+   "id": "m017",
+   "want": "event",
+   "got": "fact",
+   "text": "每周三晚上八点打羽毛球，场地在体育馆三楼，固定订两块场地。"
+  },
+  {
+   "id": "m019",
+   "want": "preference",
+   "got": "fact",
+   "text": "每两周回一次父母家，一般周六上午过去，吃完午饭就回来。"
+  },
+  {
+   "id": "m020",
+   "want": "event",
+   "got": "preference",
+   "text": "体检要空腹，前一天晚上十点以后不吃东西，早上也别喝水，抽完血再吃。"
+  },
+  {
+   "id": "m022",
+   "want": "event",
+   "got": "fact",
+   "text": "10 月 2 号到 5 号去了趟青岛，住的是海边那家民宿，回程那天高速堵了三个小"
+  },
+  {
+   "id": "m023",
+   "want": "event",
+   "got": "fact",
+   "text": "9 月 13 号参加大学同学的婚礼，在城南那家酒店办的，随了 800。"
+  },
+  {
+   "id": "m028",
+   "want": "preference",
+   "got": "fact",
+   "text": "团队约定提交信息写成「类型: 一句话」，类型只用 feat、fix、docs、r"
+  },
+  {
+   "id": "m029",
+   "want": "fact",
+   "got": "procedure",
+   "text": "路由器中间还换过一次，是一台 AX6000，用了半年，客厅到卧室那堵墙还是穿不过"
+  },
+  {
+   "id": "m030",
+   "want": "fact",
+   "got": "procedure",
+   "text": "青禾一期先往后挪到 11 月中，客户那边盘点进度没跟上，挪了这一次之后又挪了一次"
+  },
+  {
+   "id": "m034",
+   "want": "fact",
+   "got": "preference",
+   "text": "云盘只放不敏感的东西，合同和证件照一律不上传。"
+  },
+  {
+   "id": "m036",
+   "want": "preference",
+   "got": "fact",
+   "text": "一般十二点睡，早上七点起，周末会晚一小时，但不会睡到中午。"
+  },
+  {
+   "id": "m038",
+   "want": "preference",
+   "got": "fact",
+   "text": "睡前看纸质书，不看手机，最近在看一本讲城市历史的书。"
+  },
+  {
+   "id": "m042",
+   "want": "doc",
+   "got": "procedure",
+   "text": "空调温度这事家里讨论过好几轮：有人怕冷有人怕热，从 24 度试到 27 度，风口"
+  },
+  {
+   "id": "m043",
+   "want": "doc",
+   "got": "preference",
+   "text": "咖啡这习惯是工作以后养成的。最早喝速溶，后来买了半自动机器，又试过手冲、冷萃，喝"
+  },
+  {
+   "id": "m044",
+   "want": "doc",
+   "got": "fact",
+   "text": "关于回父母家，前后改过好几次：最早每周都回，后来工作忙改成两周一次，有一阵子一个"
+  },
+  {
+   "id": "m045",
+   "want": "doc",
+   "got": "preference",
+   "text": "账号安全这块想过很多：试过把密码写在本子上、试过用浏览器记住、也试过好几个管理器"
+  },
+  {
+   "id": "m046",
+   "want": "doc",
+   "got": "fact",
+   "text": "睡眠一直不太好，试过早睡、试过运动、试过褪黑素、也试过睡前不碰屏幕，有效的不多。"
+  },
+  {
+   "id": "m047",
+   "want": "doc",
+   "got": "fact",
+   "text": "缴费这件事列过一张清单：水、电、燃气、物业、宽带、手机费，一样一样对着查，哪些自"
+  },
+  {
+   "id": "m048",
+   "want": "doc",
+   "got": "procedure",
+   "text": "汇报材料这件事改了很多版：从三十页压到二十页，再压到十页，中间试过先讲背景也试过"
+  },
+  {
+   "id": "m051",
+   "want": "fact",
+   "got": "preference",
+   "text": "体检改到 12 月 3 号了，原来 11 月那个时间排不上，其他要求不变。"
+  },
+  {
+   "id": "m054",
+   "want": "fact",
+   "got": "procedure",
+   "text": "云盘换成自建的了，不再用第三方，容量小一点但东西在自己手里。"
+  },
+  {
+   "id": "m061",
+   "want": "preference",
+   "got": "fact",
+   "text": "衣服一周洗两次，周三和周日，深色浅色分开洗，衬衫单独手洗。"
+  },
+  {
+   "id": "m062",
+   "want": "preference",
+   "got": "fact",
+   "text": "冰箱里常备鸡蛋和牛奶，每周补一次，菜当天买当天吃。"
+  },
+  {
+   "id": "m066",
+   "want": "event",
+   "got": "fact",
+   "text": "上个月有个大学同学来出差，在家里住了两晚，睡的是书房那张折叠床。"
+  },
+  {
+   "id": "m067",
+   "want": "event",
+   "got": "fact",
+   "text": "8 月搬过一次家，从城东搬到城西，东西不多但书装了十几箱。"
+  },
+  {
+   "id": "m068",
+   "want": "fact",
+   "got": "identity",
+   "text": "生日是农历八月十六，一般按农历过，阳历每次都不一样。"
+  },
+  {
+   "id": "m073",
+   "want": "fact",
+   "got": "procedure",
+   "text": "青禾那边的对接人姓周，在采购部，事情都要先过她那一关。"
+  },
+  {
+   "id": "m074",
+   "want": "doc",
+   "got": "procedure",
+   "text": "装修预算那次前后改了七八版：先按面积估，再按项目拆，最后落到一张表上。中间为了省"
+  },
+  {
+   "id": "m075",
+   "want": "doc",
+   "got": "fact",
+   "text": "健身这半年经历过三个阶段：一开始天天去，两周就废了；后来改成一周三次，坚持了两个"
+  },
+  {
+   "id": "m080",
+   "want": "preference",
+   "got": "procedure",
+   "text": "买大件先放购物车三天，三天后还想要才下单；超过两千的先查二手价。"
+  },
+  {
+   "id": "m083",
+   "want": "event",
+   "got": "fact",
+   "text": "上次发烧是三月，烧到 38 度 5，吃了退烧药睡一天就好了，没去医院。"
+  },
+  {
+   "id": "m084",
+   "want": "preference",
+   "got": "fact",
+   "text": "点外卖只看两家，一家做面一家做简餐，别的不试，省得踩雷。"
+  },
+  {
+   "id": "m107",
+   "want": "fact",
+   "got": "procedure",
+   "text": "书房窗台上那盆罗勒夏天晒死了，之后就没再种别的东西。"
+  },
+  {
+   "id": "m108",
+   "want": "fact",
+   "got": "identity",
+   "text": "爱人的生日是阳历 3 月 20 号，每年按阳历过，和我的不是一天。"
+  },
+  {
+   "id": "m116",
+   "want": "fact",
+   "got": "procedure",
+   "text": "床单被套两周洗一次，和衣服分开洗，晒干再收。"
+  },
+  {
+   "id": "m126",
+   "want": "fact",
+   "got": "preference",
+   "text": "另一个客户正好相反，喜欢细节全铺开，越厚越好，十页根本不够。"
+  },
+  {
+   "id": "m127",
+   "want": "fact",
+   "got": "preference",
+   "text": "上一个团队要求提交信息写满三行，还得写影响范围，很啰嗦。"
+  },
+  {
+   "id": "m128",
+   "want": "fact",
+   "got": "preference",
+   "text": "爸妈家的扫地机还是每天上午十点扫，他们习惯那个点，一直没改。"
+  }
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "note": "强制归档 6 条（改 created_at 为 400 天前 + POST /v1/gc）后，看检索/列表/导出/回灌。",
+ "gc_summary": {
+  "scanned": 6,
+  "cold": 0,
+  "archived": 6,
+  "purged": 0,
+  "dead_edges": 5
+ },
+ "after_gc_counts": {
+  "archived": 6
+ },
+ "search": {
+  "GET 默认": 0,
+  "GET +include_archived": 0,
+  "POST body 默认": 0,
+  "POST body +include_archived": 3,
+  "list 默认": 0,
+  "list state=archived": 6
+ },
+ "note_get_ignored": "GET /v1/search 忽略 include_archived（参数只在 POST body 生效）",
+ "export": {
+  "lines": 11,
+  "memory": 6,
+  "state": {
+   "archived": 6
+  },
+  "archived_row_present": true
+ },
+ "reimport": {
+  "items": 6,
+  "status": 200,
+  "new_counts": {
+   "active": 6
+  },
+  "archived_all_revived": true,
+  "default_search_after": "A_ROUTER 等 3 条可搜到"
+ },
+ "conclusion": "归档不是删除：库里还在、导出里也在；但默认检索/列表都看不到，「含归档」只有 POST body 那条路生效。回灌后全部复活成 active。"
+}

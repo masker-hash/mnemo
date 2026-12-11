@@ -1,0 +1,33 @@
+{
+ "样本id": "mem_005f5d7021e94e3f",
+ "写完之后": {
+  "access_count": 0,
+  "last_access_at": null,
+  "retention": 1.0
+ },
+ "MCP memory_search 调 11 次后": {
+  "access_count": 0,
+  "last_access_at": null,
+  "retention": 1.0
+ },
+ "MCP memory_recall 调 10 次后": {
+  "access_count": 0,
+  "last_access_at": null,
+  "retention": 1.0
+ },
+ "MCP memory_get 之后": {
+  "access_count": 1,
+  "last_access_at": "2026-12-10T20:04:10Z",
+  "retention": 1.0
+ },
+ "GET /v1/memories/{id}?touch=true 一次后": {
+  "access_count": 2,
+  "last_access_at": "2026-12-10T20:04:10Z",
+  "retention": 1.0
+ },
+ "search首调返回码": 200,
+ "search返回片段": "{\"jsonrpc\": \"2.0\", \"id\": 1, \"result\": {\"content\": [{\"type\": \"text\", \"text\": \"{\\\"query\\\": \\\"净水器滤芯多久换\\\", \\\"query_raw\\\": \\\"净水器滤芯多久换\\\", \\\"trace_id\\\": \\\"tr_8cf9637c3702\\\", \\\"typo_fixed\\\": [], \\\"expanded\\\": 0, \\\"results\\\": [{\\\"id\\\": \\\"mem_005f5d7021e94e3f\\\", \\\"kind\\\": \\\"fact\\\", \\\"scope\\\": \\\"noise\\\", \\\"tit",
+ "get返回码": 200,
+ "touch返回码": 200,
+ "结论": "MCP 的 search/recall/get 全部不记访问（search_ops.py touch 默认 False，mcp_server.py:395 只传 trace=True）；全库唯一能记一票的是 feedback，以及 GET 单条带 ?touch=true。"
+}

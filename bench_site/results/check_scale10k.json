@@ -1,0 +1,170 @@
+{
+ "write_seconds": 715.1,
+ "total_rows": {
+  "db_path": "F:\\Temp\\ai1\\mnemo.db",
+  "db_bytes": 91213824,
+  "counts": {
+   "active": 9885
+  },
+  "by_kind": {
+   "doc": 11,
+   "event": 7,
+   "fact": 9848,
+   "preference": 19
+  },
+  "kind_gap": {
+   "uncovered": {},
+   "count": 0,
+   "fallback_days": 21.0,
+   "ok": true
+  },
+  "by_scope": {
+   "bench": 118,
+   "filler": 9605,
+   "sib1": 18,
+   "sib2": 36,
+   "sib6": 108
+  },
+  "edges": {
+   "causal": 4,
+   "entity": 2,
+   "semantic": 29271,
+   "temporal": 9880
+  },
+  "avg_retention": 1.0,
+  "embed_model": "bge-small-zh-v1.5-int8",
+  "embed_quality": "onnx-bge-small-zh-v1.5-int8",
+  "embed_remote": false,
+  "report_repo": "",
+  "vector_backend": "sqlite-vec",
+  "schema_version": "13",
+  "writes_since_grow": 15,
+  "last_grow": "2026-12-10T16:28:02Z",
+  "last_gc": "2026-12-10T16:17:09Z",
+  "by_source": {
+   "unknown-local-py": 9885
+  },
+  "by_client": {
+   "window": "7d",
+   "all": {
+    "total": 9885,
+    "unknown": 9885,
+    "unknown_ratio": 1.0,
+    "by_client": {}
+   },
+   "http": {
+    "total": 9885,
+    "unknown": 9885,
+    "unknown_ratio": 1.0,
+    "by_client": {}
+   }
+  },
+  "writes_24h": 9885,
+  "cross_scope_duplicates": 36,
+  "conflicts": {
+   "skipped": 9643
+  },
+  "merge_shadow": true,
+  "forgetting": {
+   "mode": "decay",
+   "cold_threshold": 0.35,
+   "archive_threshold": 0.12,
+   "immunity_importance": 0.82,
+   "capacity": {
+    "max_active": 20000,
+    "used": 9885,
+    "exempt_bench_ext": 0,
+    "ratio": 0.494,
+    "exempt_prefixes": [
+     "bench:",
+     "ext:"
+    ]
+   },
+   "last_gc_at": "2026-12-10T16:17:09Z",
+   "hours_since_gc": 0.18,
+   "next_due_at": "2026-12-11T16:17:09Z",
+   "last_gc": {
+    "ts": "2026-12-10T16:17:09Z",
+    "detail": {
+     "trigger": "interval-check",
+     "gap_hours": 9999,
+     "took_ms": 329,
+     "summary": {
+      "scanned": 2416,
+      "cold": 0,
+      "archived": 0,
+      "purged": 0,
+      "recovered": 0,
+      "hard_purged": 0,
+      "capacity_demoted": 0,
+      "capacity_deleted": 0,
+      "trace_pruned": 0,
+      "dead_edges": 0,
+      "fts_ghost": 0,
+      "vec_ghost": 0
+     }
+    }
+   }
+  },
+  "vis": {
+   "by_level": {
+    "owner": 0,
+    "sealed": 0,
+    "digest": 2,
+    "open": 9883,
+    "family": 0,
+    "untagged": 0
+   },
+   "list_counts": {
+    "sealed": 0,
+    "owner": 0
+   },
+   "list_stale": {
+    "sealed": 0,
+    "owner": 0
+   },
+   "overlap_owner_sealed": 0,
+   "tag_only_sealed": 0,
+   "list_only_sealed": 0,
+   "sealed_in_owner_list": 0,
+   "owner_tag_missing_in_list": 0,
+   "ok": true,
+   "note": "档位由清单与标签双源生效，owner 优先、装载时自愈剔除交集。ok 判「active 记忆上标签与名单是否零缺口」；清单里指向墓碑/归档的过期 id 记在 list_stale，是维护噪音不算缺口（2026-12-10 修）。overlap 与 sealed_in_owner_list 是 W1-#110 的多桶双保险，属设计内交集，不算缺陷。"
+  },
+  "index_health": {
+   "fts_rows": 9885,
+   "fts_ghost": 0,
+   "vec_rows": 9885,
+   "vec_ghost": 0,
+   "active": 9885,
+   "ok": true,
+   "note": "幽灵行=索引里有、记忆已删（state='deleted'）的行。不为 0 说明有删除路径没走 _drop_indexes，gc 下一轮会自愈；fts 清理后会顺手 optimize。"
+  }
+ },
+ "bench": {
+  "@1": 62.9,
+  "@3": 88.7,
+  "p50_ms": 25.4,
+  "p95_ms": 44.9
+ },
+ "siblings": {
+  "每主题1条": {
+   "@1": 94.4,
+   "@3": 94.4
+  },
+  "每主题2条": {
+   "@1": 61.1,
+   "@3": 94.4
+  },
+  "每主题6条": {
+   "@1": 61.1,
+   "@3": 88.9
+  }
+ },
+ "confidence": {
+  "flagged_absent": 8,
+  "absent_total": 12,
+  "false_flag_real": 13,
+  "real_total": 62
+ }
+}

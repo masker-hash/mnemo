@@ -1,0 +1,208 @@
+{
+ "limits": [
+  {
+   "sent": 100,
+   "stored": 72,
+   "tail_mark": true,
+   "ellipsis": false,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges"
+   ]
+  },
+  {
+   "sent": 1000,
+   "stored": 973,
+   "tail_mark": true,
+   "ellipsis": false,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges"
+   ]
+  },
+  {
+   "sent": 5000,
+   "stored": 4973,
+   "tail_mark": true,
+   "ellipsis": false,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges",
+    "warn"
+   ]
+  },
+  {
+   "sent": 20000,
+   "stored": 19974,
+   "tail_mark": true,
+   "ellipsis": false,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges",
+    "warn"
+   ]
+  },
+  {
+   "sent": 25000,
+   "stored": 20001,
+   "tail_mark": false,
+   "ellipsis": true,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges",
+    "warn"
+   ]
+  },
+  {
+   "sent": 50000,
+   "stored": 20001,
+   "tail_mark": false,
+   "ellipsis": true,
+   "resp_keys": [
+    "id",
+    "created",
+    "kind",
+    "scope",
+    "importance",
+    "edges",
+    "warn"
+   ]
+  }
+ ],
+ "long_search": {
+  "开头原词": {
+   "q": "凤凰牌旧自行车链条锈了",
+   "took_ms": 566,
+   "rows": [
+    {
+     "id": "mem_768897e7fa1d4ae0",
+     "title": "长文混装",
+     "sim": 0.515
+    },
+    {
+     "id": "mem_4fcbab7a458549dc",
+     "title": "车。车去年卖了，现在",
+     "sim": 0.433
+    },
+    {
+     "id": "mem_fc383c41f6a54f12",
+     "title": "旧路由器退役。原来那",
+     "sim": 0.392
+    }
+   ],
+   "long_hit_at": 1,
+   "short_hit_at": 0
+  },
+  "结尾原词": {
+   "q": "外公的旧怀表在蓝色铁皮箱里",
+   "took_ms": 11,
+   "rows": [
+    {
+     "id": "mem_08f16669e1d64ee7",
+     "title": "怀表",
+     "sim": 0.734
+    },
+    {
+     "id": "mem_90018e06f8164d1e",
+     "title": "工时表。记工时的表放",
+     "sim": 0.384
+    },
+    {
+     "id": "mem_fd7e48d1d77b495d",
+     "title": "新仓库盘。仓库盘换成",
+     "sim": 0.381
+    }
+   ],
+   "long_hit_at": 0,
+   "short_hit_at": 1
+  },
+  "结尾换说法": {
+   "q": "老人留下的那只老手表收在哪个箱子里",
+   "took_ms": 9,
+   "rows": [
+    {
+     "id": "mem_08f16669e1d64ee7",
+     "title": "怀表",
+     "sim": 0.563
+    },
+    {
+     "id": "mem_4f65608ebf0c4345",
+     "title": "记账表位置。记账表放",
+     "sim": 0.49
+    },
+    {
+     "id": "mem_4fe6cd3b985242f2",
+     "title": "新手机。手机换了，新",
+     "sim": 0.481
+    }
+   ],
+   "long_hit_at": 0,
+   "short_hit_at": 1
+  },
+  "中间流水": {
+   "q": "阳台的花今天浇过没有",
+   "took_ms": 8,
+   "rows": [
+    {
+     "id": "mem_768897e7fa1d4ae0",
+     "title": "长文混装",
+     "sim": 0.59
+    },
+    {
+     "id": "mem_17247217b29f4301",
+     "title": "罗勒。书房窗台上那盆",
+     "sim": 0.498
+    },
+    {
+     "id": "mem_59650c0bb0da4b0d",
+     "title": "青禾上线第一次往后挪",
+     "sim": 0.393
+    }
+   ],
+   "long_hit_at": 1,
+   "short_hit_at": 0
+  }
+ },
+ "special": {
+  "表格": {
+   "same": true,
+   "hit_at": 2,
+   "stored": "本月账单：\n项目\t金额\t日期\n电费\t218\t12-05\n水费\t46\t12-06\n燃气\t89\t12-07"
+  },
+  "代码": {
+   "same": true,
+   "hit_at": 1,
+   "stored": "跑备份的命令是：\npython backup.py --db /data/mnemo.db\nexit code 0 表示"
+  },
+  "表情": {
+   "same": true,
+   "hit_at": 1,
+   "stored": "宝宝最喜欢🐱和🍓，看到就会笑😄，晚上八点准时睡🌙。"
+  },
+  "清单": {
+   "same": true,
+   "hit_at": 1,
+   "stored": "出门前要带：\n1. 钥匙\n2. 门禁卡\n3. 充电宝\n4. 雨伞"
+  }
+ }
+}

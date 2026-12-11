@@ -1,0 +1,147 @@
+{
+ "order_test": [
+  {
+   "cfg": "纯语义",
+   "score": [
+    66.1,
+    93.5,
+    96.8
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.0,
+    "like": 0.0,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "P08",
+    "E06"
+   ]
+  },
+  {
+   "cfg": "默认",
+   "score": [
+    56.5,
+    88.7,
+    91.9
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.95,
+    "like": 0.6,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "F03",
+    "A05",
+    "H04",
+    "P08",
+    "E06"
+   ]
+  },
+  {
+   "cfg": "纯语义",
+   "score": [
+    66.1,
+    93.5,
+    96.8
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.0,
+    "like": 0.0,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "P08",
+    "E06"
+   ]
+  },
+  {
+   "cfg": "去字面(留模糊)",
+   "score": [
+    56.5,
+    88.7,
+    91.9
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.0,
+    "like": 0.6,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "F03",
+    "A05",
+    "H04",
+    "P08",
+    "E06"
+   ]
+  },
+  {
+   "cfg": "去模糊(留字面)",
+   "score": [
+    67.7,
+    93.5,
+    96.8
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.95,
+    "like": 0.0,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "P08",
+    "E06"
+   ]
+  },
+  {
+   "cfg": "字面减半",
+   "score": [
+    59.7,
+    90.3,
+    91.9
+   ],
+   "policy_echo": {
+    "vector": 1.0,
+    "fts": 0.5,
+    "like": 0.3,
+    "recent": 0.0,
+    "important": 0.0
+   },
+   "missed": [
+    "F03",
+    "A05",
+    "H04",
+    "P08",
+    "E06"
+   ]
+  }
+ ],
+ "channel_split": [],
+ "neg": {
+  "默认": {
+   "给了条目": 12,
+   "档位": {
+    "0": 4,
+    "1": 3,
+    "2": 5
+   }
+  },
+  "纯语义": {
+   "给了条目": 12,
+   "档位": {
+    "0": 6,
+    "1": 3,
+    "2": 3
+   }
+  }
+ },
+ "note": "e2e74b 库（118 条，老门限）；只改 channel_weights；62 题同一批、同一灌法、scope=bench。order_test 里「纯语义」出现两次，用来排顺序效应。"
+}

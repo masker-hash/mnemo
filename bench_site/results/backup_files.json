@@ -1,0 +1,44 @@
+{
+ "note": "60 条写入后，服务仍在运行时分别拷『只 db』『db+wal+shm』，以及停服后拷 db；三份各自起服务核对条数/完整性/60 条是否在库。",
+ "source_counts": [
+  {
+   "active": 118
+  },
+  {
+   "active": 178
+  }
+ ],
+ "n_written": 60,
+ "results": {
+  "A_only_db": {
+   "counts": {
+    "active": 118
+   },
+   "integrity": "ok",
+   "rows_memory": 118,
+   "rows_active": 118,
+   "db_mb": 3.1,
+   "bk_found": 0
+  },
+  "B_with_wal": {
+   "counts": {
+    "active": 178
+   },
+   "integrity": "ok",
+   "rows_memory": 178,
+   "rows_active": 178,
+   "db_mb": 3.1,
+   "bk_found": 60
+  },
+  "C_stopped": {
+   "counts": {
+    "active": 178
+   },
+   "integrity": "ok",
+   "rows_memory": 178,
+   "rows_active": 178,
+   "db_mb": 3.1,
+   "bk_found": 60
+  }
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "再点一次有用": {
+  "返回": {
+   "ok": false,
+   "id": "mem_de16d47fbb5b480c",
+   "skipped": "cooldown",
+   "reason": "24 小时内已经用同样的判断给这条打过分，忽略重复请求"
+  },
+  "之前": {
+   "access_count": 1,
+   "retention": 0.9999952114026976,
+   "importance": 0.47000000000000003
+  }
+ },
+ "改主意：改成没用": {
+  "返回": {
+   "ok": true,
+   "id": "mem_de16d47fbb5b480c",
+   "verdict": "useless"
+  },
+  "之后": {
+   "access_count": 1,
+   "retention": 0.7999961691221582,
+   "importance": 0.44000000000000006
+  }
+ },
+ "电费户号改判没用": {
+  "返回": {
+   "ok": true,
+   "id": "mem_152dcd631e3c4cc3",
+   "verdict": "useless"
+  },
+  "之后": {
+   "access_count": 1,
+   "retention": 0.7999955651010289,
+   "importance": 0.52
+  }
+ },
+ "电费户号再点没用": {
+  "返回": {
+   "ok": false,
+   "id": "mem_152dcd631e3c4cc3",
+   "skipped": "cooldown",
+   "reason": "24 小时内已经用同样的判断给这条打过分，忽略重复请求"
+  },
+  "之后": {
+   "access_count": 1,
+   "retention": 0.7999955651010289,
+   "importance": 0.52
+  }
+ }
+}

@@ -1,0 +1,448 @@
+{
+ "note": "8 话题×(黄金 1 + 带问句的桥 1 + 邻居 3)；黄金句不含话题关键词，靠邻居的边被联想。A 全新 / B 150 天+gc（冷存）/ C importance 0.95+gc 救回。",
+ "A": {
+  "edges": {
+   "E1": {
+    "state": "active",
+    "live_edges": 41,
+    "dead_edges": 0
+   },
+   "E2": {
+    "state": "active",
+    "live_edges": 2,
+    "dead_edges": 0
+   },
+   "E3": {
+    "state": "active",
+    "live_edges": 3,
+    "dead_edges": 0
+   },
+   "E4": {
+    "state": "active",
+    "live_edges": 2,
+    "dead_edges": 0
+   },
+   "E5": {
+    "state": "active",
+    "live_edges": 3,
+    "dead_edges": 0
+   },
+   "E6": {
+    "state": "active",
+    "live_edges": 3,
+    "dead_edges": 0
+   },
+   "E7": {
+    "state": "active",
+    "live_edges": 3,
+    "dead_edges": 0
+   },
+   "E8": {
+    "state": "active",
+    "live_edges": 4,
+    "dead_edges": 0
+   }
+  },
+  "rows": [
+   {
+    "id": "E1",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E1-link",
+     "E1-n1",
+     "E1-n2"
+    ]
+   },
+   {
+    "id": "E2",
+    "pos": 2,
+    "trace": [
+     "important",
+     "recent",
+     "vector"
+    ],
+    "top": [
+     "E2-link",
+     "E2-n2",
+     "E2-gold"
+    ]
+   },
+   {
+    "id": "E3",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E3-link",
+     "E3-n2",
+     "E3-n1"
+    ]
+   },
+   {
+    "id": "E4",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E4-link",
+     "E4-n1",
+     "E4-n2"
+    ]
+   },
+   {
+    "id": "E5",
+    "pos": 4,
+    "trace": [
+     "vector"
+    ],
+    "top": [
+     "E5-link",
+     "E5-n2",
+     "E5-n0"
+    ]
+   },
+   {
+    "id": "E6",
+    "pos": 4,
+    "trace": [
+     "vector"
+    ],
+    "top": [
+     "E6-link",
+     "E6-n2",
+     "E6-n0"
+    ]
+   },
+   {
+    "id": "E7",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E7-link",
+     "E7-n2",
+     "E7-n0"
+    ]
+   },
+   {
+    "id": "E8",
+    "pos": 3,
+    "trace": [
+     "like",
+     "vector"
+    ],
+    "top": [
+     "E8-link",
+     "E8-n2",
+     "E8-n1"
+    ]
+   }
+  ],
+  "in_top5": 4,
+  "first": 0,
+  "graph_hits": 0
+ },
+ "B": {
+  "edges": {
+   "E1": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 41
+   },
+   "E2": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 2
+   },
+   "E3": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E4": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 2
+   },
+   "E5": {
+    "state": "active",
+    "live_edges": 2,
+    "dead_edges": 1
+   },
+   "E6": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E7": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E8": {
+    "state": "cold",
+    "live_edges": 0,
+    "dead_edges": 4
+   }
+  },
+  "rows": [
+   {
+    "id": "E1",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E1-link",
+     "E1-n1",
+     "E1-n2"
+    ]
+   },
+   {
+    "id": "E2",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E2-link",
+     "E2-n2",
+     "E2-n1"
+    ]
+   },
+   {
+    "id": "E3",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E3-link",
+     "E3-n2",
+     "E3-n1"
+    ]
+   },
+   {
+    "id": "E4",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E4-link",
+     "E4-n1",
+     "E4-n2"
+    ]
+   },
+   {
+    "id": "E5",
+    "pos": 4,
+    "trace": [
+     "important",
+     "vector"
+    ],
+    "top": [
+     "E5-link",
+     "E5-n2",
+     "E5-n0"
+    ]
+   },
+   {
+    "id": "E6",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E6-link",
+     "E6-n2",
+     "E6-n0"
+    ]
+   },
+   {
+    "id": "E7",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E7-link",
+     "E7-n2",
+     "E7-n0"
+    ]
+   },
+   {
+    "id": "E8",
+    "pos": 3,
+    "trace": [
+     "like",
+     "vector"
+    ],
+    "top": [
+     "E8-link",
+     "E8-n2",
+     "E8-n1"
+    ]
+   }
+  ],
+  "in_top5": 2,
+  "first": 0,
+  "graph_hits": 0
+ },
+ "C": {
+  "edges": {
+   "E1": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 41
+   },
+   "E2": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 2
+   },
+   "E3": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E4": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 2
+   },
+   "E5": {
+    "state": "active",
+    "live_edges": 2,
+    "dead_edges": 1
+   },
+   "E6": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E7": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 3
+   },
+   "E8": {
+    "state": "active",
+    "live_edges": 0,
+    "dead_edges": 4
+   }
+  },
+  "rows": [
+   {
+    "id": "E1",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E1-link",
+     "E1-n1",
+     "E1-n2"
+    ]
+   },
+   {
+    "id": "E2",
+    "pos": 2,
+    "trace": [
+     "important",
+     "vector"
+    ],
+    "top": [
+     "E2-link",
+     "E2-n2",
+     "E2-gold"
+    ]
+   },
+   {
+    "id": "E3",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E3-link",
+     "E3-n2",
+     "E3-n1"
+    ]
+   },
+   {
+    "id": "E4",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E4-link",
+     "E4-n1",
+     "E4-n2"
+    ]
+   },
+   {
+    "id": "E5",
+    "pos": 4,
+    "trace": [
+     "important",
+     "vector"
+    ],
+    "top": [
+     "E5-link",
+     "E5-n2",
+     "E5-n0"
+    ]
+   },
+   {
+    "id": "E6",
+    "pos": 4,
+    "trace": [
+     "important",
+     "vector"
+    ],
+    "top": [
+     "E6-link",
+     "E6-n2",
+     "E6-n0"
+    ]
+   },
+   {
+    "id": "E7",
+    "pos": null,
+    "trace": [],
+    "top": [
+     "E7-link",
+     "E7-n2",
+     "E7-n0"
+    ]
+   },
+   {
+    "id": "E8",
+    "pos": 3,
+    "trace": [
+     "important",
+     "like",
+     "vector"
+    ],
+    "top": [
+     "E8-link",
+     "E8-n2",
+     "E8-n1"
+    ]
+   }
+  ],
+  "in_top5": 4,
+  "first": 0,
+  "graph_hits": 0
+ },
+ "gc_B": {
+  "scanned": 40,
+  "cold": 7,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 0,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 52,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ },
+ "gc_C": {
+  "scanned": 40,
+  "cold": 0,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 7,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 0,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ }
+}

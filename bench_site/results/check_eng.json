@@ -1,0 +1,57 @@
+{
+ "protocol": "全新数据目录；只测工程面三项",
+ "boot_s": 1.5,
+ "concurrent_write_distinct": {
+  "threads": 8,
+  "seconds": 0.15,
+  "errors": [],
+  "rows": 8,
+  "distinct_tags": 8
+ },
+ "concurrent_write_same": {
+  "responses": 8,
+  "distinct_ids": 1,
+  "rows_with_tag": 1
+ },
+ "db_quick_check": "ok",
+ "ports_coexist": {
+  "mnemo 7799": {
+   "status": 200,
+   "body": "{\"ok\":true,\"ts\":1796917880,\"db\":\"F:\\\\Temp\\\\ac1\\\\mnemo.db\",\"vector_backend\":\"sqlite-vec\",\"embed\":\"bge-small-zh-v1.5-int8\""
+  },
+  "收集服务 7791": {
+   "status": 200,
+   "body": "{\"ok\": true, \"n\": 2, \"fp\": \"80a16ddce7aa4b3a\", \"questions\": 74}"
+  },
+  "同时打 20 次的中位延迟(ms)": {
+   "mnemo": 3.8,
+   "collect": 4.1
+  }
+ },
+ "scale_curve": [
+  {
+   "n_items": 118,
+   "p50_ms": 15.1,
+   "p95_ms": 24.6,
+   "rss_mb": 7.2,
+   "data_mb": 7376.2,
+   "kb_per_item": 62.5
+  },
+  {
+   "n_items": 1118,
+   "p50_ms": 15.5,
+   "p95_ms": 24.8,
+   "rss_mb": 7.2,
+   "data_mb": 15972.6,
+   "kb_per_item": 14.3
+  },
+  {
+   "n_items": 5118,
+   "p50_ms": 19.0,
+   "p95_ms": 26.8,
+   "rss_mb": 7.3,
+   "data_mb": 48197.5,
+   "kb_per_item": 9.4
+  }
+ ]
+}

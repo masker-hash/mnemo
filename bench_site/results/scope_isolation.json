@@ -1,0 +1,203 @@
+{
+ "cases": [
+  {
+   "tag": "周会时间（只有工作区有）",
+   "scope": "不限",
+   "rows": [
+    "work",
+    "home",
+    "work",
+    "work",
+    "home"
+   ],
+   "top": [
+    "mem_fe656f820cfa4b3b",
+    "work",
+    "项目周会在周"
+   ]
+  },
+  {
+   "tag": "周会时间（只有工作区有）",
+   "scope": "work",
+   "rows": [
+    "work",
+    "work",
+    "work",
+    "work",
+    "work"
+   ],
+   "top": [
+    "mem_fe656f820cfa4b3b",
+    "work",
+    "项目周会在周"
+   ]
+  },
+  {
+   "tag": "周会时间（只有工作区有）",
+   "scope": "home",
+   "rows": [
+    "home",
+    "home",
+    "home",
+    "home",
+    "home"
+   ],
+   "top": [
+    "mem_5fcc557bab91486f",
+    "home",
+    "周末一般是回"
+   ]
+  },
+  {
+   "tag": "周会时间（只有工作区有）",
+   "scope": "priv",
+   "rows": [
+    "priv",
+    "priv",
+    "priv",
+    "priv",
+    "priv"
+   ],
+   "top": [
+    "mem_143cc0d6260d4ab0",
+    "priv",
+    "每天要吃的药"
+   ]
+  },
+  {
+   "tag": "路由器型号（只有家里有）",
+   "scope": "不限",
+   "rows": [
+    "home",
+    "home",
+    "work",
+    "work",
+    "work"
+   ],
+   "top": [
+    "mem_7a794779cd064d58",
+    "home",
+    "家里路由器是"
+   ]
+  },
+  {
+   "tag": "路由器型号（只有家里有）",
+   "scope": "work",
+   "rows": [
+    "work",
+    "work",
+    "work",
+    "work",
+    "work"
+   ],
+   "top": [
+    "mem_7b2612cbf04d41bc",
+    "work",
+    "打印机那台在"
+   ]
+  },
+  {
+   "tag": "路由器型号（只有家里有）",
+   "scope": "home",
+   "rows": [
+    "home",
+    "home",
+    "home",
+    "home",
+    "home"
+   ],
+   "top": [
+    "mem_7a794779cd064d58",
+    "home",
+    "家里路由器是"
+   ]
+  },
+  {
+   "tag": "路由器型号（只有家里有）",
+   "scope": "priv",
+   "rows": [
+    "priv",
+    "priv",
+    "priv",
+    "priv",
+    "priv"
+   ],
+   "top": [
+    "mem_295f4ed4ea1d4391",
+    "priv",
+    "银行卡的取款"
+   ]
+  },
+  {
+   "tag": "药怎么吃（只有私域有）",
+   "scope": "不限",
+   "rows": [
+    "priv",
+    "work",
+    "work",
+    "home",
+    "priv"
+   ],
+   "top": [
+    "mem_143cc0d6260d4ab0",
+    "priv",
+    "每天要吃的药"
+   ]
+  },
+  {
+   "tag": "药怎么吃（只有私域有）",
+   "scope": "work",
+   "rows": [
+    "work",
+    "work",
+    "work",
+    "work",
+    "work"
+   ],
+   "top": [
+    "mem_561af0291c1943b8",
+    "work",
+    "出差的差旅标"
+   ]
+  },
+  {
+   "tag": "药怎么吃（只有私域有）",
+   "scope": "home",
+   "rows": [
+    "home",
+    "home",
+    "home",
+    "home",
+    "home"
+   ],
+   "top": [
+    "mem_5fcc557bab91486f",
+    "home",
+    "周末一般是回"
+   ]
+  },
+  {
+   "tag": "药怎么吃（只有私域有）",
+   "scope": "priv",
+   "rows": [
+    "priv",
+    "priv",
+    "priv",
+    "priv",
+    "priv"
+   ],
+   "top": [
+    "mem_143cc0d6260d4ab0",
+    "priv",
+    "每天要吃的药"
+   ]
+  }
+ ],
+ "after_noise": [
+  "home",
+  "home",
+  "work",
+  "work",
+  "work"
+ ]
+}

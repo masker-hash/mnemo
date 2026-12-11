@@ -1,0 +1,60 @@
+{
+ "new_rule": {
+  "flagged_absent": 9,
+  "absent_total": 12,
+  "false_flag_real": 4,
+  "real_total": 62,
+  "precision": 0.692
+ },
+ "real_flagged_list": [
+  [
+   "A06",
+   "alias",
+   0.4713,
+   0.4092
+  ],
+  [
+   "H06",
+   "hard",
+   0.4769,
+   0.4481
+  ],
+  [
+   "P02",
+   "pref",
+   0.4998,
+   0.4121
+  ],
+  [
+   "P07",
+   "pref",
+   0.5636,
+   0.4254
+  ]
+ ],
+ "absent_missed_list": [
+  [
+   "N02",
+   0.5423,
+   0.5315
+  ],
+  [
+   "N04",
+   0.5928,
+   0.5512
+  ],
+  [
+   "N05",
+   0.5923,
+   0.5656
+  ]
+ ],
+ "sample_absent": {
+  "top_sim": 0.4929,
+  "top3_mean_sim": 0.4209,
+  "weak_match": true,
+  "threshold": 0.45,
+  "mean_threshold": 0.45,
+  "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。"
+ }
+}

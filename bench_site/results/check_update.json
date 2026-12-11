@@ -1,0 +1,12 @@
+{
+ "deleted_after_restart": false,
+ "old_still_first": true,
+ "deleted_immediately_ok": true,
+ "dedupe_ok": true,
+ "dup_records": 1,
+ "conflicts_logged": 0,
+ "verdict": "不合格",
+ "reasons": [
+  "旧值压新值"
+ ]
+}

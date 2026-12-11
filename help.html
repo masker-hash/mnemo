@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆库接口说明书（中文）</title>
+<style>
+  :root{--bg:#f6f7fb;--card:#fff;--line:#e6e8f0;--ink:#1f2330;--muted:#6b7280;--accent:#5b5bd6;--ok:#12805c;--bad:#c0392b;--soft:#eef0ff}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.7 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:9;background:#fff;border-bottom:1px solid var(--line);padding:10px 18px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  header h1{font-size:16px;margin:0}
+  header .sub{color:var(--muted);font-size:12px}
+  header .spacer{flex:1}
+  input[type=password],input[type=text]{border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer}
+  button:hover{background:#fafafe}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary:hover{filter:brightness(1.05)}
+  .wrap{display:grid;grid-template-columns:230px 1fr;gap:18px;padding:18px;max-width:1180px;margin:0 auto}
+  nav{position:sticky;top:64px;align-self:start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:calc(100vh - 90px);overflow:auto}
+  nav .grp{font-size:12px;color:var(--muted);margin:10px 6px 4px}
+  nav a{display:block;padding:5px 8px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:13px}
+  nav a:hover{background:var(--soft)}
+  main{min-width:0}
+  .lead{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .lead b{color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .card h2{font-size:15px;margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .badge{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:#fafbff}
+  .m-get{color:#0b6bcb;border-color:#cfe2ff;background:#f2f7ff}
+  .m-post{color:#12805c;border-color:#c9ebdd;background:#f1fbf7}
+  .m-put{color:#a15c00;border-color:#f4dfc2;background:#fff8ef}
+  .m-del{color:var(--bad);border-color:#f3d2ce;background:#fff5f4}
+  code{background:#f3f4f8;border-radius:5px;padding:1px 6px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+  .path{font-size:12.5px}
+  .desc{color:#3b4152;margin:6px 0 10px}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0 10px}
+  th,td{text-align:left;border-bottom:1px solid #f0f1f6;padding:5px 6px;vertical-align:top}
+  th{color:var(--muted);font-weight:600;font-size:12px}
+  .try{border-top:1px dashed var(--line);margin-top:10px;padding-top:10px}
+  .try .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#fcfcff}
+  .out{margin-top:8px;background:#0f1220;color:#d8e0ff;border-radius:10px;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all;max-height:280px;overflow:auto;display:none}
+  .hint{color:var(--muted);font-size:12px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#cbd5e1;display:inline-block}
+  .dot.on{background:#22c55e}
+  .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:8px 14px;border-radius:10px;opacity:0;transition:.2s;font-size:13px}
+  .toast.show{opacity:1}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr}nav{position:static;max-height:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>记忆库接口说明书（中文）</h1>
+    <div class="sub">每条接口干什么、要填什么，这里都写成人话；点“发送试试”就能真的调一次。</div>
+  </div>
+  <div class="spacer"></div>
+  <span class="dot" id="dot"></span><span class="hint" id="dotText">还没填令牌</span>
+  <input type="password" id="token" placeholder="粘贴访问令牌" style="width:250px">
+  <button id="saveToken">保存令牌</button>
+</header>
+
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main>
+    <div class="lead">
+      <p><b>先说清楚页面里剩下的英文是什么意思：</b></p>
+      <p>① 请求方式：<code>GET</code>＝只读取、<code>POST</code>＝提交新内容、<code>PUT</code>＝改一个设置、<code>PATCH</code>＝改一条记录、<code>DELETE</code>＝删除。<br>
+      ② 地址（比如 <code>/v1/search</code>）：这是程序之间对的“暗号”，改了就连不上，所以原样保留。<br>
+      ③ <code>JSON</code>：一种数据写法，大括号里一列“名字：值”，照着示例改字就行。<br>
+      ④ <code>id</code>：每条记忆的编号，在管理面板里能看到。</p>
+      <p class="hint">想改数据、看图形界面，请去 <a href="/panel">管理面板</a>；这里适合试接口、查字段。</p>
+    </div>
+    <div id="cards"></div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const API = [
+  {g:"一、写入记忆", name:"写入一条长期记忆", m:"POST", p:"/v1/memories",
+   d:"新学到的、值得长期留着的事，写这里。会自动去重、自动建关联、自动评重要性。",
+   params:[["content","请求体","必填","记忆正文，一句话说清楚"],["title","请求体","选填","标题，方便列表里认"],["kind","请求体","选填","类型，比如 fact（事实）/ pref（偏好）/ ops（操作经验）"],["scope","请求体","选填","归属，比如 mine（私人）/ work（工作）"],["tags","请求体","选填","标签数组，比如 [\"记忆库\",\"网页\"]"],["importance","请求体","选填","重要性 0~1 或 1~5"]],
+   sample:{content:"记忆库网页的英文已经清完，改成中文并加了注释。",title:"记忆库网页中文化",kind:"fact",scope:"work",tags:["记忆库","网页"],importance:0.6}},
+  {g:"一、写入记忆", name:"批量写入", m:"POST", p:"/v1/memories/batch",
+   d:"一次提交多条，适合导数据。",
+   params:[["items","请求体","必填","数组，每项同“写入一条”的字段"]],
+   sample:{items:[{content:"第一条示例",title:"示例一"},{content:"第二条示例",title:"示例二"}]}},
+  {g:"一、写入记忆", name:"按条件列出记忆", m:"GET", p:"/v1/memories",
+   d:"分页看库里有什么，能按状态、类型、归属筛。",
+   params:[["limit","地址后面","选填","返回条数，默认 20"],["scope","地址后面","选填","按归属筛"],["kind","地址后面","选填","按类型筛"],["state","地址后面","选填","active（活跃）/ cold（冷却）/ archive（归档）"]],
+   query:"limit=5"},
+  {g:"一、写入记忆", name:"取一条 / 改一条 / 删一条", m:"GET", p:"/v1/memories/{id}",
+   d:"把地址里的 {id} 换成真实编号。改内容用 PATCH，删用 DELETE（软删，可恢复）。",
+   params:[["id","地址里","必填","记忆编号"]],
+   pathParam:"id", query:""},
+  {g:"二、检索与召回", name:"混合检索（最常用）", m:"POST", p:"/v1/search",
+   d:"按一句话找相关记忆：语义＋关键词＋时间近因＋重要性＋关联图一起算，返回带来源的结果。",
+   params:[["query","请求体","必填","你要找的那句话"],["k","请求体","选填","要几条，默认 8"],["mode","请求体","选填","hybrid（混合）/ vector（向量）/ keyword（字词）"],["scope","请求体","选填","只在某个归属里找"]],
+   sample:{query:"网页英文中文化",k:5}},
+  {g:"二、检索与召回", name:"取一段可直接用的上下文（推荐给对话用）", m:"POST", p:"/v1/recall",
+   d:"服务端已经做好取句、过滤、排版，只回一小段能直接塞进对话的文本，比检索更省字。",
+   params:[["text","请求体","必填","用户这句原话"],["mode","请求体","选填","open（开场取铁律）/ turn（每轮取相关）"],["limit","请求体","选填","最多几条"]],
+   sample:{text:"上次网页英文是怎么清的",mode:"turn",limit:6}},
+  {g:"二、检索与召回", name:"联想扩散", m:"POST", p:"/v1/associate",
+   d:"给一条记忆的编号，沿着关系往外爬，看它连到哪些事。",
+   params:[["id","地址后面","必填","起点记忆编号"],["hops","地址后面","选填","爬几层，默认 1"],["limit","地址后面","选填","每层最多几个"]],
+   query:"hops=1&limit=5", pathParam:"id"},
+  {g:"三、短记忆（白板）", name:"记一轮原话", m:"POST", p:"/v1/short/write",
+   d:"把这一轮对话原样记进短期流水，默认 72 小时过期，不进向量、不进检索，只为让别人回看“刚才说了什么”。",
+   params:[["items","请求体","必填","数组，每项含 role（谁说的）和 text（原话）"],["client","请求体","选填","哪个入口写的，比如 doubao"],["talker","请求体","选填","谁在说话"],["timeout_hours","请求体","选填","保留几小时"]],
+   sample:{items:[{role:"user",text:"网页英文清一下"},{role:"assistant",text:"好，我挨个查。"}],client:"doubao",timeout_hours:72}},
+  {g:"三、短记忆（白板）", name:"读最近的原话", m:"GET", p:"/v1/short/read",
+   d:"按时间正序取短期流水，用户问“刚才”“上午”时先看这里。",
+   params:[["since_hours","地址后面","选填","往回看几小时，默认 72"],["limit","地址后面","选填","最多几条，默认 200"],["client","地址后面","选填","只看某个入口写的"]],
+   query:"since_hours=6&limit=20"},
+  {g:"四、反馈与成长", name:"给记忆打分", m:"POST", p:"/v1/feedback",
+   d:"某条记忆真的帮上忙（或帮倒忙）时打分，驱动重要性自调。必须带证据原话，且只认本轮真召回过的编号。",
+   params:[["id","请求体","必填","记忆编号"],["verdict","请求体","必填","useful（有用）/ useless（没用）"],["evidence","请求体","必填","用户原话片段"],["trace_id","请求体","选填","召回时返回的编号，最准"]],
+   sample:{id:"把这里换成真实编号",verdict:"useful",evidence:"就是这条，正是我要的"}},
+  {g:"四、反馈与成长", name:"立即巩固（合并整理）", m:"POST", p:"/v1/grow",
+   d:"跑一轮自我升级：聚类出洞察、消解冲突、把常用做法升成“经验条”。",
+   params:[["dry","地址后面","选填","true 只预览不落库"],["reason","地址后面","选填","这次巩固的原因"]],
+   query:"dry=true"},
+  {g:"四、反馈与成长", name:"遗忘分级", m:"POST", p:"/v1/gc",
+   d:"按“多久没用过”分级：活跃 → 冷却 → 归档 → 清除。默认只预览。",
+   params:[["apply","地址后面","选填","true 才真的执行，不填＝只预览"]],
+   query:"apply=false"},
+  {g:"五、看状态与调参数", name:"库状态", m:"GET", p:"/v1/stats",
+   d:"条目数、关联边、平均保留度、向量后端、模型质量。",
+   params:[], query:""},
+  {g:"五、看状态与调参数", name:"看当前策略参数", m:"GET", p:"/v1/policy",
+   d:"闲置降权的力度与天数、容量上限、免疫线等，全在这里。",
+   params:[], query:""},
+  {g:"五、看状态与调参数", name:"改一个策略参数", m:"PUT", p:"/v1/policy/{key}",
+   d:"只能一个一个改，值放在地址后面（value=…），不要用 JSON 请求体，否则会被拒。",
+   params:[["key","地址里","必填","参数名，比如 idle_full_days"],["value","地址后面","必填","新值，比如 180"]],
+   pathParam:"key", query:"value=180"},
+  {g:"五、看状态与调参数", name:"健康检查", m:"GET", p:"/health",
+   d:"服务活着没有、查库快不快、向量在不在。",
+   params:[], query:""}
+];
+
+const $ = s => document.querySelector(s);
+const tok = () => localStorage.getItem("mnemo_token") || "";
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),1600); }
+
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function methodClass(m){ return m==="GET"?"m-get":m==="POST"?"m-post":m==="PUT"?"m-put":"m-del"; }
+function methodWord(m){ return m==="GET"?"读取":m==="POST"?"提交":m==="PUT"?"改设置":m==="PATCH"?"改记录":"删除"; }
+
+function buildNav(){
+  const groups = [...new Set(API.map(a=>a.g))];
+  $("#nav").innerHTML = groups.map(g=>{
+    const items = API.filter(a=>a.g===g).map((a,i)=>{
+      const idx = API.indexOf(a);
+      return `<a href="#ep${idx}">${esc(a.name)}</a>`;
+    }).join("");
+    return `<div class="grp">${esc(g)}</div>${items}`;
+  }).join("");
+}
+
+function buildCards(){
+  $("#cards").innerHTML = API.map((a,i)=>{
+    const rows = a.params.length ? `<table><tr><th>名字</th><th>位置</th><th>必填</th><th>说明</th></tr>
+      ${a.params.map(p=>`<tr><td><code>${esc(p[0])}</code></td><td>${esc(p[1])}</td><td>${esc(p[2])}</td><td>${esc(p[3])}</td></tr>`).join("")}
+      </table>` : `<p class="hint">不用填任何东西，直接发就能看结果。</p>`;
+    const pathInput = a.pathParam ? `<input type="text" id="pp${i}" placeholder="这里填${a.pathParam==="id"?"记忆编号":"参数名"}" style="width:220px">` : "";
+    const queryInput = a.query !== undefined ? `<input type="text" id="q${i}" value="${esc(a.query)}" placeholder="地址后面那串（可留空）" style="width:280px">` : "";
+    const bodyArea = a.sample ? `<textarea id="b${i}">${esc(JSON.stringify(a.sample,null,2))}</textarea>` : "";
+    return `<section class="card" id="ep${i}">
+      <h2>${esc(a.name)}
+        <span class="badge ${methodClass(a.m)}">${esc(a.m)}（${methodWord(a.m)}）</span>
+        <span class="path"><code>${esc(a.p)}</code></span>
+      </h2>
+      <p class="desc">${esc(a.d)}</p>
+      ${rows}
+      <div class="try">
+        <div class="row">${pathInput}${queryInput}<button class="primary" data-i="${i}">发送试试</button><span class="hint" id="s${i}"></span></div>
+        ${bodyArea}
+        <div class="out" id="o${i}"></div>
+      </div>
+    </section>`;
+  }).join("");
+  document.querySelectorAll("button[data-i]").forEach(b=>b.onclick=()=>send(+b.dataset.i));
+}
+
+async function send(i){
+  const a = API[i];
+  if(!tok()){ toast("先在上面填访问令牌"); return; }
+  let path = a.p;
+  if(a.pathParam){
+    const v = ($("#pp"+i).value||"").trim();
+    if(!v){ toast("地址里的占位要先填上"); return; }
+    path = path.replace("{"+a.pathParam+"}", encodeURIComponent(v));
+  }
+  if(a.query !== undefined){
+    const q = ($("#q"+i).value||"").trim();
+    if(q) path += (q.startsWith("?")?q:"?"+q);
+  }
+  const opt = {method:a.m, headers:{"Authorization":"Bearer "+tok(),"X-Mnemo-Token":tok(),"Accept":"application/json"}};
+  if(a.sample && a.m!=="GET"){
+    const raw = $("#b"+i).value;
+    try{ JSON.parse(raw); }catch(e){ toast("请求体不是合法 JSON，检查一下括号和逗号"); return; }
+    opt.headers["Content-Type"]="application/json";
+    opt.body = raw;
+  }
+  $("#s"+i).textContent = "发送中…";
+  try{
+    const r = await fetch(path, opt);
+    const text = await r.text();
+    let pretty = text;
+    try{ pretty = JSON.stringify(JSON.parse(text), null, 2); }catch(e){}
+    const out = $("#o"+i);
+    out.style.display="block";
+    out.textContent = "返回状态：" + r.status + " " + (r.status===200?"成功":"没成功，看下面提示") + "\n\n" + pretty.slice(0,8000);
+    $("#s"+i).textContent = "";
+  }catch(e){
+    $("#s"+i).textContent = "发不出去：" + e.message;
+  }
+}
+
+$("#saveToken").onclick = ()=>{
+  const v = $("#token").value.trim();
+  if(!v){ toast("先把令牌粘进来"); return; }
+  localStorage.setItem("mnemo_token", v);
+  $("#dot").classList.add("on"); $("#dotText").textContent = "令牌已保存在本机";
+  toast("令牌已保存");
+};
+(function init(){
+  const v = tok();
+  if(v){ $("#token").value = v; $("#dot").classList.add("on"); $("#dotText").textContent = "令牌已就位…"; }
+  buildNav(); buildCards();
+  if(v){
+    fetch("/health").then(r=>r.json()).then(d=>{
+      $("#dotText").textContent = "服务正常" + (d.counts?("，共 "+(d.counts.active||0)+" 条活跃记忆"):"");
+    }).catch(()=>{ $("#dotText").textContent = "连不上服务"; $("#dot").classList.remove("on"); });
+  }
+})();
+</script>
+</body>
+</html>

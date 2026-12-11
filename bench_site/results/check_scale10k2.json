@@ -1,0 +1,20 @@
+{
+ "small_118": {
+  "@1": 56.5,
+  "@3": 87.1,
+  "confidence_absent": 9,
+  "confidence_false": 4
+ },
+ "rss_mb": 7.2,
+ "files": {
+  "mnemo.db": 87.0,
+  "mnemo.db-wal": 6.2
+ },
+ "db_total_mb": 93.2,
+ "large_10k": {
+  "@1": 62.9,
+  "@3": 88.7,
+  "confidence_absent": 8,
+  "confidence_false": 13
+ }
+}

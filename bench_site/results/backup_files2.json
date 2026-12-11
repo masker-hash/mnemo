@@ -1,0 +1,44 @@
+{
+ "note": "同一实例上分两段写入后只拷 mnemo.db，各起服务核对；最后对照停服后拷贝。",
+ "steps": [
+  {
+   "stage": "写 60 条后（WAL 未到自动收拾线）",
+   "wal_kb": 1734.1,
+   "source": {
+    "active": 178
+   },
+   "copy_db_only": {
+    "counts": {
+     "active": 118
+    },
+    "rows": 118,
+    "integrity": "ok"
+   }
+  },
+  {
+   "stage": "再写 300 条后（WAL 已被自动收拾）",
+   "wal_kb": 4574.7,
+   "source": {
+    "active": 478
+   },
+   "copy_db_only": {
+    "counts": {
+     "active": 460
+    },
+    "rows": 460,
+    "integrity": "ok"
+   }
+  }
+ ],
+ "lost": [
+  60,
+  18
+ ],
+ "stopped_copy": {
+  "counts": {
+   "active": 460
+  },
+  "rows": 460,
+  "integrity": "ok"
+ }
+}

@@ -1,0 +1,54 @@
+{
+ "rows": [
+  {
+   "sent": 500,
+   "stored": 500,
+   "tail_kept": true,
+   "ellipsis": false,
+   "warn": null
+  },
+  {
+   "sent": 2000,
+   "stored": 2000,
+   "tail_kept": true,
+   "ellipsis": false,
+   "warn": null
+  },
+  {
+   "sent": 2010,
+   "stored": 2010,
+   "tail_kept": true,
+   "ellipsis": false,
+   "warn": "too-long: 正文超过 2000 字。一条只写一件事，长文会稀释向量、检索对不上"
+  },
+  {
+   "sent": 5000,
+   "stored": 5000,
+   "tail_kept": true,
+   "ellipsis": false,
+   "warn": "too-long: 正文超过 2000 字。一条只写一件事，长文会稀释向量、检索对不上"
+  },
+  {
+   "sent": 19900,
+   "stored": 19900,
+   "tail_kept": true,
+   "ellipsis": false,
+   "warn": "too-long: 正文超过 2000 字。一条只写一件事，长文会稀释向量、检索对不上"
+  },
+  {
+   "sent": 21000,
+   "stored": 20001,
+   "tail_kept": false,
+   "ellipsis": true,
+   "warn": "too-long: 正文超过 2000 字。一条只写一件事，长文会稀释向量、检索对不上"
+  },
+  {
+   "sent": 60000,
+   "stored": 20001,
+   "tail_kept": false,
+   "ellipsis": true,
+   "warn": "too-long: 正文超过 2000 字。一条只写一件事，长文会稀释向量、检索对不上"
+  }
+ ],
+ "note": "max_content_chars 默认 20000（config.py:228 MNEMO_MAX_CHARS）；超 2000 字返回 too-long warn（api.py:1055）。"
+}

@@ -1,0 +1,166 @@
+{
+ "before": [
+  [
+   "我去年在楼下那家面馆办了张充值卡，还剩 60",
+   0.0227
+  ],
+  [
+   "我以前的手机号尾号是 3388。",
+   0.0223
+  ],
+  [
+   "三年前租过一个仓库放装修材料，后来退了。",
+   0.0219
+  ]
+ ],
+ "backdated": 5,
+ "retention_after_backdate": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "after_backdate_search": [
+  [
+   "我去年在楼下那家面馆办了张充值卡，还剩 60",
+   0.0227
+  ],
+  [
+   "我以前的手机号尾号是 3388。",
+   0.0223
+  ],
+  [
+   "三年前租过一个仓库放装修材料，后来退了。",
+   0.0219
+  ]
+ ],
+ "gc": {
+  "scanned": 5,
+  "cold": 0,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 0,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 0,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ },
+ "mode": "decay",
+ "states": [],
+ "after_gc_search": [
+  [
+   "我去年在楼下那家面馆办了张充值卡，还剩 60",
+   0.0227
+  ],
+  [
+   "我以前的手机号尾号是 3388。",
+   0.0223
+  ],
+  [
+   "三年前租过一个仓库放装修材料，后来退了。",
+   0.0219
+  ]
+ ],
+ "gc2": {
+  "scanned": 5,
+  "cold": 0,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 0,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 0,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ },
+ "gc3_after_time_travel": {
+  "scanned": 5,
+  "cold": 0,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 0,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 0,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ },
+ "policy_seen": "max(last_access_at, last_gc_at)",
+ "states_after": [],
+ "search_after": [
+  [
+   "我去年在楼下那家面馆办了张充值卡，还剩 60",
+   0.0227,
+   "active"
+  ],
+  [
+   "我以前的手机号尾号是 3388。",
+   0.0223,
+   "active"
+  ],
+  [
+   "三年前租过一个仓库放装修材料，后来退了。",
+   0.0219,
+   "active"
+  ]
+ ],
+ "gc4_second": {
+  "scanned": 5,
+  "cold": 0,
+  "archived": 0,
+  "purged": 0,
+  "recovered": 0,
+  "hard_purged": 0,
+  "capacity_demoted": 0,
+  "capacity_deleted": 0,
+  "trace_pruned": 0,
+  "dead_edges": 0,
+  "fts_ghost": 0,
+  "vec_ghost": 0
+ },
+ "format_note": "非 ISO 时间戳会被当成刚刚（days_since=0），静默失效",
+ "at_400d": {
+  "gc": {
+   "scanned": 5,
+   "cold": 0,
+   "archived": 3,
+   "purged": 2,
+   "recovered": 0,
+   "hard_purged": 0,
+   "capacity_demoted": 0,
+   "capacity_deleted": 0,
+   "trace_pruned": 0,
+   "dead_edges": 0,
+   "fts_ghost": 0,
+   "vec_ghost": 0
+  },
+  "states": [],
+  "search": []
+ },
+ "at_100d": {
+  "gc": {
+   "scanned": 3,
+   "cold": 0,
+   "archived": 0,
+   "purged": 0,
+   "recovered": 0,
+   "hard_purged": 0,
+   "capacity_demoted": 0,
+   "capacity_deleted": 0,
+   "trace_pruned": 0,
+   "dead_edges": 0,
+   "fts_ghost": 0,
+   "vec_ghost": 0
+  },
+  "states": [],
+  "search": []
+ }
+}

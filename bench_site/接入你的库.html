@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+(function(){
+  var k='mb_theme',t=null;
+  try{t=localStorage.getItem(k)}catch(e){}
+  if(t!=='light'&&t!=='dark'){
+    t=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
+  }
+  document.documentElement.setAttribute('data-theme',t);
+  window.__mbSetTheme=function(v){
+    document.documentElement.setAttribute('data-theme',v);
+    try{localStorage.setItem(k,v)}catch(e){}
+    var b=document.getElementById('themeBtn');
+    if(b){b.querySelector('.ic').textContent=v==='dark'?'☀':'☾';b.querySelector('.lb').textContent=v==='dark'?'浅色':'深色';b.setAttribute('aria-label',v==='dark'?'切换到浅色':'切换到深色');}
+  };
+  window.__mbToggleTheme=function(){
+    var cur=document.documentElement.getAttribute('data-theme');
+    window.__mbSetTheme(cur==='dark'?'light':'dark');
+  };
+})();
+</script>
+<script>document.addEventListener('DOMContentLoaded',function(){
+  var b=document.getElementById('themeBtn');if(!b)return;
+  var dark=document.documentElement.getAttribute('data-theme')==='dark';
+  b.querySelector('.ic').textContent=dark?'☀':'☾';
+  b.querySelector('.lb').textContent=dark?'浅色':'深色';
+  b.setAttribute('aria-label',dark?'切换到浅色':'切换到深色');
+});</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>接入你的记忆库</title>
+<style>
+:root{
+  /* —— 表面 —— */
+  --bg:#f7f8fa; --card:#ffffff; --card-2:#f3f5f9; --soft:#f8f9fb;
+  --ink:#16181d; --sub:#555c6b; --mute:#868d9a;
+  --line:#e3e6ec; --line-2:#d3d9e2; --line-soft:#eef0f4;
+  /* —— 强调（Linear 靛蓝，只给 CTA / 选中 / 关键数据）—— */
+  --accent:#4f5bd5; --accent-hover:#3f4bc0; --accent-press:#3540a8;
+  --accent-ink:#3c48b8; --accent-bg:#eef0fc; --accent-line:#c9cff2;
+  --on-accent:#ffffff;
+  /* —— 语义 —— */
+  --good:#1c7a4d; --good-bg:#ebf6ef; --good-line:#bfe0cb; --good-ink:#1c7a4d;
+  --bad:#b3372f; --bad-bg:#fdf0ee; --bad-line:#f0c9c3; --bad-ink:#a33029;
+  --warn:#8a6417; --warn-bg:#fdf7e8; --warn-line:#ecdcb4; --warn-ink:#7d5a12;
+  /* —— 兼容旧变量名（JS 字符串里已大量引用，保留名字只换值）—— */
+  --good:#1c7a4d; --bad:#b3372f; --warn:#8a6417;
+  /* —— 圆角三档 —— */
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  /* —— 阴影两档 —— */
+  --sh-1:0 1px 2px rgba(22,24,29,.04),0 8px 24px rgba(22,24,29,.05);
+  --sh-2:0 24px 64px rgba(22,24,29,.16);
+  /* —— 脚本/代码底 —— */
+  --code-bg:#f1f3f7; --track:#e7eaf0;
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --bg:#0f1115; --card:#17191e; --card-2:#1e2127; --soft:#14161b;
+  --ink:#e8eaed; --sub:#a9afbb; --mute:#7f8693;
+  --line:#2a2e36; --line-2:#3a414c; --line-soft:#22262d;
+  --accent:#8f9af5; --accent-hover:#a3acf8; --accent-press:#7884ea;
+  --accent-ink:#aab3f8; --accent-bg:#1e2340; --accent-line:#394274;
+  --on-accent:#0f1115;
+  --good:#4ade80; --good-bg:#142a1e; --good-line:#2b5d3f; --good-ink:#7ee7a6;
+  --bad:#f87171; --bad-bg:#2e1a1a; --bad-line:#6e3434; --bad-ink:#ffa3a3;
+  --warn:#fbbf24; --warn-bg:#2b2413; --warn-line:#6b5624; --warn-ink:#fcd34d;
+  --r-sm:8px; --r-md:12px; --r-pill:999px;
+  --sh-1:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28);
+  --sh-2:0 24px 64px rgba(0,0,0,.5);
+  --code-bg:#1b1e24; --track:#2b3039;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;line-height:1.72;
+  padding-top:56px}
+.wrap{max-width:1080px;margin:0 auto;padding:24px 24px 80px}
+h1{font-size:30px;margin:0 0 10px;letter-spacing:-.3px}
+.lede{color:var(--sub);font-size:15.5px;margin:0 0 30px}
+a.back{display:inline-block;margin-bottom:22px;color:var(--sub);text-decoration:none;font-size:14px}
+a.back:hover{color:var(--accent)}
+.cards{display:grid;gap:16px;grid-template-columns:1fr 1fr}
+@media(max-width:760px){.cards{grid-template-columns:1fr}}
+.card{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:24px 22px;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.03)}
+.card:hover{border-color:var(--accent-line);box-shadow:0 4px 18px rgba(47,107,237,.10);transform:translateY(-1px)}
+.tag{display:inline-block;font-size:12px;color:var(--card);background:var(--accent);border-radius:99px;
+  padding:2px 10px;margin-bottom:12px;font-weight:600}
+.tag.alt{background:var(--mute)}
+.card h2{font-size:19px;margin:0 0 8px}
+.card p{margin:0;color:var(--sub);font-size:14px}
+.card .go{margin-top:16px;color:var(--accent);font-size:14px;font-weight:650}
+.note{margin-top:26px;color:var(--sub);font-size:13.5px;border-top:1px solid var(--line);padding-top:18px}
+code{background:var(--code-bg);padding:1px 5px;border-radius:var(--r-sm);font-size:12.5px}
+
+/* 四页统一：滚动条常驻，避免有无滚动条时页面宽 15px 摆动 */
+html{overflow-y:scroll;scrollbar-gutter:stable}
+</style>
+<style>
+/* —— 顶栏：页面级导航 + 主题切换 —— */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:120;background:var(--bg);
+  backdrop-filter:saturate(160%) blur(12px);-webkit-backdrop-filter:saturate(160%) blur(12px);
+  border-bottom:1px solid var(--line);margin:0;padding:0;box-shadow:0 8px 20px -14px rgba(0,0,0,.55)}
+.topbar-in{max-width:1080px;margin:0 auto;padding:0 24px;height:56px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:9px;font-weight:650;font-size:14.5px;color:var(--ink);text-decoration:none;white-space:nowrap;letter-spacing:-.01em}
+.brand .mark{width:20px;height:20px;border-radius:6px;background:var(--accent);display:inline-grid;place-items:center;color:var(--on-accent);font-size:12px;font-weight:800;line-height:1}
+.topnav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.topnav a{font-size:13.5px;color:var(--sub);text-decoration:none;padding:7px 12px;border-radius:8px;white-space:nowrap}
+.topnav a:hover{background:var(--card-2);color:var(--ink)}
+.topnav a.on{color:var(--accent-ink);background:var(--accent-bg);font-weight:600}
+.theme-toggle{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:7px 12px;min-height:36px;
+  border:1px solid var(--line-2);border-radius:999px;background:var(--card);color:var(--sub);
+  font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.theme-toggle:hover{background:var(--card-2);color:var(--ink)}
+.theme-toggle:focus-visible,.topnav a:focus-visible,.brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  body{padding-top:52px}
+  .topbar{margin:0;padding:0}
+  .topbar-in{height:52px;gap:8px;padding:0 14px}
+  .brand span.t{display:none}
+  .topnav{gap:0}
+  .topnav a{padding:6px 9px;font-size:13px}
+  .theme-toggle{margin-left:2px;padding:6px 9px}
+  .theme-toggle .lb{display:none}
+}
+/* —— 全局增强（不改结构，只补状态与中文排版）—— */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.55;cursor:not-allowed}
+html{text-spacing:normal}
+body{text-rendering:optimizeLegibility}
+h1,h2,h3{letter-spacing:-.01em}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* ===== 顶栏统一（四页同一份，改这里就四页一起变） ===== */
+.topbar{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font-size:16px;line-height:1.75;height:57px;box-sizing:border-box}
+.topbar-in{height:56px;min-height:56px;max-height:56px;padding:0 24px;gap:14px;box-sizing:border-box}
+.topbar .brand{font-size:14.5px;line-height:1.2;font-weight:650}
+.topbar .topnav{gap:4px}
+.topbar .topnav a{font-size:13.5px;line-height:1.75;padding:7px 12px}
+.topbar .theme-toggle{font-size:13px;line-height:1.5;min-height:36px;padding:7px 12px;gap:7px;margin-left:8px}
+.topbar .theme-toggle .ic{font-size:14px;line-height:1}
+@media(max-width:640px){
+  .topbar{height:53px}
+  .topbar-in{height:52px;min-height:52px;max-height:52px;padding:0 14px;gap:8px}
+  .topbar .topnav{gap:0}
+  .topbar .topnav a{padding:6px 9px;font-size:13px}
+  .topbar .theme-toggle{margin-left:2px;padding:6px 9px}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="topbar-in">
+<a class="brand" href="记忆库评测器.html"><span class="mark">M</span><span class="t">记忆库评测</span></a>
+<nav class="topnav" aria-label="页面导航">
+<a href="记忆库评测器.html">跑分</a>
+<a href="体检报告.html">报告</a>
+<a href="别人跑出来多少.html">横评</a>
+<a href="接入你的库.html" class="on">接入记忆库</a>
+</nav>
+<button class="theme-toggle" id="themeBtn" type="button" onclick="__mbToggleTheme()" aria-label="切换深浅色"><span class="ic">☾</span><span class="lb">深色</span></button>
+</div></div>
+<div class="wrap">
+<a class="back" href="记忆库评测器.html">← 回评测首页</a>
+<h1>接入你的记忆库</h1>
+<p class="lede">就两条路。哪条走通都行，接好之后首页不再问你，直接出分。</p>
+
+<div class="cards">
+  <a class="card" href="记忆库评测器.html#ai">
+    <span class="tag">推荐</span>
+    <h2>交给 AI 替我接</h2>
+    <p>复制一句话发给 Claude Code / Cursor / 豆包。它自己去这台电脑上的题库文件夹取题、把 118 条写进你的库、按你选的档位跑（12 / 62 / 92，不选就跑 78 道真题）、把分数报给你。你不用下载任何东西。</p>
+    <div class="go">去看那句话 →</div>
+  </a>
+
+  <a class="card" href="记忆库评测器.html#api">
+    <span class="tag alt">全自动</span>
+    <h2>库有个网址能查</h2>
+    <p>你的记忆库在本机或局域网里开了一个接口（比如 <code>http://127.0.0.1:7788</code>）。页面自己连、自己灌语料、自己跑题，几分钟出分，不用写任何代码。</p>
+    <div class="go">去填地址 →</div>
+  </a>
+</div>
+
+<p class="note">
+已经接过一次、只想换库或重测，也走这两条路——新的一次会覆盖旧的成绩。<br>
+如果你的库只能导出一个结果文件、或者你还没有库，这一版不提供这两条路：前者需要有人替你跑检索，后者测不出东西。
+</p>
+</div>
+<script>
+(function(){
+  function sync(){
+    var de=document.documentElement, tb=document.querySelector('.topbar');
+    if(!tb) return;
+    tb.style.paddingRight='0px';
+    var sb=Math.max(0, window.innerWidth-de.clientWidth);
+    var w=tb.getBoundingClientRect().width;
+    if(sb>0 && Math.abs(w-window.innerWidth)<1) tb.style.paddingRight=sb+'px';
+  }
+  sync(); window.addEventListener('resize',sync); window.addEventListener('load',sync);
+})();
+</script>
+</body>
+</html>

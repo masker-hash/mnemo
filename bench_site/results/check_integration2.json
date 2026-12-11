@@ -1,0 +1,162 @@
+{
+ "protocol": "沿用 integ1 数据目录；参数生效性、MCP↔HTTP 同答、写入字段 t",
+ "tests": {
+  "query_params": {
+   "probes": {
+    "scope=itest": {
+     "status": 200,
+     "n": 4,
+     "keys": [
+      "total",
+      "items"
+     ]
+    },
+    "scope=no_such": {
+     "status": 200,
+     "n": 0,
+     "keys": [
+      "total",
+      "items"
+     ]
+    },
+    "limit=2": {
+     "status": 200,
+     "n": 2,
+     "keys": [
+      "total",
+      "items"
+     ]
+    },
+    "limit=1000": {
+     "status": 422,
+     "n": 0,
+     "keys": [
+      "detail"
+     ]
+    },
+    "status=deleted": {
+     "status": 200,
+     "n": 4,
+     "keys": [
+      "total",
+      "items"
+     ]
+    },
+    "state=deleted": {
+     "status": 200,
+     "n": 0,
+     "keys": [
+      "total",
+      "items"
+     ]
+    }
+   }
+  },
+  "search_k_param": {
+   "k=1": 1,
+   "k=3": 3,
+   "k=10": 4,
+   "limit=3（不是k）": 4,
+   "不传scope": 3
+  },
+  "mcp_tools": {
+   "status": 200,
+   "tools": [
+    "memory_write",
+    "memory_recall",
+    "memory_search",
+    "memory_associate",
+    "memory_feedback"
+   ]
+  },
+  "mcp_vs_http": {
+   "cases": [
+    {
+     "q": "单条这条路写进来的",
+     "http_ids": [
+      "mem_4a04d88d1a894ba0",
+      "mem_47c920bcf51e4a1b",
+      "mem_f2f88d6fc42b4ff0",
+      "mem_eefcb0a238e44fda"
+     ],
+     "mcp_status": 200,
+     "mcp_ids": [
+      "mem_4a04d88d1a894ba0",
+      "mem_47c920bcf51e4a1b",
+      "mem_f2f88d6fc42b4ff0",
+      "mem_eefcb0a238e44fda"
+     ],
+     "equal": true
+    },
+    {
+     "q": "批量这条路写进来的",
+     "http_ids": [
+      "mem_47c920bcf51e4a1b",
+      "mem_4a04d88d1a894ba0",
+      "mem_f2f88d6fc42b4ff0",
+      "mem_eefcb0a238e44fda"
+     ],
+     "mcp_status": 200,
+     "mcp_ids": [
+      "mem_47c920bcf51e4a1b",
+      "mem_4a04d88d1a894ba0",
+      "mem_f2f88d6fc42b4ff0",
+      "mem_eefcb0a238e44fda"
+     ],
+     "equal": true
+    }
+   ]
+  },
+  "write_field_t": {
+   "sent": "2026-11-05T08:00:00Z",
+   "readback": {
+    "t": "None",
+    "ts": "None",
+    "event_at": "None",
+    "happened_at": "None",
+    "when": "None",
+    "created_at": "2026-12-10T15:45:36Z",
+    "updated_at": "2026-12-10T15:45:36Z",
+    "meta": "{'client': 'unknown-local-py', 'client_i",
+    "importance": "0.45"
+   },
+   "all_keys": [
+    "access_count",
+    "actor",
+    "confidence",
+    "consolidated_into",
+    "content",
+    "content_hash",
+    "content_norm",
+    "created_at",
+    "deleted_at",
+    "edges",
+    "embed_model",
+    "entities",
+    "id",
+    "importance",
+    "kind",
+    "last_access_at",
+    "meta",
+    "pinned",
+    "retention",
+    "revision",
+    "scope",
+    "source",
+    "state",
+    "stored_at",
+    "superseded_by",
+    "tags",
+    "title",
+    "updated_at",
+    "useful_count",
+    "useless_count",
+    "valid_from",
+    "valid_to"
+   ]
+  },
+  "openapi_fields": {
+   "schemas": {}
+  }
+ }
+}

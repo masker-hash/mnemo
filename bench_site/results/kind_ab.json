@@ -1,0 +1,19 @@
+{
+ "a": {
+  "tag": "标注kind",
+  "with_kind": true,
+  "n": 62,
+  "at1": 34,
+  "at3": 50,
+  "at5": 53
+ },
+ "b": {
+  "tag": "自动判kind",
+  "with_kind": false,
+  "n": 62,
+  "at1": 32,
+  "at3": 51,
+  "at5": 53
+ },
+ "delta_at1": 2
+}

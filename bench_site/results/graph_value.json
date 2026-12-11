@@ -1,0 +1,629 @@
+{
+ "note": "62 题跑一遍（e2e74b 副本，非生产权重），逐题查 top1 的有效邻居里是否含 gold，以及 top1 与 gold 是否直接有边。",
+ "n": 62,
+ "rank1": 41,
+ "rank25": 19,
+ "miss": 2,
+ "rows": [
+  {
+   "id": "F01",
+   "rank": 1,
+   "top1": [
+    "bench-m010"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "F02",
+   "rank": 0,
+   "top1": [
+    "bench-m002"
+   ],
+   "nb_n": 9,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "F03",
+   "rank": 1,
+   "top1": [
+    "bench-m081"
+   ],
+   "nb_n": 41,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "F04",
+   "rank": 1,
+   "top1": [
+    "bench-m081"
+   ],
+   "nb_n": 41,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "F05",
+   "rank": 0,
+   "top1": [
+    "bench-m021"
+   ],
+   "nb_n": 1,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "F06",
+   "rank": 0,
+   "top1": [
+    "bench-m027"
+   ],
+   "nb_n": 9,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "F07",
+   "rank": 1,
+   "top1": [
+    "bench-m101"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "F08",
+   "rank": 0,
+   "top1": [
+    "bench-m070"
+   ],
+   "nb_n": 2,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A01",
+   "rank": 0,
+   "top1": [
+    "bench-m001"
+   ],
+   "nb_n": 24,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A02",
+   "rank": 0,
+   "top1": [
+    "bench-m003"
+   ],
+   "nb_n": 10,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A03",
+   "rank": 0,
+   "top1": [
+    "bench-m002"
+   ],
+   "nb_n": 9,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A04",
+   "rank": 0,
+   "top1": [
+    "bench-m058"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A05",
+   "rank": 1,
+   "top1": [
+    "bench-m015"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "A06",
+   "rank": 0,
+   "top1": [
+    "bench-m017"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "A07",
+   "rank": 1,
+   "top1": [
+    "bench-m029"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "A08",
+   "rank": 0,
+   "top1": [
+    "bench-m024"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "H01",
+   "rank": 0,
+   "top1": [
+    "bench-m002"
+   ],
+   "nb_n": 9,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "H02",
+   "rank": 0,
+   "top1": [
+    "bench-m012"
+   ],
+   "nb_n": 11,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "H03",
+   "rank": 1,
+   "top1": [
+    "bench-m043"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "H04",
+   "rank": 1,
+   "top1": [
+    "bench-m044"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "H05",
+   "rank": 1,
+   "top1": [
+    "bench-m013"
+   ],
+   "nb_n": 13,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "H06",
+   "rank": 0,
+   "top1": [
+    "bench-m033"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "H07",
+   "rank": 0,
+   "top1": [
+    "bench-m036"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "H08",
+   "rank": 0,
+   "top1": [
+    "bench-m026"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S01",
+   "rank": 0,
+   "top1": [
+    "bench-m005"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S02",
+   "rank": 1,
+   "top1": [
+    "bench-m128"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "S03",
+   "rank": 0,
+   "top1": [
+    "bench-m050"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S04",
+   "rank": 0,
+   "top1": [
+    "bench-m051"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S05",
+   "rank": 1,
+   "top1": [
+    "bench-m024"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "S06",
+   "rank": 1,
+   "top1": [
+    "bench-m004"
+   ],
+   "nb_n": 13,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "S07",
+   "rank": 1,
+   "top1": [
+    "bench-m031"
+   ],
+   "nb_n": 11,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "S08",
+   "rank": 0,
+   "top1": [
+    "bench-m054"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S09",
+   "rank": 0,
+   "top1": [
+    "bench-m029"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "S10",
+   "rank": 0,
+   "top1": [
+    "bench-m052"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P01",
+   "rank": 0,
+   "top1": [
+    "bench-m013"
+   ],
+   "nb_n": 13,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P02",
+   "rank": 0,
+   "top1": [
+    "bench-m014"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P03",
+   "rank": 0,
+   "top1": [
+    "bench-m015"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P04",
+   "rank": 0,
+   "top1": [
+    "bench-m016"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P05",
+   "rank": 0,
+   "top1": [
+    "bench-m061"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P06",
+   "rank": 0,
+   "top1": [
+    "bench-m040"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P07",
+   "rank": 0,
+   "top1": [
+    "bench-m065"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "P08",
+   "rank": null,
+   "top1": [
+    "bench-m127"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "E01",
+   "rank": 0,
+   "top1": [
+    "bench-m066"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "E02",
+   "rank": 0,
+   "top1": [
+    "bench-m022"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "E03",
+   "rank": 0,
+   "top1": [
+    "bench-m023"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "E04",
+   "rank": 0,
+   "top1": [
+    "bench-m067"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "E05",
+   "rank": 0,
+   "top1": [
+    "bench-m069"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "E06",
+   "rank": null,
+   "top1": [
+    "bench-m107"
+   ],
+   "nb_n": 2,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "E07",
+   "rank": 1,
+   "top1": [
+    "bench-m108"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "E08",
+   "rank": 0,
+   "top1": [
+    "bench-m020"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T01",
+   "rank": 2,
+   "top1": [
+    "bench-m104"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "T02",
+   "rank": 1,
+   "top1": [
+    "bench-m029"
+   ],
+   "nb_n": 8,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "T03",
+   "rank": 3,
+   "top1": [
+    "bench-m051"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T04",
+   "rank": 0,
+   "top1": [
+    "bench-m105"
+   ],
+   "nb_n": 5,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T05",
+   "rank": 0,
+   "top1": [
+    "bench-m083"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T06",
+   "rank": 0,
+   "top1": [
+    "bench-m066"
+   ],
+   "nb_n": 6,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T07",
+   "rank": 4,
+   "top1": [
+    "bench-m005"
+   ],
+   "nb_n": 7,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "T08",
+   "rank": 0,
+   "top1": [
+    "bench-m022"
+   ],
+   "nb_n": 3,
+   "nb_has_gold": false,
+   "edge_to_gold": false
+  },
+  {
+   "id": "M01",
+   "rank": 2,
+   "top1": [
+    "bench-m001"
+   ],
+   "nb_n": 24,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "M02",
+   "rank": 0,
+   "top1": [
+    "bench-m057"
+   ],
+   "nb_n": 9,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "M03",
+   "rank": 0,
+   "top1": [
+    "bench-m116"
+   ],
+   "nb_n": 4,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  },
+  {
+   "id": "M04",
+   "rank": 0,
+   "top1": [
+    "bench-m004"
+   ],
+   "nb_n": 13,
+   "nb_has_gold": true,
+   "edge_to_gold": true
+  }
+ ]
+}

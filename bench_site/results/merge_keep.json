@@ -1,0 +1,63 @@
+{
+ "note": "被合并掉的那条正文有没有留痕：写 A 再写近重复 B（触发合并），翻遍 33 张表找 A 的正文。",
+ "merged": true,
+ "reason": "near-duplicate-merged",
+ "merged_id": "mem_c8e88d354dc64b71",
+ "memory_rows_after": 1,
+ "tags_after": [
+  "K_A",
+  "K_B",
+  "vis:open"
+ ],
+ "history_rows": 0,
+ "search_by_A_tag_still_hits": true,
+ "kept_content_rule": {
+  "rule": "留字多的那条；一样长留后写的",
+  "cases": [
+   {
+    "a": "门禁密码 7391。",
+    "b": "门禁密码是 7391。",
+    "len": [
+     10,
+     11
+    ],
+    "kept": "B（后写，更长）"
+   },
+   {
+    "a": "门禁密码是 7391。",
+    "b": "门禁密码 7391。",
+    "len": [
+     11,
+     10
+    ],
+    "kept": "A（先写，更长）"
+   },
+   {
+    "a": "门禁密码7391。",
+    "b": "门禁密码 7391。",
+    "len": [
+     9,
+     10
+    ],
+    "kept": "B（后写，多一个空格）"
+   },
+   {
+    "a": "并发对照 a-004…",
+    "b": "并发对照 b-004…",
+    "len": [
+     22,
+     22
+    ],
+    "kept": "B（等长，后写）"
+   }
+  ],
+  "note": "21by 的等长案例来自 dual_verify/dup_verify"
+ },
+ "not_merged_cases": [
+  {
+   "a": "我家的物业费是每月 2.9 元一平，半年交一次。",
+   "b": "物业费 2.9 一平。",
+   "why": "长度差太大，相似度不足 0.96，两条并存"
+  }
+ ]
+}

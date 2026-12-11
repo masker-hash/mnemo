@@ -1,0 +1,45 @@
+{
+ "k_3": {
+  "k": 3,
+  "@1": 41.9
+ },
+ "k_5": {
+  "k": 5,
+  "@1": 41.9
+ },
+ "k_10": {
+  "k": 10,
+  "@1": 41.9
+ },
+ "k_20": {
+  "k": 20,
+  "@1": 41.9
+ },
+ "get_vs_post_detail": {
+  "question": "我自己那台笔记本内存多大",
+  "gold": [
+   "m003"
+  ],
+  "get_ids": [
+   "m010",
+   "m003",
+   "m113",
+   "m002",
+   "m001"
+  ],
+  "post_ids": [],
+  "get_channels": {
+   "vector": 40,
+   "fts": 3,
+   "like": 11,
+   "recent": 20,
+   "important": 20
+  },
+  "post_channels": null,
+  "post_keys": [
+   "detail"
+  ],
+  "get_err": null,
+  "post_raw": "{\"detail\": [{\"type\": \"missing\", \"loc\": [\"body\", \"query\"], \"msg\": \"Field required\", \"input\": {\"q\": \"我自己那台笔记本内存多大\", \"k\": 5, \"scope\": \"bench\"}}]}"
+ }
+}
