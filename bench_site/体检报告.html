@@ -520,6 +520,8 @@ function md2html(md){
 
 /* ---------- 列表 ---------- */
 var kind='section', query='', LIMIT=12, expanded=false;
+// 历史报告默认只铺 5 行，多的收在滚动条里；31 项实测清单默认铺 12 项
+function lim(){ return kind==='batch' ? 5 : LIMIT; }
 function __more(){ expanded=true; render(); }
 var CTN={batch:0, section:0};
 BATCHES.forEach(function(b){
@@ -574,7 +576,7 @@ function render(){
   var tools=document.querySelector('.tools');
   if(tools) tools.style.display=all.length?'':'none';
   var items=sortedItems();
-  var shown=(expanded||query)?items:items.slice(0,LIMIT);
+  var shown=(expanded||query)?items:items.slice(0,lim());
   view=items;
   document.getElementById('cnt').textContent='共 '+items.length+' 条';
   if(!all.length){
