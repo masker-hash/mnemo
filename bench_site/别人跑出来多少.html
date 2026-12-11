@@ -379,7 +379,7 @@ h1,h2,h3{letter-spacing:-.01em}
   <div class="note" id="ghmsg">去那个仓库根目录找 <code>memory-bench.json</code>。找不到，就是它还没跑过这套题，或者仓库是私有的。</div>
 </div>
 
-<div id="board" style="display:none"></div>
+<div id="board"></div>
 
 
 
@@ -638,14 +638,14 @@ bands.forEach(([k,label],i)=>{
 });
 renderQ();
 
-/* —— 大家传上来的成绩 · 前 10 名 —— */
+/* —— 大家自愿贴的公开成绩 · 前 20 条 —— */
 (function(){
   var host = document.getElementById('board');
   var BASE = (window.MB_UPLOAD_BASE || '').replace(/\/+$/, '');
   if(!host) return;
   if(!BASE){ host.innerHTML = '<p class="note">没配收集服务地址，这份榜先不显示。</p>'; return; }
   function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  fetch(BASE + '/top10?limit=10', {cache:'no-store'})
+  fetch(BASE + '/top10?limit=20', {cache:'no-store'})
     .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(j){
       var items = j.items || [];
@@ -709,6 +709,7 @@ renderQ();
         '<th>第一名命中</th><th>前三条里</th><th>假题给了几条</th><th>自曝没把握</th><th>提交时间</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
         '<p class="note">一共 ' + j.total + ' 份。同名只留最好那次；想撤掉自己那行，说一声就删。</p>' +
+        '<p class="note"><b>这不是排行榜。</b>是大家自己跑完、愿意贴出来才在这儿——同一套题下比个相对位置，说明不了谁强，更不能当选购依据。你自己的成绩只存在你这台电脑上，不贴就不会出现在这儿。</p>' +
         '<details class="fold" style="margin-top:10px"><summary>这张榜里那几行小字，是什么意思</summary>' +
         '<p class="note">「配置」是各家自己库的向量模型 / 后端，只作参考、<b>不参与排序</b>——同一套题换个向量模型，分数能差十几分。</p>' +
         '<p class="note">「自曝没把握」是<b>库自己说</b>的：14 道假题里有几道它承认「很可能没有」。这一栏不扣分，用来看分数的来路——<b>命中率一样高，一个敢说没把握、一个从不示弱，前者更可信。</b></p>' +
