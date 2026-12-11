@@ -1580,8 +1580,7 @@ function dlFormat(){
   ]);
 }
 </script>
-<script type="text/plain" id="agentmd">
-# 给 AI 的任务：把「记忆库评测题库」挂到我的记忆库上
+<script type="text/plain" id="agentmd"># 给 AI 的任务：把「记忆库评测题库」挂到我的记忆库上
 
 > 这份文件是写给 AI 执行者（Claude Code / Cursor / 豆包 / 任意 agent）看的。
 > 人不需要读这么多细节，你替他把活干完，最后交回一个 `result.jsonl`。
@@ -1690,9 +1689,10 @@ curl -s -m 8 "http://你的库地址/v1/search?q=测试&k=1"
 有 Python 3.8+ 就能本地判，只依赖标准库：
 
 ```bash
-python 判分.py --selftest                       # 先验证判分器没坏，六项应全过
-python 判分.py --answers result.jsonl --set 92  # 判 92 道（78 真题 + 14 假题）
-python 判分.py --answers result.jsonl --json    # 机器可读
+python 判分.py --selftest                        # 先验证判分器没坏，六项应全过
+python 判分.py --answers result.jsonl            # 78 道真题（默认，横评就是这个口径）
+python 判分.py --answers result.jsonl --set 92   # 连 14 道假题一起判
+python 判分.py --answers result.jsonl --json     # 机器可读
 ```
 
 没有 Python？把 `result.jsonl` 拖进网页版 `web/记忆库评测器.html` 的虚线框，页面会自己算。
@@ -1700,7 +1700,7 @@ python 判分.py --answers result.jsonl --json    # 机器可读
 **判分口径两条容易误读**：
 
 - **「已被更新」这一档**：提到旧值不扣分，最终给最新值才算对。路由器有三代（AX3000→AX6000→BE6500），青禾上线时间改过三次；S09 问的是中间那代，别给最新那条。
-- **少答不改分母**：库只返回 3 条就按 3 条算命中，分母是这一档的真题总数（78 或 62，看你选哪档）。
+- **少答不改分母**：库只返回 3 条就按 3 条算命中，分母仍是这一档的题数（78 或 62）。要是你只交了 20 道，分母就变成 20，那个百分比不能跟横评比——判分器末尾会提醒一句。
 
 ## 9. 成绩要带配置，最好跑三次
 
@@ -1735,8 +1735,7 @@ python 判分.py --answers result.jsonl --json    # 机器可读
 跑了几次、抖动多少：
 耗时：约 x 分钟
 踩到上面哪个坑：
-```
-</script>
+```</script>
 <script id="tgtjs">
 /* ===== 横评：默认只跟 QWEN-RAG 比；可加内置系统，也可粘 GitHub 地址读别人的成绩单；最多 5 个 ===== */
 const MAXT = 5, LSKEY = 'memorybench_targets_v1';
