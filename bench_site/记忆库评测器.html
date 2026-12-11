@@ -1594,7 +1594,7 @@ function dlFormat(){
 
 只算两个数：**78 道真题里第一名命中几道**、**14 道「库里答不出来」的题它会不会照样给条目**。
 
-> 这套题的作者自己也用一套自建库（叫 Z.mnemo）跑过，成绩 75.6%（59/78），前三 88.5%。那只是参照，不是标准。你要测的库可以随便起名。
+> 这套题的作者自己也用一套自建库（叫 Z.mnemo）跑过，成绩 55.1%（43/78），前三 84.6%（66/78）。那只是参照，不是标准，测出来比它高很正常。你要测的库可以随便起名。
 
 ## 1. 你拿到的文件
 
@@ -1874,10 +1874,10 @@ function markConnected(info){
   const ci=document.getElementById('conninfo');
   if (ci && info) ci.textContent=info;
 }
-score = function(t){ _score0(t);
+score = function(t, replay){ _score0(t);
   const _er=document.getElementById('emptyres'); if(_er) _er.style.display='none';
   renderTgt();
-  if (typeof t === 'string') {
+  if (typeof t === 'string' && !replay) {
     try { localStorage.setItem('mb_last_v2', t);
           localStorage.setItem('mb_last_ts', String(Date.now())); try{renderScard()}catch(e){}
           // 跑了几次 / 中位 / 抖动：另一页（榜单）上传时要带上，不重新算一遍
@@ -1918,14 +1918,15 @@ score = function(t){ _score0(t);
             gate: (lastResult && lastResult.gate) ? lastResult.gate : null
           })); } catch(e) {}
   }
-  const ts=new Date().toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const _t=Number(localStorage.getItem('mb_last_ts')||0);
+  const ts=new Date(_t||Date.now()).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   markConnected('上次跑分：' + ts + '。想再跑一次就点右边；换库去「接入记忆库」。');
 };
 renderTgt();
 try {
   const saved = localStorage.getItem('mb_last_v2');
   if (saved) {
-    score(saved);
+    score(saved, true);
     const ts = Number(localStorage.getItem('mb_last_ts') || Date.now());
     markConnected('上次跑分：' + new Date(ts).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}) + '。想再跑一次就点右边；换库去「接入记忆库」。');
   }
