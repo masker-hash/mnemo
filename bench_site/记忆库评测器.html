@@ -479,8 +479,9 @@ function startRun(){
   if(setupwrap) setupwrap.style.display='block';
   if(connectedbar) connectedbar.style.display='none';
   pickMode('api');
-  setTimeout(()=>{ const el=document.getElementById('optq')||setupwrap;
-                   if(el) el.scrollIntoView({block:'center',behavior:'smooth'}); },80);
+  // 直接滚到「接口是哪一个」那块 —— 题量在上面，地址在下面，先看地址才知道要往哪跑
+  setTimeout(()=>{ const el=document.getElementById('step2')||setupwrap;
+                   if(el) el.scrollIntoView({block:'start',behavior:'smooth'}); },80);
 }
 document.querySelectorAll('#opt2 button').forEach(b=>{
   b.onclick=()=>{
@@ -2748,7 +2749,8 @@ try{ window.addEventListener('load', renderScard); }catch(e){}
   function gray(on){
     btn.disabled = !!on;
     btn.classList.toggle('off', !!on);
-    btn.textContent = '开始跑分';
+    // 这个按钮没连库时点下去只是「展开接入区」，所以灰着的时候别写「开始跑分」，写成去找库
+    btn.textContent = on ? '先去接入你的记忆库' : '开始跑分';
   }
   function say(html, cls){
     if (!note) return;
