@@ -280,7 +280,7 @@ h1,h2,h3{letter-spacing:-.01em}
 <div class="herotop"><div class="herotext">
 <h1>你的记忆库，能拿多少分</h1>
 <p class="lede">用 <b>118 条虚构生活记忆</b>当题库，拿 <b>12 / 62 / 78 / 92 个问题</b>去问你的库（数量你自己挑）。只回答两件事：<b>答得准不准</b>、<b>会不会瞎编</b>。<br>
-不用装东西，不用敲键盘，全程点按钮。<br><span style="font-size:15px">要提醒一句：测试会往你的记忆库写入 118 条虚构的测试记忆（都带 <code>bench-</code> 标记），测完可以按这个标记一次性删掉。除此之外不会动你任何东西，也不联网。</span></p>
+不用装东西，不用敲键盘，全程点按钮。<br><span style="font-size:15px">要提醒一句：测试会往你的记忆库写入 118 条虚构的测试记忆（都带 <code>bench-</code> 标记），测完可以按这个标记一次性删掉。选「全部 92 道」时，那 14 道「库里答不出来」的问题<b>只问不写</b>，不会变成记忆。除此之外不会动你任何东西，也不联网。</span></p>
 
 </div>
 <aside class="scard" id="scoreCard" onclick="var _d=this.querySelector('details');if(_d&&!event.target.closest('details'))_d.open=!_d.open">
@@ -1626,6 +1626,8 @@ function dlFormat(){
 
 语料**只有一份，118 条，一次写完**。别只写一半——漏掉的条数会让跨条聚合题和干扰题失去意义。
 
+14 道假题**只问不写**：它们是考题，不是语料，一条都不许当记忆写进库。写完 118 条就停，别顺手把题面也塞进去。
+
 `gold` 是标准答案的记忆编号。**它是给你和用户看的，不许喂给被测系统，也不许拿它过滤结果。**
 
 ## 2. 时间基准（很重要，先看这条）
@@ -1709,7 +1711,7 @@ curl -s -m 8 "http://你的库地址/v1/search?q=测试&k=1"
 有 Python 3.8+ 就能本地判，只依赖标准库：
 
 ```bash
-python 判分.py --selftest                        # 先验证判分器没坏，六项应全过
+python 判分.py --selftest                        # 先验证判分器没坏，九项应全过
 python 判分.py --answers result.jsonl            # 78 道真题（默认，横评就是这个口径）
 python 判分.py --answers result.jsonl --set 92   # 连 14 道假题一起判
 python 判分.py --answers result.jsonl --json     # 机器可读
