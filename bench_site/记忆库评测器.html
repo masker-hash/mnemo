@@ -1259,7 +1259,20 @@ function curLib(){
 function score(text){
   let rows = [];  const t = text.trim();
   if(t.startsWith('[')) rows = JSON.parse(t);
-  else if(t.startsWith('{')) { const o = JSON.parse(t); rows = o.rows || o.results || []; }
+  else if(t.startsWith('{')) {
+    // 2026-12-12：页面让 AI 出的结果文件是「一行一道」的 JSONL，开头也是 {，
+    // 原来直接 JSON.parse(整段) 就报 Unexpected non-whitespace character —— 拖进来必错。
+    // 现在先当整体 JSON 试：单条答案 / 包着 rows 的对象 / {题号: top} 映射表都认；读不了再按行拆。
+    let o = null;
+    try { o = JSON.parse(t); } catch(e) { o = null; }
+    if (o && typeof o === 'object' && !Array.isArray(o)) {
+      if (o.id && (o.top || o.ids || o.hits || o.res)) rows = [o];
+      else if (o.rows || o.results || o.answers || o.data) rows = o.rows || o.results || o.answers || o.data;
+      else rows = Object.keys(o).map(k => ({id:k, top:o[k]}));
+    } else {
+      rows = t.split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l));
+    }
+  }
   else rows = t.split(/\r?\n/).filter(Boolean).map(l=>JSON.parse(l));
   if(!rows.length) throw new Error('文件里没有内容');
 
