@@ -168,7 +168,7 @@ h1,h2,h3{letter-spacing:-.01em}
 <div class="wrap">
 <a class="back" href="记忆库评测器.html">← 回评测首页</a>
 <h1>接入你的记忆库</h1>
-<p class="lede">就两条路。哪条走通都行，接好之后首页不再问你，直接出分。</p>
+<p class="lede">就两条省事的，再加一条给手边有 Python 的人。哪条走通都行，接好之后首页不再问你，直接出分。</p>
 
 <div class="cards">
   <a class="card" href="记忆库评测器.html#ai">
@@ -188,7 +188,8 @@ h1,h2,h3{letter-spacing:-.01em}
 
 <p class="note">
 已经接过一次、只想换库或重测，也走这两条路——新的一次会覆盖旧的成绩。<br>
-如果你的库只能导出一个结果文件、或者你还没有库，这一版不提供这两条路：前者需要有人替你跑检索，后者测不出东西。
+如果你的库只能导出一个结果文件、或者你还没有库，这一版不提供这两条路：前者需要有人替你跑检索，后者测不出东西。<br>
+库里能开网址、手边又有 Python 的话，还有第三条不经过页面的路：直接跑包里的 <code>run_bench.py --backend http --base-url http://127.0.0.1:7788 --k 5 --out 成绩单.json</code>。它自己写入语料、跑完 78 道、出成绩单，成绩单拖进跑分页一样出报告；跑完按 <code>bench-</code> 标记能一次删干净。
 </p>
 </div>
 <script>

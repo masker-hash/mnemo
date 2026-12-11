@@ -659,7 +659,7 @@ renderQ();
         }
       })();
       if(!items.length){
-        host.innerHTML = '<p class="note">榜还是空的。你要是第一个：回首页跑一次，点右下角「上传这次成绩」，就会出现在这里。</p>';
+        host.innerHTML = '<p class="note">榜还是空的。你要是第一个：回首页跑一次，点右下角「生成成绩单」，就会出现在这里。</p>';
         return;
       }
       var rows = items.map(function(x){
@@ -706,7 +706,7 @@ renderQ();
       }).join('');
       var anyUns = items.some(function(x){ return typeof x.unsure === 'number' && x.unsure >= 0; });
       host.innerHTML = '<table><thead><tr><th>名次</th><th>记忆库</th>' +
-        '<th>第一名命中</th><th>前三条里</th><th>假题给了几条</th><th>自曝没把握</th><th>上传时间</th></tr></thead>' +
+        '<th>第一名命中</th><th>前三条里</th><th>假题给了几条</th><th>自曝没把握</th><th>提交时间</th></tr></thead>' +
         '<tbody>' + rows + '</tbody></table>' +
         '<p class="note">一共 ' + j.total + ' 份。同名只留最好那次；想撤掉自己那行，说一声就删。</p>' +
         '<details class="fold" style="margin-top:10px"><summary>这张榜里那几行小字，是什么意思</summary>' +
@@ -834,7 +834,7 @@ details.fold>summary{padding:10px 14px;font-size:13px}</style>
 </button>
 </div>
 <div class="fbMask" id="fbMask">
-  <div class="fbBox" role="dialog" aria-label="上传成绩">
+  <div class="fbBox" role="dialog" aria-label="生成成绩单">
     <h3>先把「公开什么」说清楚，再生成成绩单</h3>
     <p class="fbsub">这一页不往任何服务器发东西。生成一段文字，贴不贴你自己定。</p>
 
@@ -1021,7 +1021,7 @@ details.fold>summary{padding:10px 14px;font-size:13px}</style>
     m.className = 'fbMsg'; m.textContent = '';
     if(!r){
       m.className = 'fbMsg bad';
-      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来上传；或者点「只存到电脑」先留一份。';
+      m.textContent = '这个页面上还没有成绩。先在首页跑一次，再回来生成成绩单；或者点「只存到电脑」先留一份。';
       document.getElementById('fbGo').disabled = true;
     } else {
       document.getElementById('fbGo').disabled = false;
@@ -1102,7 +1102,7 @@ details.fold>summary{padding:10px 14px;font-size:13px}</style>
                                   : (p.runs === 2 ? '跑了 2 次，还差一次才算得准' : '只跑了 1 次（换库可差 13 点）')));
     if(p.note) L.push('备注：' + p.note);
     L.push('');
-    L.push('要上传的话，把这段发给我们，或让 AI 传到收集服务。');
+    L.push('想公开的话，把这段贴到公开榜的 issue，或者直接发给作者。');
     var name = '成绩单-' + d.getFullYear() + '-' + q(d.getMonth()+1) + '-' + q(d.getDate()) + '-' + q(d.getHours()) + q(d.getMinutes()) + '.txt';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([L.join('\n')], {type:'text/plain;charset=utf-8'}));

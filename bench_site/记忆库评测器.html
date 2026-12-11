@@ -1468,7 +1468,7 @@ function score(text){
       (runtune&&runtune!=='meaning'?'　—— 这一档和榜上我们那个数不是同一口径，别直接比。':'')+'</div>'+
     gateLine+
     '<div class="note">你这套配置：<b>'+(curLib()?esc(curLib()):'（没读到，空着）')+'</b>'+
-      (curLib()?'':'　—— 同名的库换个向量模型，分数能差十几分；想让人看懂这个分，可以在上传那页手填一句。')+'</div>'+
+      (curLib()?'':'　—— 同名的库换个向量模型，分数能差十几分；想让人看懂这个分，可以在生成成绩单那页手填一句。')+'</div>'+
     '<div class="kv" style="margin-top:16px">'+bd+'</div></div>'+
     fbCard();
 }
@@ -1478,7 +1478,7 @@ function fbCard(){
   return '<div class="card" style="margin-top:14px;border-color:var(--accent-line);background:var(--accent-bg)">'+
     '<div class="lab">下一步，你自己选</div>'+
     '<div style="font-size:17px;margin:6px 0 2px"><b>要不要把这份成绩公开出去？</b></div>'+
-    '<div class="note">上传后，别人能看到你的分数，作者能拿它改进题目（比如把太偏的题改掉）。'+
+    '<div class="note">公开后，别人能看到你的分数，作者能拿它改进题目（比如把太偏的题改掉）。'+
     '不想发也完全可以，你可以只存到自己电脑上，什么都不传。<b>没有 GitHub 账号就直接点下面第一个，效果一样。</b></div>'+
     '<button class="bigbtn" onclick="saveResult()">存成文件（不用账号，推荐）</button>'+
     '<div class="subbtns">'+
@@ -1539,7 +1539,7 @@ function issueURL(){
 
 function previewIssue(){
   document.getElementById('fbmsg').innerHTML =
-    '<div class="note">下面就是将要写进 GitHub 的全部内容。你点了上传之后，浏览器会打开一个新窗口，'+
+    '<div class="note">下面就是将要写进 GitHub 的全部内容。你点了下一步之后，浏览器会打开一个新窗口，'+
     '里面已经填好，只要点最下面那个绿色按钮 Submit 就发布出去了（需要登录 GitHub）。</div>'+
     '<div class="pre">'+issueBody().replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
 }
@@ -1549,7 +1549,7 @@ function submitResult(){
   if(url.length > 7500){
     document.getElementById('fbmsg').innerHTML =
       '<div class="note" style="color:var(--warn)">这次的内容太长，浏览器地址栏放不下。'+
-      '请改用「不上传，只存到我电脑」，把文件发给作者，一样算数。</div>';
+      '请改用「只存到电脑，不发出去」，把文件发给作者，一样算数。</div>';
     return;
   }
   window.open(url,'_blank');
@@ -2309,9 +2309,9 @@ function resetHist(){
     <textarea id="fbText" placeholder="比如：第 3 张卡里的「拒答」我看不懂是什么意思。"></textarea>
 
     <div class="fbActs">
-      <button class="main" id="fbGo" onclick="fbUpload()">确认上传，参加排名</button>
-      <button onclick="fbSave()">只存到电脑，不上传</button>
-      <button onclick="fbClose()">先不传</button>
+      <button class="main" id="fbGo" onclick="fbUpload()">生成成绩单</button>
+      <button onclick="fbSave()">只存到电脑，不发出去</button>
+      <button onclick="fbClose()">先不弄了</button>
     </div>
     <div class="fbMsg" id="fbMsg"></div>
   </div>
@@ -2482,7 +2482,7 @@ function resetHist(){
     return '成绩可以这样交出去：<br>' +
       '① <a href="' + fbIssueURL(p) + '" target="_blank" rel="noopener"><b>在 GitHub 上开一条成绩 issue</b></a>' +
       '（要 GitHub 账号；作者的仓库还没公开，现在点开是 404，公开后就通）；<br>' +
-      '② 点下面的「只存到电脑，不上传」，拿到一个 txt 文件，发给作者或者你的 AI，一样算数。';
+      '② 点下面的「只存到电脑，不发出去」，拿到一个 txt 文件，发给作者或者你的 AI，一样算数。';
   }
 
   window.fbUpload = function(){
@@ -2495,7 +2495,7 @@ function resetHist(){
       box.className = 'fbMsg ok';
       box.innerHTML = '<b>已在新窗口打开 GitHub，内容填好了。</b>滚到底点一次「Submit new issue」就发出去。<br>' +
                       '（作者的仓库还没公开，现在打开是 404；公开后就通。）没有 GitHub 账号的话，' +
-                      '点「只存到电脑，不上传」拿一个 txt 文件，发给作者一样算数。';
+                      '点「只存到电脑，不发出去」拿一个 txt 文件，发给作者一样算数。';
       return;
     }
     btn.disabled = true; btn.textContent = '正在传…';
@@ -2554,7 +2554,7 @@ function resetHist(){
     L.push('库的配置：' + (p.lib || '（没读到 /health，空着）'));
     if(p.note) L.push('备注：' + p.note);
     L.push('');
-    L.push('要上传的话，把这段发给我们，或让 AI 传到收集服务。');
+    L.push('想公开的话，把这段贴到公开榜的 issue，或者直接发给作者。');
     var name = '成绩单-' + d.getFullYear() + '-' + q(d.getMonth()+1) + '-' + q(d.getDate()) + '-' + q(d.getHours()) + q(d.getMinutes()) + '.txt';
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([L.join('\n')], {type:'text/plain;charset=utf-8'}));
