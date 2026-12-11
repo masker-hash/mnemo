@@ -823,7 +823,7 @@ function bandHTML(ranks, mt){
   if(!html) return;
   document.getElementById('bandbars').innerHTML=html;
   var sub=document.getElementById('bandsub');
-  if(sub) sub.textContent='最近一次 · '+fmtTs(h.ts)+' · 10 档';
+  if(sub) sub.textContent='最近一次 · '+fmtTs(h.ts)+' · 10 档'+(h.qset?(' · 跑的是 '+h.qset+' 道'):'');
   card.style.display='';
 })();
 (function(){
