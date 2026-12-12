@@ -23,6 +23,11 @@
 但"掉 3 题"这个理由撤回。`docs/policy-switches.md` 第 4 条新增规矩：
 **任何"改一个参数看看分"的实验，先跑一次无害参数作对照组；对照组也变，这工具就不能用。**
 
+**查到了确切原因**（补记）：`跑题.ps1 -PolicyJson` **不是**"改 policy 的某个键"，它整块替换
+`channel_weights`（脚本里固定调 `patch_policy.py <db> channel_weights <json>`）。传
+`{"chunk_recall_weight":0.3}` 等于把通道权重表换成只有这一个键 —— `vector / fts / like` 的权重全没了，
+成绩自然掉。现在该参数只接受通道名，传别的一律报错拒跑，并提示改用 `tools/fix_pol.py`。
+
 验证：单测 21/21；四组比对以 0.6.19 为基线全部一致（search 934 / mem 629 / client 266 / health 147）。
 纯注释与文档改动，不改变任何运行时行为。
 

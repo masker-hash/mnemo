@@ -46,6 +46,10 @@
    否则半年后没人知道这两个数是不是同一套题跑出来的。
 4. **测量工具本身要先做零假设检验。** 0.6.19 用 `跑题.ps1 -PolicyJson` 量 `chunk_recall_weight`，
    得出"0.3 掉 3 题"并据此改了默认值 —— 后来传一个**无害**参数 `{"channel_limit":100}`，
-   分数同样变成 57/82，说明那 3 题是 patch 机制本身的副作用，跟开关无关。
-   直接写夹具库 policy 再跑，0 与 0.3 都是 60/82。
+   分数同样变成 57/82，说明那 3 题跟开关无关。
+   查到底了：`-PolicyJson` 不是"改 policy 的某个键"，它**整块替换 `channel_weights`**
+   （`跑题.ps1` 里固定调用 `patch_policy.py <db> channel_weights <json>`）。
+   传 `{"chunk_recall_weight":0.3}` 等于把通道权重表换成 `{"chunk_recall_weight":0.3}` ——
+   `vector / fts / like` 的权重全没了，成绩当然掉。直接写夹具库 policy 再跑，0 与 0.3 都是 60/82。
    **规矩**：任何"改一个参数看看分"的实验，先跑一次无害参数作对照组；对照组也变，这工具就不能用。
+   `跑题.ps1` 现在会对非通道名直接报错拒跑，并提示改用 `tools/fix_pol.py`。
