@@ -1,0 +1,77 @@
+# 包内运维四件套：怎么跑、看什么、什么时候别跑
+
+绿色包里带 `scripts\ops\` 四个脚本，全是**只读或需显式 `--apply`** 才动手的，
+解压后不用装 Python，用包里自带的运行时即可。下面以 Windows 解压到 `D:\mnemo` 为例。
+
+## 先认清两个东西
+
+- `runtime\python.exe`：包内自带的 Python，不读系统环境（`PYTHONHOME` 之类一概不用管）。
+- `data\mnemo.db`：你的库。**所有命令都只指这一个文件**，指错了就是在查别人的库。
+
+命令统一形态（在解压目录里开 PowerShell 或 cmd）：
+
+```
+runtime\python.exe scripts\ops\<脚本>.py data\mnemo.db [参数]
+```
+
+## 一、体检（每天没事就可以跑，纯只读）
+
+```
+runtime\python.exe scripts\ops\checkup.py data\mnemo.db
+```
+
+输出五段，各有各的读法：
+
+| 段 | 读什么 |
+| --- | --- |
+| 文件 | 库多大。`-wal` 明显偏大（>20 MB）说明很久没合并 |
+| 谁占地方 | 前 10 张表/索引。`memory` 最大是正常的（正文 + 向量都在里面） |
+| 关键表行数 | `memory` 是总条数（含 deleted/archived，不是"可用条数"） |
+| 状态分布 | `active` 才是参与召回的；`deleted` 是墓碑，只占空间 |
+| 保留期可删量 | 三张日志表按 policy 保留期该删多少行 |
+| 只涨不跌 | 最后一行日期离今天多远，判断这张表还在不在写 |
+
+**最容易被误读的一句**：`可删 0 行` 不等于"清理坏了"——如果你的库才建了三周，
+30 天/90 天保留期根本覆盖不到任何行。要先看"最早"那一列。
+
+## 二、拍快照（改任何状态之前先做）
+
+```
+runtime\python.exe scripts\ops\dump_state.py data\mnemo.db
+```
+
+默认写到 `data\_archive\state-<时间>.csv`，一行一个 `id,state`。
+这是"改坏了能一键还原"的唯一依据，**别删**。
+
+还原（先不加 `--apply` 试算，确认条数一致再加）：
+
+```
+runtime\python.exe scripts\ops\restore_state.py data\mnemo.db data\_archive\state-xxxx.csv
+runtime\python.exe scripts\ops\restore_state.py data\mnemo.db data\_archive\state-xxxx.csv --apply
+```
+
+## 三、冷层（让久未召回的"外部资料"退出召回，不删）
+
+```
+runtime\python.exe scripts\ops\freeze_cold.py data\mnemo.db
+```
+
+不带 `--apply` 只打印候选（按 kind 与 scope 分组）。确认候选对，再加 `--apply`。
+
+- 默认只碰 `scope` 以 `ext:` 开头或 `kind` 是 `doc`/`doc_chunk` 的条，**不碰主人的话**；
+- `--all-scopes` 才会连主人记忆一起算，这是要人签字的事；
+- 转冷时会给这条打 `meta.keep_cold`，**没有这个标记的冷层条会被下一轮 gc 捞回 active**
+  （2026-12-13 修的老问题，详见 `docs/forgetting.md`）。
+
+## 四、什么时候别跑
+
+- 容器/服务正在写的时候跑 `freeze_cold --apply`：会出现"刚转冷就被别的写操作改回"的错觉，
+  先停写或接受抖动。
+- 跑 `restore_state --apply` 前没拍快照：还原本身不可撤销。
+- 想让 `checkup` 告诉你"该删表了"——它只统计，不判断。删表/删键/迁库这类事一律要人拍板。
+
+## 附：术语对照（免得把三本审计当成记忆）
+
+`oplog`（谁改了什么）、`state_audit`（状态迁移流水，由触发器写）、
+`state_seen`（已见去重缓存，2026-12-13 起**已无写入点**，只等保留期到期后慢慢收）。
+三张都是日志，**不是记忆**，删了不影响召回。
