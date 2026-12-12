@@ -21,7 +21,7 @@ from mnemo.redact import redact_credentials as rc   # noqa: E402
 
 CASES = [
     # (原话, 是否应改动, 说明)
-    ("智谱 GLM-4.7-Flash key：01e28d3e5d3d41da903340f61316a958.4Xv7PnTy94JdnMUT 你试试", True,
+    ("智谱 GLM-4.7-Flash key：00000000000000000000000000000000.aaaaaaaaaaaaaaaa 你试试", True,
      "key-shape：32hex.base64 形状直接认"),
     ("密码已经改好，现在生效。 - 新密码：`zg76113`（用户名仍是 `zg`）", True,
      "分隔符后是反引号"),

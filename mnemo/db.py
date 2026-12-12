@@ -502,6 +502,34 @@ MIGRATIONS.append((18, "ALTER TABLE extract_candidate ADD COLUMN promoted_id TEX
                        "CREATE INDEX IF NOT EXISTS idx_ec_promoted ON extract_candidate(promoted_id)"))
 SCHEMA_VERSION = max(v for v, _ in MIGRATIONS)
 
+# 2026-12-12（第31层）：白板写入即入队。
+# 病灶：抽取只在夜里 04:30 跑一次，今天下午说的话要等到明天凌晨才可能进库；
+# 这期间下一条会话问起这件事，库里根本没有——用户感受就是"刚说过，它又不知道"。
+# 修法不是把夜跑改成每分钟（模型调用会爆，且半句就抽质量差），而是：
+# 写白板时只做一次毫秒级 upsert，把这个会话挂进 extract_queue；
+# 消费交给独立线程，等这个会话静默 45 秒（这段话说完）再按水位增量抽。
+MIGRATIONS.append((19, 'CREATE TABLE IF NOT EXISTS extract_queue (\n'
+                       "  session_id TEXT PRIMARY KEY,\n"
+                       "  client TEXT NOT NULL DEFAULT '',\n"
+                       "  first_at TEXT NOT NULL DEFAULT '',\n"
+                       "  last_at TEXT NOT NULL DEFAULT '',\n"
+                       "  rows_hint INTEGER NOT NULL DEFAULT 0,\n"
+                       "  tries INTEGER NOT NULL DEFAULT 0,\n"
+                       "  note TEXT NOT NULL DEFAULT ''\n"
+                       ');\n'
+                       'CREATE INDEX IF NOT EXISTS idx_eq_last ON extract_queue(last_at)'))
+SCHEMA_VERSION = max(v for v, _ in MIGRATIONS)
+
+# 2026-12-12（第 49 层）：recall_trace 记下"这次是哪些通道把条目送上来的"。
+# 病灶：11 路检索通道谁在真贡献，此前只能看单次响应里的 trace 字段（不落库）。
+# 于是"某个通道一直开着但从不产出"这件事无法用数据回答，只能靠一次改一个值去试。
+# 口径：只记最终交出去的那 k 条 —— 每条按它的首命中通道计数，另记每通道候选条数。
+#   形如 {"vector":{"n":100,"top":7,"best":1},"fts":{"n":20,"top":2,"best":3}}
+#   n=候选条数、top=进入最终结果条数、best=最好名次（1 最好）
+# 只加一列、只在 INSERT 时填，不动任何既有读写路径；旧行留 NULL 照样能读。
+MIGRATIONS.append((20, "ALTER TABLE recall_trace ADD COLUMN chan TEXT;"))
+SCHEMA_VERSION = max(v for v, _ in MIGRATIONS)
+
 
 class Database:
     """单连接 + 可重入锁。WAL 下读多写少场景足够；避免多线程连接池带来的锁竞争。

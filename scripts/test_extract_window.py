@@ -49,7 +49,7 @@ def main() -> int:
     c = [dict(text="MCP 服务器 URL 必须加 /mcp。", kind="fact"),
          dict(text="MCP 服务器 URL 必须加 /mcp", kind="fact"),
          dict(text="旧主令牌已作废。", kind="fact"),
-         dict(text="用户提出小艾也需要接入记忆库。", kind="fact")]
+         dict(text="用户提出某人也需要接入记忆库。", kind="fact")]
     merged = m.merge_candidates(c)
     ok4 = len(merged) == 3 and any("/mcp。" in x["text"] for x in merged)
     print(f"{'PASS' if ok4 else 'FAIL'} 合并同义：4 → {len(merged)} 条")

@@ -81,6 +81,16 @@ class ShortMixin:
         since = ("1970-01-01T00:00:00Z" if dedupe_full
                  else (now - timedelta(minutes=dedup_minutes)).strftime("%Y-%m-%dT%H:%M:%SZ"))
         written, dup = 0, 0
+        # 第31层：这次写了哪些会话，提交后挂进抽取队列（同一会话只挂一次）
+        _enq_sids: list[str] = []
+        # 第32层补丁（2026-12-12 傍晚）：只有主人自己的话才入队。
+        # 病灶：qq-group 的群聊被入队后抽出 32 条候选、2 条当场进库，
+        # 内容是别人（对方/某人）在群里说的话——跨链泄露，必须按 talker 收口。
+        # 关掉这个开关（extract.queue_owner_only=0）会退回"凡是白板都抽"的旧行为。
+        try:
+            _enq_owner_only = float(self.db.policy().get("extract.queue_owner_only", 1) or 0) > 0
+        except Exception:
+            _enq_owner_only = True
 
         def _ts_dt(s: str):
             for _f in ("%Y-%m-%dT%H:%M:%SZ", "%Y-%m-%dT%H:%M:%S.%fZ", "%Y-%m-%d %H:%M:%S"):
@@ -121,7 +131,19 @@ class ShortMixin:
                     (*row, row[4]),
                 )
                 written += 1
+                if _sid and (_tk == "owner" or not _enq_owner_only) and _sid not in _enq_sids:
+                    _enq_sids.append(_sid)
             self.db.commit()
+            # 第31层（2026-12-12）：白板写入即入队。这里只做一次毫秒级 upsert，
+            # 不调模型、不阻塞本次请求；真正的抽取交给 queue_worker 线程，
+            # 等这个会话静默 45 秒后再按水位抽增量。
+            # 开关 policy.extract.queue_on_write（默认 1，设 0 退回纯夜跑）。
+            try:
+                if _enq_sids and float(self.db.policy().get("extract.queue_on_write", 1) or 0) > 0:
+                    from .extract_v2 import enqueue_extract as _enq
+                    _enq(self.db, _enq_sids, client=str(rows[0][1] or "") if rows else "")
+            except Exception as _exc:
+                log.warning("queue enqueue failed: %s", _exc)
             # ---- 容量护栏（2026-11-29）：白板不能装满，最大95%（主人原话「白板不能装满，最大95%」2026-11-29）----
             # 写入提交后在同一把锁里滚出最老的溢出条目：先搬进 short_archive 再删（列清单与
             # short_purge 完全一致），搬失败回滚本轮滚出、白板保持超出——宁多留，不丢话。

@@ -109,15 +109,15 @@ def is_due(last_gc: datetime | None, now: datetime, max_gap_h: float) -> bool:
 def _ingest_persona(store) -> None:
     """每轮检查顺手把她的日记 / 读后感收进库（幂等）。
 
-    2026-11-30：记忆库新增 /persona-data 只读挂载。日记由 persona 每天 22:30 生成，
+    2026-11-30：记忆库新增 /dafeiyu 只读挂载。日记由 persona 每天 22:30 生成，
     这里每 30 分钟扫一遍，靠 meta.origin_key 去重，重跑不会重复写。
     QNAP 宿主 crontab 属 admin、ZG 写不了，所以挂在进程内调度器上。
     """
     import glob
     import re as _re
 
-    diary_dir = os.getenv("MNEMO_PERSONA_DIARY_DIR", "/persona-data/persona/diary")
-    reading_dir = os.getenv("MNEMO_PERSONA_READING_DIR", "/persona-data/persona/reading")
+    diary_dir = os.getenv("MNEMO_PERSONA_DIARY_DIR", "/dafeiyu/persona/diary")
+    reading_dir = os.getenv("MNEMO_PERSONA_READING_DIR", "/dafeiyu/persona/reading")
     if not os.path.isdir(diary_dir) and not os.path.isdir(reading_dir):
         return
 

@@ -43,6 +43,10 @@ STAGE1_PROMPT = """你是记忆抽取器。下面是一段真实会话（含机�
 4. 事实有多条就输出多条；同一件事的多个属性拆成多条。
 5. kind 只能取：fact / preference / decision / event / profile / rule。
 6. confidence 0-1，表示"原文是否明确支持这条"。
+7. 说话人归属（按行首标号判，别按语气猜）：
+   - 标"主人"的才是用户本人的事，可以写成"用户……"；
+   - 标"助手"是 AI 的回复，它的承诺/说法不能写成用户的事实；
+   - 标"对方"是别人说的话，只能写成"某人说……/与某人谈到……"，不得写成"用户提出/用户认为"。
 
 只输出 JSON 数组，不要解释：
 [{"text":"...","kind":"fact","confidence":0.9,"verbatim":"...","turn_ids":[3,4]}]
@@ -102,7 +106,7 @@ _CRED = re.compile(
 # 所以加一层**确定性规则**：命中就强制 NOOP，理由写进 gate_json 的 process_report 字段，
 # 可审计、可回滚；不依赖模型心情。
 # 反向保护（不能误杀的真事实）：
-#   「主仓路径是 F:\AI-WORK\记忆库\repo」   —— 有路径无时间词，不动
+#   「主仓路径是 <repo>\repo」   —— 有路径无时间词，不动
 #   「令牌只从 ... 读取，禁止打印」          —— 规则类，不动
 #   「GitHub 私有仓是 masker-hash/mnemo」    —— 命名事实，不动
 _PROCESS = [
@@ -215,7 +219,17 @@ def build_session_text(rows: list[dict], max_chars: int = 2500) -> str:
     recent = rows[-10:]
     lines = [summary, "", "最近 %d 轮：" % len(recent)]
     for i, r in enumerate(recent, 1):
-        who = r.get("role") or "user"
+        _role = (r.get("role") or "user")
+        _tk = (r.get("talker") or "")
+        # 第32层续：白板一个表里装着主人、QQ 对方、助手三方。只写 role 时
+        # QQ 私聊里对方说的话会被模型当成"用户提出"（实测已进库两次），
+        # 所以这里把说话人标出来，prompt 第 7 条按这个标号判归属。
+        if _role == "assistant":
+            who = "助手"
+        elif _tk == "owner" or not _tk:
+            who = "主人"
+        else:
+            who = "对方"
         lines.append("[%d] %s: %s" % (i, who, (r["content"] or "").strip()[:400]))
     return "\n".join(lines)[:max_chars]
 
@@ -902,6 +916,49 @@ def _promote_cfg(store) -> tuple[int, int]:
     return max(0, cap), max(1, min_chars)
 
 
+def expire_stale_pending(store, days: float | None = None, actor: str = "scheduler") -> dict:
+    """超期未晋升的候选直接过期（2026-12-12）。
+
+    病：夜审每晚产候选，晋升腿关着（extract.nightly_promote=0），pending 只进不出，
+    129 条堆着、最老的从 12-11 06:24 一直等，24 小时晋升 0 条。
+
+    候选不是常驻资产。一件"当时值得记的事"放两周没人认领，多半就是过程碎屑——
+    实测这批里大量是「优化过程中发现…」「线上版本是 73114f2」「库副本 active 是 2936」
+    这种"我今晚干了什么"，写进长期库只会稀释向量、拖累检索。
+    所以给队列一个寿限：到点标 expired（保留行、保留 quote，能复盘漏了什么），
+    但不进库、不占 pending。policy `extract.pending_ttl_days` 控制，<=0 为关闭。
+    """
+    import datetime as _dt
+    if days is None:
+        try:
+            days = float(store.db.policy().get("extract.pending_ttl_days", 0) or 0)
+        except Exception:
+            days = 0.0
+    if days <= 0:
+        return {"expired": 0, "note": "ttl-off（extract.pending_ttl_days<=0）"}
+    cutoff = (_dt.datetime.now(_dt.timezone.utc) - _dt.timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rows = store.db.q(
+        "SELECT id FROM extract_candidate WHERE status='pending' AND created_at<?", (cutoff,))
+    if not rows:
+        return {"expired": 0, "days": days, "cutoff": cutoff}
+    now_s = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    n = 0
+    with store.db.lock:
+        for r in rows:
+            store.db.execute(
+                "UPDATE extract_candidate SET status='expired', decided_at=? WHERE id=? AND status='pending'",
+                (now_s, r["id"]))
+            n += 1
+        store.db.commit()
+    if n:
+        try:
+            store.db.oplog("extract_expire", "extract_candidate",
+                           {"expired": n, "days": days, "cutoff": cutoff}, actor=actor)
+        except Exception:
+            log.warning("expire oplog failed")
+    return {"expired": n, "days": days, "cutoff": cutoff}
+
+
 def promote_pending(store, limit: int | None = None, dry: bool = True,
                     session_id: str = "", actor: str = PROMOTE_ACTOR,
                     batch_dedupe: bool | None = None, dedupe_fn=None,
@@ -935,6 +992,17 @@ def promote_pending(store, limit: int | None = None, dry: bool = True,
     sql = ("SELECT id,session_id,scope,text,kind,confidence,quote FROM extract_candidate "
            "WHERE status='pending' AND action='ADD'")
     params: list = []
+    # 2026-12-12：自动晋升只放行指定 kind。实测 127 条待审里九成是"今晚干了什么"
+    # （提交号、层号、验收数字、实验过程），真正跨时间还有用的只有 rule 与 decision。
+    # policy `extract.promote_kinds` 为空=旧行为（全部），生产设 "rule,decision"。
+    try:
+        _kinds_raw = str(store.db.policy().get("extract.promote_kinds", "") or "")
+    except Exception:
+        _kinds_raw = ""
+    _kinds = [k.strip() for k in _kinds_raw.split(",") if k.strip()]
+    if _kinds:
+        sql += " AND kind IN (%s)" % ",".join("?" * len(_kinds))
+        params.extend(_kinds)
     if session_id:
         sql += " AND session_id=?"
         params.append(session_id)
@@ -1209,15 +1277,31 @@ def run_shadow(store, session_id: str, rows: list[dict], dry: bool = False,
     return stats
 
 
-def _recent_sessions(db, n: int) -> list[str]:
+def _recent_sessions(db, n: int, owner_only: bool | None = None) -> list[str]:
+    """最近活跃的会话。默认只取主人自己的话所在的会话。
+
+    2026-12-12（第32层）：原来不分 talker，qq 群/私聊对象说话就把整个会话拉进来，
+    实测一次群聊被抽出 32 条候选、2 条当场进库，内容是别人说的话——跨链泄露。
+    开关 policy.extract.owner_only（默认 1），设 0 退回旧行为。
+    """
+    if owner_only is None:
+        try:
+            owner_only = float(db.policy().get("extract.owner_only", 1) or 0) > 0
+        except Exception:
+            owner_only = True
+    where = "session_id IS NOT NULL AND session_id<>''"
+    if owner_only:
+        where += " AND talker='owner'"
     return [r["session_id"] for r in db.q(
-        "SELECT session_id FROM short_talk WHERE session_id IS NOT NULL AND session_id<>'' "
-        "GROUP BY session_id ORDER BY max(ts) DESC LIMIT ?", (n,))]
+        "SELECT session_id FROM short_talk WHERE " + where +
+        " GROUP BY session_id ORDER BY max(ts) DESC LIMIT ?", (n,))]
 
 
 def _session_rows(db, sid: str) -> list[dict]:
+    # 2026-12-12（第32层续）：带上 talker。白板里 owner 与别人的话同表，
+    # 只给 role 会让模型把 QQ 私聊里对方说的话也当成"用户提出"（已出过两次越界）。
     return [dict(r) for r in db.q(
-        "SELECT role, content, ts FROM short_talk WHERE session_id=? ORDER BY ts", (sid,))]
+        "SELECT role, content, ts, talker FROM short_talk WHERE session_id=? ORDER BY ts", (sid,))]
 
 
 # 日任务收尾体检用的固定探针：问句稳定、金标唯一，6 条覆盖生活/技术两类。
@@ -1331,6 +1415,9 @@ def nightly(store, *, sessions: int = 5, out_dir: str = "", cap: int = 200,
             total[k] += s.get(k, 0) or 0
     total["took_ms"] = int((_time.time() - t0) * 1000)
 
+    # 2026-12-12（T36 同批）：先把超期未认领的候选清掉，再谈晋升。
+    # 顺序不能反：先晋升会把老积压当"值得记"写进库，而它们多半是过程碎屑。
+    total["expire"] = expire_stale_pending(store)
     # 2026-12-12（T36 同批）：日任务原来只产候选、等人工晋升，于是「自动」止步于影子表。
     # promote=True 时才真写 memory，并且仍然过 batch_dedupe + 日配额两道闸；
     # 默认关，保持「调度器只产候选」的旧行为（单测与老库不受影响）。
@@ -1410,6 +1497,139 @@ def _append_nightly_stats(store, total: dict) -> str:
         log.warning("nightly stats append failed: %s", exc)
         return ""
     return path
+
+
+# ---------------------------------------------------------------- 第31层：写入即入队
+def enqueue_extract(db, sids, client: str = "") -> int:
+    """把刚写过白板的会话挂进抽取队列。毫秒级：只 upsert 一行，不调模型、不动白板。
+
+    2026-12-12（第31层）。同一会话写多少条白板都只留一行，`last_at` 跟着最新一次
+    写入走——消费侧要等它静默够久才动手，所以「同一段时间里连着说几句」只抽一次。
+    新内容进来会把 `tries` 清零，避免上一轮偶发失败把这个会话永久判死。
+    """
+    now_s = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    n = 0
+    for sid in sids or []:
+        sid = str(sid or "")[:80]
+        if not sid:
+            continue
+        try:
+            db.execute(
+                "INSERT INTO extract_queue(session_id, client, first_at, last_at)"
+                " VALUES(?,?,?,?) "
+                "ON CONFLICT(session_id) DO UPDATE SET last_at=excluded.last_at,"
+                " client=CASE WHEN excluded.client<>'' THEN excluded.client"
+                "              ELSE extract_queue.client END,"
+                " tries=0",
+                (sid, str(client or "")[:40], now_s, now_s),
+            )
+            n += 1
+        except Exception as exc:
+            log.warning("enqueue_extract %s failed: %s", sid, exc)
+            break
+    try:
+        db.commit()
+    except Exception:
+        pass
+    return n
+
+
+def _queue_remove(db, sid: str, note: str = "") -> None:
+    try:
+        db.execute("DELETE FROM extract_queue WHERE session_id=?", (sid,))
+        db.commit()
+        if note and note != "done":
+            db.oplog("extract_queue", sid, {"drop": note}, actor="queue")
+    except Exception as exc:
+        log.warning("queue remove %s failed: %s", sid, exc)
+
+
+def _queue_note(db, sid: str, tries: int, note: str) -> None:
+    now_s = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    try:
+        db.execute("UPDATE extract_queue SET tries=?, note=?, last_at=? WHERE session_id=?",
+                   (int(tries), str(note)[:200], now_s, sid))
+        db.commit()
+    except Exception as exc:
+        log.warning("queue note %s failed: %s", sid, exc)
+
+
+def consume_queue_once(store, *, limit: int = 3, quiet_sec: float = 45.0,
+                       promote: bool = False, promote_limit: int = 5,
+                       promote_daily_cap: int | None = None,
+                       window: int | None = None) -> dict:
+    """消费一轮抽取队列：只抽「静默超过 quiet_sec」的会话，按水位取增量，抽完删行。
+
+    为什么要静默窗：一句话刚说完就抽，模型只看得到半句，结论会被后一句推翻；
+    45 秒是实测里「一段话说完」的常见间隔。真要更短就把 policy
+    `extract.queue_quiet_sec` 调小，代价是抽出来的东西更容易是半成品。
+    """
+    db = store.db
+    res = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "sessions": 0, "skipped": 0,
+           "failed": 0, "removed": 0, "cand": 0, "add": 0, "saved": 0, "promote": {}}
+    cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ",
+                           time.gmtime(time.time() - max(0.0, float(quiet_sec))))
+    try:
+        rows = db.q("SELECT session_id, tries FROM extract_queue "
+                    "WHERE last_at<=? ORDER BY last_at LIMIT ?",
+                    (cutoff, max(1, int(limit))))
+    except Exception as exc:
+        res["error"] = str(exc)[:160]
+        return res
+    if window is None:
+        try:
+            window = int(float(db.policy().get("extract.window_turns", 0) or 0))
+        except Exception:
+            window = 0
+    if window <= 0:
+        window = NIGHTLY_WINDOW
+    for r in rows:
+        sid = str(r["session_id"] or "")
+        if not sid:
+            continue
+        tries = int(r["tries"] or 0)
+        try:
+            srows = _session_rows(db, sid)
+            if len(srows) < 3:
+                _queue_remove(db, sid, "too-short")
+                res["skipped"] += 1
+                res["removed"] += 1
+                continue
+            start = get_cursor(db, sid)
+            if start >= len(srows):
+                _queue_remove(db, sid, "no-new")
+                res["skipped"] += 1
+                res["removed"] += 1
+                continue
+            res["sessions"] += 1
+            s = run_shadow(store, sid, srows, dry=False, window=window,
+                           start=start, advance_cursor=True)
+            for k in ("cand", "add", "saved"):
+                res[k] += s.get(k, 0) or 0
+            _queue_remove(db, sid, "done")
+            res["removed"] += 1
+        except Exception as exc:
+            tries += 1
+            res["failed"] += 1
+            if tries >= 5:
+                # 连败 5 次就放弃这个会话，不再每轮烧一次模型；水位没推进，
+                # 夜跑按最近会话还能把它捡回来，不是永久丢话。
+                _queue_remove(db, sid, "failed-after-5:" + str(exc)[:80])
+                res["removed"] += 1
+                log.warning("queue %s dropped after %s tries: %s", sid, tries, exc)
+            else:
+                _queue_note(db, sid, tries, str(exc)[:160])
+                log.warning("queue %s failed(%s/5): %s", sid, tries, exc)
+    if promote and (res["sessions"] or res["cand"]):
+        try:
+            res["promote"] = promote_pending(store, limit=promote_limit, dry=False,
+                                             batch_dedupe=True,
+                                             daily_cap=promote_daily_cap,
+                                             actor="queue") or {}
+        except Exception as exc:
+            res["promote_error"] = str(exc)[:160]
+            log.warning("queue promote failed: %s", exc)
+    return res
 
 
 def main() -> int:

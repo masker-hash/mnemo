@@ -356,9 +356,16 @@ $readme = @'
 [System.IO.File]::WriteAllText((Join-Path $pkg "使用说明.txt"), ($readme -replace "`r?`n", "`r`n"), [System.Text.Encoding]::GetEncoding(936))
 
 # 版本标记：让用户和支持者都能对上是哪一版
+# 产品版本从唯一真源 mnemo/version.py 读（2026-12-12 起不再有第二处版本号）
+$verPy = Join-Path $PSScriptRoot "mnemo\version.py"
+$productVer = if (Test-Path $verPy) {
+    $m = Select-String -LiteralPath $verPy -Pattern 'VERSION\s*=\s*"([^"]+)"' | Select-Object -First 1
+    if ($m) { $m.Matches[0].Groups[1].Value } else { '未知' }
+} else { '未知' }
 $verFile = Join-Path $pkg "版本.txt"
 $lines = @(
     "包名      : $name",
+    "产品版本  : $productVer",
     "打包时间  : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
     "代码版本  : $(if ($head) { $head } else { '未知（非 git）' })",
     "工作区    : $(if ($dirty) { '有未提交改动' } else { '干净' })",

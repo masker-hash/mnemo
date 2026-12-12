@@ -17,6 +17,14 @@ import logging
 import sys
 from typing import Any
 
+# 版本号从唯一真源派生（2026-12-12：这处原本硬编码 0.0.1，是"三处一致"外面漏掉的第四处，
+# MCP 客户端 initialize 时看到的版本一直停在首发号）。version 模块只含常量、无依赖，
+# 单独 import 不会把包上下文拖进来；真被当脚本直接跑时兜底 unknown，不写第二个号。
+try:
+    from .version import VERSION as _VERSION
+except ImportError:  # pragma: no cover - 仅"python mnemo/mcp_server.py"这种脱离包的跑法
+    _VERSION = "unknown"
+
 log = logging.getLogger("mnemo.mcp")
 
 # 白板「按问句捞原话」这条腿的窗口（2026-11-29）。
@@ -25,7 +33,7 @@ log = logging.getLogger("mnemo.mcp")
 # 也要能被独立当脚本拉起，避免包上下文的耦合。
 BOARD_HOT_HOURS = 8760.0
 
-SERVER_INFO = {"name": "mnemo", "version": "0.0.1"}
+SERVER_INFO = {"name": "mnemo", "version": _VERSION}
 PROTOCOL_VERSION = "2025-06-18"
 
 TOOLS: list[dict[str, Any]] = [
@@ -61,8 +69,9 @@ TOOLS: list[dict[str, Any]] = [
         "而且会把本次召回记进 recall_trace —— 之后要说某条有用/没用时，memory_feedback 的 id 才在护栏允许的集合里。"
         "mode=open 用于新会话开场取铁律与近期状态，mode=turn 用于每轮取相关记忆。"
         "每次调用都会顺手把这句用户原话记进白板（双通，别的入口才看得到），"
-        "返回值里的 board 字段分两段：第一段是按这句问话从白板全部保留期里捞出的原话，"
-        "后面几段是最近 72 小时与近一小时各入口的流水。",
+        "返回值里的 board 字段分几段：第一段是按这句问话从白板全部保留期里捞出的原话，"
+        "其后是其他端的发言、最近 72 小时与最近 12 小时（含助手回复）的流水；"
+        "每行行首标了来源端与会话短号。",
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -70,6 +79,7 @@ TOOLS: list[dict[str, Any]] = [
                 "mode": {"type": "string", "enum": ["turn", "open"], "default": "turn", "description": "turn=按话题取；open=开场包（铁律+高重要度+最近写入）"},
                 "limit": {"type": "integer", "default": 3, "description": "注入条数，服务端硬上限 8"},
                 "client": {"type": "string", "description": "调用方身份，如 doubao-workbench / dsh-pc，便于追溯来源；也决定白板里这条记在谁名下"},
+                "session": {"type": "string", "description": "当前会话号（客户端自己的会话 ID）。传了就按真实会话落白板，不传则按 入口+日期 造段号；跨会话读不受影响，只影响归属与来源标注"},
                 "no_board": {"type": "boolean", "default": False, "description": "true 则不附带白板流水；只在批量脚本、跑分取结构化结果时需要"},
                 "no_board_write": {"type": "boolean", "default": False, "description": "true 则这句原话不写进白板；只在跑分、自检、幂等重放时需要"},
             },
@@ -146,6 +156,7 @@ _CLIENT_LABEL = {
     "doubao": "豆包", "qq": "QQ", "dsh": "DSH", "qianwen": "千问",
     "workbuddy": "WorkBuddy", "trae": "TRAE", "persona": "人格",
     "autoclaw": "AutoClaw", "digest": "摘要",
+    "doubao-workbench": "工作台", "mcp": "MCP", "recall-para": "分段召回",
 }
 
 
@@ -164,9 +175,42 @@ def _beijing(ts: Any) -> str:
     return d.strftime("%m-%d %H:%M")
 
 
+def _sess_label(sid: Any, cli: str = "") -> str:
+    """会话短标（2026-12-12）：让读白板的人知道这句来自哪个入口的哪次对话。
+
+    原来只标入口（豆包/QQ/DSH），同一端连开三个会话时三段的发言混在一行里，
+    读的人以为是一段连续对话——12-04「自己十秒前的操作被当成别的会话」就有这个成分。
+    纯数字会话号取后 5 位；MCP 的 mcp-<入口>-<yyyymmdd> 段号缩成「入口·月日」，
+    入口和行首标签本来就相同时只留月日，避免出现「DSHdsh·1212」这种叠字。
+    """
+    s = str(sid or "").strip()
+    if not s:
+        return ""
+    if s.isdigit():
+        return "#" + s[-5:]
+    _c = str(cli or "").strip().lower().replace("_", "-")
+    low = s.lower()
+    if low.startswith("mcp-"):
+        parts = s.split("-")
+        tail = parts[-1] if len(parts) > 2 and parts[-1].isdigit() and len(parts[-1]) == 8 else ""
+        # 入口名可能自带连字符（doubao-workbench / dsh-pc），取中间整段，不能只拿 parts[1]
+        name = "-".join(parts[1:-1]) if tail else "-".join(parts[1:])
+        if name and name.lower().replace("_", "-") == _c:
+            return ("#" + tail[4:]) if tail else ""
+        if name and tail:
+            return name + "·" + tail[4:]
+        return name
+    if _c and low == _c:
+        return ""
+    if len(s) <= 14:
+        return s
+    return s[:6] + "…" + s[-4:]
+
+
 def _board_text(store, limit: int = 24, hours: float = 72.0, per: int = 60, cap: int = 4500,
                 items: list | None = None, query: str = "",
-                hot_hours: float = BOARD_HOT_HOURS) -> str:
+                hot_hours: float = BOARD_HOT_HOURS,
+                me_client: str = "", me_session: str = "") -> str:
     """把白板流水渲染成一小段可直接读的文本。
 
     为什么挂在 memory_recall 上（2026-11-28）：所有 MCP 客户端拿到的说明书里只说
@@ -183,6 +227,13 @@ def _board_text(store, limit: int = 24, hours: float = 72.0, per: int = 60, cap:
         2. 72 小时内【主人说过的所有话】，从新到旧 —— 这才是白板的真价值
         3. 最近一小时的对话（含助手回复），补上下文
       cap 1200→3000、单条 100→60 字：用条数换字数，覆盖时间从二十来分钟拉到一整天。
+
+    2026-12-12 第三次修（"每条会话都读到，让他们知道发了什么"）：
+      三条腿读的一直是全局 owner 流水、不按会话过滤，所以跨端本来就能读到；
+      真正缺的是三样：
+        1. 每行只有入口名，看不出是哪次会话 -> 行首补会话短标（豆包#42146）。
+        2. 助手回复腿只有最近 1 小时，别的会话里我答过什么，一小时后谁也看不到 -> 放到 12 小时。
+        3. 别的入口说的话埋在同一段里不明显 -> 单列一段「其他端最近说过的话」。
     """
     q = str(query or "").strip()
     hot: list = []
@@ -206,7 +257,9 @@ def _board_text(store, limit: int = 24, hours: float = 72.0, per: int = 60, cap:
         except Exception:
             log.exception("board: short_read(user) failed")
         try:
-            data = store.short_read(limit=max(8, int(limit or 24)), since_hours=1.0)
+            # 2026-12-12：1 小时 → 12 小时。别的会话里助手答过什么也要能被读到，
+            # 否则换一个会话重问，前面已经答过的东西又从头推一遍。
+            data = store.short_read(limit=40, since_hours=12.0)
             near = (data.get("items") if isinstance(data, dict) else None) or []
         except Exception:
             log.exception("board: short_read(near) failed")
@@ -221,6 +274,9 @@ def _board_text(store, limit: int = 24, hours: float = 72.0, per: int = 60, cap:
             if rid in seen:
                 continue
             who = _CLIENT_LABEL.get(str(it.get("client") or ""), str(it.get("client") or "?"))
+            sl = _sess_label(it.get("session_id"), str(it.get("client") or ""))
+            if sl:
+                who += sl if sl[:1] in ("#", "·") else "·" + sl
             role = it.get("role")
             role = "用户" if role == "user" else ("助手" if role == "assistant" else str(role or ""))
             body = " ".join(str(it.get("content") or "").split())
@@ -243,17 +299,25 @@ def _board_text(store, limit: int = 24, hours: float = 72.0, per: int = 60, cap:
     if hot_lines:
         parts.append("[mnemo 白板｜和这句问话直接相关的原话（跨全部保留期捞的，最优先，可能就是用户要的答案）]")
         parts.extend(hot_lines)
+    # 2026-12-12：别的入口（QQ / DSH / 工作台…）最近说过什么，单列一段放前面。
+    # 它们本来就在 mine 里，但和本端的话混成一排，模型容易整段当"本会话上下文"略过。
+    if me_client:
+        others = [x for x in mine if str(x.get("client") or "") != me_client][:8]
+        other_lines = render(others)
+        if other_lines:
+            parts.append("[mnemo 白板｜其他端最近说过的话（跨会话可见，这边答过的事别当没发生）]")
+            parts.extend(other_lines)
     recent_lines = render(mine_recent)
     if recent_lines:
-        parts.append("[mnemo 白板｜主人 12 小时内说过的话，从新到旧（别把这些当没说过）]")
+        parts.append("[mnemo 白板｜主人 12 小时内说过的话（各端混排，行首标了来源会话），从新到旧]")
         parts.extend(recent_lines)
     old_lines = render(mine_old, width=22)
     if old_lines:
         parts.append("[mnemo 白板｜主人 12～72 小时前说过的话（压缩版，只留一句骨架）]")
         parts.extend(old_lines)
-    near_lines = render(near)
+    near_lines = render(near, width=40)
     if near_lines:
-        parts.append("[mnemo 白板｜最近一小时的对话，补上下文]")
+        parts.append("[mnemo 白板｜最近 12 小时各端的对话（含助手回复），补上下文]")
         parts.extend(near_lines)
     if not parts:
         return ""
@@ -289,7 +353,8 @@ def _cli_name(args: dict) -> str:
     return str(args.get("client") or _PEER.get("name") or "mcp")[:40]
 
 
-def _auto_board_write(store, text: str, client: str, mode: str = "turn") -> None:
+def _auto_board_write(store, text: str, client: str, mode: str = "turn",
+                      session: str = "") -> None:
     """把本轮用户原话自动记进白板——双通兜底。
 
     为什么写在服务端（2026-11-28）：TRAE / WorkBuddy 这类第三方客户端只有 MCP 一条路，
@@ -315,7 +380,11 @@ def _auto_board_write(store, text: str, client: str, mode: str = "turn") -> None
     # 改为只看名字首段：probe / bench-xx / ruler63 仍排除，doubao-workbench 首段是 doubao，放行。
     if low.split("-")[0] in _AUTO_WRITE_SKIP:
         return
-    seg_key = "mcp-%s-%s" % (cli, datetime.datetime.now().strftime("%Y%m%d"))
+    # 2026-12-12：调用方报了真实会话号就用它，报不了才退回按日期造段号。
+    # 理由：同一轮对话在 MCP 侧和白板侧原来各记一段（mcp-cli-日期 vs 真实会话号），
+    # 查某个会话时只看真实号，会缺掉最开始那一问。
+    seg_key = str(session or "").strip()[:80] or (
+        "mcp-%s-%s" % (cli, datetime.datetime.now().strftime("%Y%m%d")))
     try:
         store.short_add(
             [{"content": body[:400], "role": "user", "client": cli,
@@ -365,7 +434,7 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
         # 先写再读：让 board 的最后一条就是用户刚说的这句，模型一眼对上号。
         if not bool(args.get("no_board_write", False)):
             _auto_board_write(store, args.get("text", ""), _cli,
-                              str(args.get("mode", "turn")))
+                              str(args.get("mode", "turn")), str(args.get("session") or ""))
         res = store.recall(
             args.get("text", ""),
             mode=args.get("mode", "turn"),
@@ -375,7 +444,8 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
         # 白板随召回一起返回（2026-11-28）：不指望客户端模型自觉再调一次 short_read。
         # 传 no_board=true 可关掉（批量跑分、脚本取结构化结果时用）。
         if not bool(args.get("no_board", False)):
-            board = _board_text(store, query=str(args.get("text", "") or ""))
+            board = _board_text(store, query=str(args.get("text", "") or ""),
+                                me_client=_cli, me_session=str(args.get("session") or ""))
             if board:
                 res["board"] = board
                 # 关键：白板必须拼进 text 本体。实测（2026-11-28 19:01 DSH）模型只读 text
@@ -384,7 +454,8 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
                 res["board_hint"] = (
                     "上面 board 段第一行是「和这句问话直接相关的原话」，是从白板全部保留期里捞的，"
                     "用户问『刚才/上次/新装的那个/我提过的那事』时先看它；"
-                    "其后几段是最近 72 小时和近一小时的流水，用来补上下文。"
+                    "其后几段是最近 72 小时、其他端的发言、以及最近 12 小时含助手回复的流水；"
+                    "每行行首标了来源端和会话（如 豆包#42146），同一件事别按不同会话重复回答。"
                 )
         return res
     if name == "memory_search":

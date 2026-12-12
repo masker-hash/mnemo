@@ -63,7 +63,7 @@ PRESETS: list[dict[str, Any]] = [
     },
     {
         "id": "vllm", "group": "local", "label": "vLLM（局域网另一台机器）",
-        "base": "http://192.168.1.10:8000/v1", "model": "Qwen2.5-7B-Instruct",
+        "base": "http://192.0.2.10:8000/v1", "model": "Qwen2.5-7B-Instruct",
         "needs_key": False,
         "doc": "把地址换成那台机器的内网 IP；同一局域网内的 NAS 也能这么接。",
     },

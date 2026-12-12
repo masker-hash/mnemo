@@ -4,7 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "mnemo"
-version = "0.0.1"
+# 版本号不在这里写死：从 mnemo/version.py 的 VERSION 派生（唯一真源，见该文件头注释）
+dynamic = ["version"]
 description = "Z.mnemo —— 自托管中文长期记忆库（REST + MCP，本地向量，不联网）"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -40,6 +41,9 @@ mnemo = "mnemo.cli:main"
 # 只打包服务本体；scripts/ 是"装之前用的脚本"，不进 wheel。
 packages = ["mnemo"]
 include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "mnemo.version.VERSION" }
 
 [tool.setuptools.package-data]
 mnemo = ["*.html", "lib/*.js", "*.txt"]

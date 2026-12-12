@@ -24,10 +24,10 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-TOK = os.environ.get("T31_TOKEN", "")
-LLM_URL = (os.environ.get("MNEMO_LLM_URL") or "http://127.0.0.1:11434/v1").rstrip("/") + "/chat/completions"
+TOK = os.environ.get("T31_TOKEN", "t31token0000000000000000000000")
+LLM_URL = os.environ.get("MNEMO_LLM_URL", "http://192.0.2.10:3425/v1") + "/chat/completions"
 LLM_KEY = os.environ.get("MNEMO_LLM_KEY", "")
-LLM_MODEL = os.environ.get("MNEMO_LLM_MODEL", "llama3.1")
+LLM_MODEL = os.environ.get("MNEMO_LLM_MODEL", "auto/deepseek-v4.1-flash-max")
 
 PROMPT = """你是记忆库的验收员。下面是一次"注入"：系统在回答前把这几条记忆塞给回答模型。
 

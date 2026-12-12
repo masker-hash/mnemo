@@ -25,9 +25,11 @@ from mnemo import extract_v2 as m    # noqa: E402
 def seed(db, sid, n, base_ts):
     for i in range(n):
         ts = "2026-12-1%dT%02d:%02d:00Z" % (1 + i // 100, base_ts // 60 % 24, (base_ts + i) % 60)
+        # talker 必填 owner：第32层起日任务只取主人自己的会话（qq 群聊曾被抽进库）
         db.execute(
-            "INSERT INTO short_talk(session_id,role,content,ts,expire_at) VALUES(?,?,?,?,?)",
-            (sid, "user" if i % 2 == 0 else "assistant", "第%d轮" % i, ts, "2027-01-01T00:00:00Z"))
+            "INSERT INTO short_talk(session_id,role,content,ts,expire_at,talker) VALUES(?,?,?,?,?,?)",
+            (sid, "user" if i % 2 == 0 else "assistant", "第%d轮" % i, ts,
+             "2027-01-01T00:00:00Z", "owner"))
 
 
 def main() -> int:

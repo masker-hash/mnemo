@@ -90,7 +90,7 @@ def main() -> int:
         # ④ 并入已有（remember 返回 created=False）→ status=merged，不重复建
         d.execute("UPDATE extract_candidate SET status='noop' WHERE status='pending'")
         d.commit()
-        seed(d, [("pending", "ADD", "服务器 URL 不能只填 http://127.0.0.1:7788，必须加 /mcp。")], tag="b")
+        seed(d, [("pending", "ADD", "服务器 URL 不能只填 http://192.0.2.10:7788，必须加 /mcp。")], tag="b")
         st2 = StubStore(d, created=False)
         got = m.promote_pending(st2, dry=False, limit=5, batch_dedupe=False)
         ok4 = (got["merged"] == 1 and got["promoted"] == 0

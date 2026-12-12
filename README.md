@@ -1,12 +1,14 @@
-# Z.mnemo 0.01 · 自托管长期记忆库
+# Z.mnemo 0.6.2 · 自托管长期记忆库
 
 给 AI 助手一个**放在自己机器上、不会忘事**的记忆库。一套服务，多个程序共用（命令行助手、桌面工作台、手机端、MCP 客户端都行）。
 **2 核 1GiB 的老 NAS 就能跑**：1 万条记忆、混合检索 p50 约 0.4 秒、稳态内存 180–230MiB。
 
 > 名字来历：`mnemo` 取自希腊记忆女神 Mnemosyne（谟涅摩叙涅），词根 `mnem-` 就是"记忆"，
-> 英语里的 mnemonic（助记口诀）、amnesia（失忆）同源。"Z" 是作者自己的前缀，0.01 表示还在早期。
+> 英语里的 mnemonic（助记口诀）、amnesia（失忆）同源。"Z" 是作者自己的前缀，`0.x` 表示接口还会变。
 > Python 包名仍是 `mnemo`（不能带大写字母和点），`Z.mnemo` 是产品名与仓库名。
-> 版本号三处一致：README 标题 `0.01`、`mnemo.__version__ = "0.0.1"`、git tag `v0.0.1`。
+> **版本号只写一处**：`mnemo/version.py` 的 `VERSION`（当前 `0.6.2`）。README 标题、
+> `mnemo.__version__`、FastAPI 文档的版本、`/health` 返回的 `version`、包元数据全部从它派生，
+> git tag 用 `v0.6.2`。数据库结构另有 `schema` 号（当前 20），在 `/health` 里和 `version` 一起给。
 
 > 这不是"向量数据库 + 一个 SDK"的又一版。它解决的是长期跑起来才会暴露的那几个问题：
 > 记忆越写越多之后怎么还找得到、旧事实被新事实顶掉怎么不打架、哪些话该忘、哪些话不许进库。
@@ -244,12 +246,11 @@ models/
 
 **人格/情绪程序怎么接**：给它一枚 `scope=persona` 的 ACL 令牌，它的观察与自述写进 `persona` 分区。
 这个分区在检索排序里不打时近折扣（`EXEMPT_SCOPES` 里有 `persona`），群聊与陌生端也看不到它；
-但**遗忘轮次里的"恒满分、无条件免疫"只给 `owner`**，所以写成人格条目、内容是"关于用户本人的事"，长期不动照样会淡出
-（2026-12-07 T-404 踩过：22 条用户画像写在 persona 域，一路掉到归档线以下）。
+但**遗忘轮次里的"恒满分、无条件免疫"只给 `owner`**，所以写成人格条目、内容是"关于主人的事"，长期不动照样会淡出
+（2026-12-07 T-404 踩过：22 条主人画像写在 persona 域，一路掉到归档线以下）。
 换句话说——**人格是它自己的事，记忆库只负责记住它说过什么、以及不把它说给陌生人**。
 
-本仓只包含记忆库本体：不打包任何现成的人格程序、聊天机器人或发图链路，也不随仓发布它们的接入文档；
-`persona` 只是通用角色分区之一，默认不对任何客户端开放（要接就自己发一枚 `scope=persona` 的令牌）。
+逐步接法（令牌、分区、告警、脱敏四件事，含 9 条验证命令）见 [`docs/persona.md`](docs/persona.md)。
 
 
 ## 关键设计（以及为什么这么选）
@@ -291,7 +292,7 @@ mnemo/            服务本体（REST + MCP + 调度器 + 检索/写入/遗忘/�
 scripts/          fetch_model.py / quantize_model.py / gen_token.py / smoke_test.py / run_local.py
 examples/         Claude Desktop / Cursor / Cherry Studio 的现成配置，以及分端令牌模板
 .github/workflows/ci.yml   CI：3.10 / 3.12 两档从零装依赖、起服务、跑冒烟五连
-docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）
+docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）、persona.md（人格程序接入）
 data/             运行时生成：mnemo.db + 配置小文件（不进 git）
 models/           向量模型（不进 git）
 logs/             日志（不进 git）
@@ -307,3 +308,16 @@ logs/             日志（不进 git）
 ## 许可
 
 MIT。拿去改、拿去商用、拿去二次分发都行，保留版权声明即可。
+
+
+
+
+
+
+
+
+
+
+
+
+

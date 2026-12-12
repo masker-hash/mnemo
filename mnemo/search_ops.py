@@ -38,6 +38,56 @@ from .storekit import *  # noqa: F401,F403  与 store.py 共用同一套常量/�
 from .storekit import RULE_INTENT_Q_RE  # noqa: F401
 
 
+# 2026-12-12（结构收口第一刀）：search 尾段的 23 个位置参数打包成 SearchCtx。
+#
+# 为什么：旧签名是 23 个裸位置参数（results, channels, policy, k, q, q_raw, scope, scopes,
+# as_of, include_archived, include_raw, touch, trace, with_profile, client, typo_applied,
+# expanded_ids, include_ops, prefetch_where, t0, _t_ch, params_promote, _id_topic），
+# 调用点必须按顺序对齐 23 个变量；想加/挪一个就得同时数调用点与函数体——
+# 这就是"改一处排序要心里同时装着 5 个文件"的具体来源。
+#
+# 这一刀**只搬形参，不碰逻辑**：函数体开头把字段解包回同名局部变量，后面一行不改，
+# 返回类型仍是 list。要改行为是下一刀的事（分组、只读化、把 channels 与 trace 收成结构体）。
+from dataclasses import dataclass, field
+
+
+@dataclass
+class SearchCtx:
+    """_search_finalize 的入参容器。字段与旧位置参数一一对应；重排会静默错位，别动顺序。"""
+
+    # 产物与通道
+    results: list
+    channels: dict
+    policy: dict
+    # 查询与条数
+    k: int
+    q: str
+    q_raw: str
+    scope: str | None
+    scopes: list | None
+    # 时间与可见性
+    as_of: Any
+    include_archived: bool
+    include_raw: bool
+    include_ops: bool
+    # 行为开关
+    touch: bool
+    trace: dict
+    with_profile: bool
+    client: str | None
+    typo_applied: Any
+    # 中间产物
+    expanded_ids: Any
+    prefetch_where: str
+    params_promote: Any
+    _id_topic: str | None
+    # 计时
+    t0: float
+    _t_ch: dict
+    # 通道命中明细（2026-12-12 第 49 层新增，带默认值放在最后，不影响既有位置传参）
+    chan_trace: dict = field(default_factory=dict)
+
+
 class SearchMixin:
     def search(
         self,
@@ -154,40 +204,9 @@ class SearchMixin:
                 # 挤掉短答案，实测 pass@3 49->47。所以这里做成独立低权重通道，
                 # 只补「父条没被直接召回」的空缺，已经直接命中的父条一律不碰。
                 if cw > 0:
-                    _t3 = time.time()
-                    pool = self._vector_topk(qvec, max(limit, 300), where, params)
-                    pool_ids = [m for m, _ in pool]
-                    if pool_ids:
-                        ph = ",".join("?" * len(pool_ids))
-                        pmap: dict[str, str] = {}
-                        for r in self.db.q(
-                            f"SELECT id, kind, meta FROM memory WHERE id IN ({ph})", pool_ids
-                        ):
-                            if r["kind"] != "doc_chunk":
-                                continue
-                            try:
-                                m = json.loads(r["meta"] or "{}")
-                            except Exception:
-                                continue
-                            pid = m.get("parent_id")
-                            if pid:
-                                pmap[r["id"]] = pid
-                        if pmap:
-                            direct = set(channels["vector"])
-                            best: dict[str, float] = {}
-                            for mid, sim in pool:
-                                pid = pmap.get(mid)
-                                if not pid or pid in direct:
-                                    continue
-                                if float(sim) > best.get(pid, -1.0):
-                                    best[pid] = float(sim)
-                            if best:
-                                topn = max(1, int(policy.get("chunk_recall_top", 20) or 20))
-                                channels["chunk"] = [
-                                    k for k, _ in sorted(best.items(), key=lambda x: (-x[1], x[0]))
-                                ][:topn]
-                                if str(policy.get("debug.timing") or "") == "on":
-                                    log.warning("vec-pool %dms q=%s", int((time.time() - _t3) * 1000), q[:14])
+                    _ids_chunk = self._chan_chunk(q, qvec, channels["vector"], limit, where, params, policy)
+                    if _ids_chunk:
+                        channels["chunk"] = _ids_chunk
             except Exception as exc:
                 log.warning("vector channel failed: %s", exc)
         # --- 全文通道
@@ -588,33 +607,40 @@ class SearchMixin:
                     # 一次查询同时判断区分度并取候选：取 tmax+1 条，
                     # 超过 tmax 就说明这个词太常见（nas/dsh/excel），整词丢弃。
                     # 语义与"先 count 再取"完全等价，但查询数减半、且 LIMIT 能提前终止扫描。
-                    _bags: dict[str, list[str]] = {}
+                    _bags: dict[str, list[tuple[str, int]]] = {}
                     for _t in _tc:
                         _rs = self.db.q(
-                            f"SELECT id FROM memory WHERE {where} AND content_norm LIKE ? "
+                            f"SELECT id, rowid AS rid FROM memory WHERE {where} AND content_norm LIKE ? "
                             "ORDER BY importance DESC, rowid DESC LIMIT ?",
                             params + ["%" + normalize(_t) + "%", _tmax + 1],
                         )
                         if 0 < len(_rs) <= _tmax:
-                            _bags[_t] = [r["id"] for r in _rs]
+                            _bags[_t] = [(r["id"], int(r["rid"])) for r in _rs]
                     if _bags:
                         # 按稀有度加权：每个标识符贡献 1/命中条数。
                         # 第一版按"命中几个标识符"排序，实测被 wide 词压死——
                         # persona-growth 全库 ~30 条，nightly_grow 只有 8 条，
                         # 混排后 8 条稀有命中全被挤出名额。稀有才是这类词的价值。
                         _per = int(policy.get("term.per_rows", 8) or 8)
-                        _seen: dict[str, float] = {}
-                        for _t, _ids in _bags.items():
+                        _seen: dict[str, tuple[float, int]] = {}
+                        for _t, _rows_t in _bags.items():
                             # 2026-12-07（T-292）：这个变量原来叫 _w，和 fts 分支里的
                             # SQL 条件 _w 同名，跑过一次就把 _w 变成浮点，后面任何借用
                             # _w 的通道（标题稀词）都会拼出 "AND 0.25"。改名止损。
-                            _tw = 1.0 / max(1, len(_ids))
-                            for _mid in _ids[:_per]:
-                                _seen[_mid] = _seen.get(_mid, 0.0) + _tw
+                            _tw = 1.0 / max(1, len(_rows_t))
+                            for _mid, _rid in _rows_t[:_per]:
+                                _old = _seen.get(_mid)
+                                _new_score = (_old[0] if _old else 0.0) + _tw
+                                _seen[_mid] = (_new_score, _rid if _old is None else min(_rid, _old[1]))
                         if _seen:
                             _mrows = min(limit, int(policy.get("term.max_rows", 12) or 12))
+                            # 2026-12-12（第 50 层）：兜底从 mem_id 换成 rowid。
+                            # 理由：mem_id 是随机 uuid，同一份语料重建库后 id 全变，
+                            # 同分的两条顺序跟着翻（`search_cmp` 新版自比都过不了，
+                            # 只能靠"旧版自比也抖"来解释）。rowid 在同一份语料上是
+                            # 插入顺序，重建后不变 —— 生产顺序不变，测试才可比。
                             channels["term"] = sorted(
-                                _seen, key=lambda m: (-_seen[m], m)
+                                _seen, key=lambda m: (-_seen[m][0], _seen[m][1])
                             )[:_mrows]
             # --- 同义扩展通道（独立通道、低权重）：把"密码管理器/Keepass""备份/同步"对上
             if _truthy(policy.get("expand.enabled", True)):
@@ -725,50 +751,9 @@ class SearchMixin:
         _opsd_raw = policy.get("opsd_weight", None)
         _opsd_w = 1.6 if _opsd_raw is None else max(0.0, float(_opsd_raw or 0.0))
         if include_ops and _opsd_w > 0 and not (scope or scopes):
-            try:
-                _ow = ("state IN ('active','cold') AND state != 'deleted' AND "
-                       "(scope = 'ops' OR scope = 'mnemo' OR scope GLOB 'ops:*')")
-                _oterms = segment_terms(q, minlen=2, stop=LIKE_STOP)
-                if len(_oterms) >= 2:
-                    _odf: dict[str, int] = {}
-                    for _t in _oterms:
-                        _odf[_t] = max(1, int(self.db.q1(
-                            "SELECT count(*) c FROM memory WHERE " + _ow
-                            + " AND content_norm LIKE ?", ["%" + normalize(_t) + "%"])["c"]))
-                    _opat = " OR ".join(["content_norm LIKE ?"] * len(_oterms))
-                    _ovals = ["%" + normalize(t) + "%" for t in _oterms]
-                    _osc: dict[str, tuple[float, float]] = {}
-                    for _r in self.db.q(
-                            "SELECT id, kind, title, content_norm, importance FROM memory WHERE " + _ow
-                            + " AND (" + _opat + ")", _ovals):
-                        # 运维流水/长文档块不进直通：CONFIG-LOCK 切片、台账 doc、status 状态条
-                        # 都同时含「记忆+备份+恢复」，但它们不是"遇到这事怎么办"的经验。
-                        if str(_r["kind"] or "") in ("doc", "doc_chunk", "event", "status", "diary"):
-                            continue
-                        _cn = _r["content_norm"] or ""
-                        _ti = normalize(_r["title"] or "")
-                        _hits = 0
-                        _s2 = 0.0
-                        _sT = 0.0
-                        for _t in _oterms:
-                            _nt = normalize(_t)
-                            if _nt in _cn or _nt in _ti:
-                                _hits += 1
-                                _s2 += 1.0 / _odf[_t]
-                                if _nt in _ti:
-                                    # 标题命中才是"这条讲的就是这件事"：2026-12-06 实测
-                                    # 70 条候选同分 0.0350（都含记忆+备份+恢复），只按 id
-                                    # 兜底等于随机，捞上来全是 CONFIG-LOCK 切片。
-                                    _sT += 1.0 / _odf[_t]
-                        if _hits >= 2:
-                            _osc[_r["id"]] = (_s2 + 2.0 * _sT, float(_r["importance"] or 0.0))
-                    if _osc:
-                        _nrow = max(1, int(policy.get("opsd_rows", 3) or 3))
-                        channels["opsd"] = [
-                            m for m, _v in sorted(_osc.items(), key=lambda x: (-x[1][0], -x[1][1], x[0]))
-                        ][:_nrow]
-            except Exception as exc:  # noqa: BLE001
-                log.warning("opsd channel failed: %s", exc)
+            _ids_opsd = self._chan_opsd(q, policy, include_ops, scope, scopes)
+            if _ids_opsd:
+                channels["opsd"] = _ids_opsd
 
         # --- RRF 融合
         # --- 2026-12-07（T-281）：标题稀词通道
@@ -780,45 +765,9 @@ class SearchMixin:
         # 规矩条该在「问规矩」时赢，不该在「问某个具体东西」时赢。
         _trw = float(policy.get("title_rare_boost", 1.0) or 0.0)
         if _trw > 0:
-            try:
-                # 2026-12-07（T-292）：这里原先借用 fts 分支里的 _w。两个坑：
-                # ① 问句切不出检索词（纯符号/停用词）时 _w 从未赋值 → NameError → 被 except 吞掉，
-                #    日志只留 "title-rare channel failed"，通道静默失效；
-                # ② 切得出词时，_w 在后面标识符通道里被赋成浮点权重（1/命中条数），
-                #    拼进 SQL 就是 "AND 0.25"，同样报错。
-                # 实测近 24 小时这条通道报警 8 次，一次也没真正生效过。自算一份条件。
-                _rare_where = where
-                if scope or scopes:
-                    _rare_where = _rare_where.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
-                _dfmax = int(policy.get("title_rare_df_max", 8) or 8)
-                _rare: list[str] = []
-                for _t in (_like_terms or segment_terms(q, minlen=2, stop=LIKE_STOP)):
-                    if len(_t) < 2:
-                        continue
-                    _cr = self.db.q(
-                        f"SELECT count(*) AS c FROM memory m WHERE (m.title LIKE ?) AND {_rare_where}",
-                        ["%" + _t + "%"] + params,
-                    )
-                    _n = int(_cr[0]["c"]) if _cr else 0
-                    if 0 < _n <= _dfmax:
-                        _rare.append(_t)
-                _rare = _rare[:6]
-                if _rare:
-                    _ph2 = " OR ".join(["m.title LIKE ?"] * len(_rare))
-                    _rrows = self.db.q(
-                        f"SELECT m.id, m.title, m.importance FROM memory m WHERE ({_ph2}) AND {_rare_where}",
-                        ["%" + _t + "%" for _t in _rare] + params,
-                    )
-                    _scored = []
-                    for _r in _rrows:
-                        _tt = _r["title"] or ""
-                        _cnt = sum(1 for _t in _rare if _t in _tt)
-                        _scored.append((_cnt, float(_r["importance"] or 0.0), _r["id"]))
-                    _scored.sort(reverse=True)
-                    if _scored:
-                        channels["title"] = [x[2] for x in _scored][:20]
-            except Exception as exc:
-                log.warning("title-rare channel failed: %s", exc)
+            _ids_title = self._chan_title_rare(q, where, params, scope, scopes, policy, _like_terms)
+            if _ids_title:
+                channels["title"] = _ids_title
         rk = float(policy.get("rrf_k") or self.s.rrf_k)
         # P2.8 加权 RRF（默认关，rrf_score_weight=0 时行为与旧版完全一致）。
         # 起因：RRF 只看名次，w/(rk+rank)，会把"sim 0.6409 对 0.49"这种强信号
@@ -1122,10 +1071,10 @@ class SearchMixin:
             # 会把一批本来正常的候选压到相关度地板以下（实测「助手是谁」返回条数从 46 掉到 6）。
             #
             # 2026-12-11（R6）：标题**以主题开头**的规矩条不吃这一刀。
-            # 起因：问「小艾是谁」，答案本身就是一条 kind=rule 的人格卡，标题「小艾是谁｜傲娇鱼…」；
+            # 起因：问「某人是谁」，答案本身就是一条 kind=rule 的人格卡，标题「某人是谁｜傲娇鱼…」；
             # 它既吃到 identity_head_boost×1.6，又被这条 ×0.7 打回去（净 1.12），
-            # 结果被「持续优化小艾，让它更像人」（sim 0.717）和「登录「小艾」抖音号」压到第 2、第 3；
-            # 换个说法「小艾是谁呀」甚至掉到第 4。
+            # 结果被「持续优化某人，让它更像人」（sim 0.717）和「登录「某人」抖音号」压到第 2、第 3；
+            # 换个说法「某人是谁呀」甚至掉到第 4。
             # 这条折价的本意是压「顺带提到主角的规矩条」，标题以主题开头的条是"讲它的那条"，不是顺带。
             if _idw > 1.0 and _id_topic and str(row["kind"] or "") in ("rule", "pitfall"):
                 _irt = normalize(row["title"] or "")
@@ -1389,11 +1338,14 @@ class SearchMixin:
         results.sort(key=lambda x: (1 if _graph_only(x["id"]) else 0, -x["score"], x["id"]))
         # 先留宽一点：分块经常排在 k 名之后，若先砍到 k 再看分块，父条永远等不到提升
         results = results[: k * 3]
-        return self._search_finalize(
-            results, channels, policy, k, q, q_raw, scope, scopes,
-            as_of, include_archived, include_raw, touch, trace, with_profile, client, typo_applied,
-            expanded_ids, include_ops, prefetch_where, t0, _t_ch, params_promote, _id_topic,
-        )
+        return self._search_finalize(SearchCtx(
+            results=results, channels=channels, policy=policy, k=k, q=q, q_raw=q_raw,
+            scope=scope, scopes=scopes, as_of=as_of, include_archived=include_archived,
+            include_raw=include_raw, touch=touch, trace=trace, with_profile=with_profile,
+            client=client, typo_applied=typo_applied, expanded_ids=expanded_ids,
+            include_ops=include_ops, prefetch_where=prefetch_where, params_promote=params_promote,
+            _id_topic=_id_topic, t0=t0, _t_ch=_t_ch, chan_trace=chan_trace,
+        ))
 
     def _graph_expand(self, fused: dict[str, float], chan_trace: dict[str, dict],
                       policy: dict[str, Any]) -> None:
@@ -1433,8 +1385,208 @@ class SearchMixin:
             if applied < bonus:
                 chan_trace[mid]["graph_capped"] = 1
 
-    def _search_finalize(self, results, channels, policy, k, q, q_raw, scope, scopes, as_of, include_archived, include_raw, touch, trace, with_profile, client, typo_applied, expanded_ids, include_ops, prefetch_where, t0, _t_ch, params_promote, _id_topic):
-        """S3（T-429 P2-3）：search 的尾段原样搬出（父条折叠／画像置顶／出口护栏／响应整形）。"""
+    # ---------- 通道方法（2026-12-12 第 50 层：从 search() 里逐段摘出，逻辑逐行未改） ----------
+    # 为什么要摘：search() 本身还有 1,300 行，11 路通道挤在一个函数里，"改一处排序要
+    # 心里同时装着整段"。这里只做形参搬家——每段的 SQL、阈值、日志文案全部照抄，
+    # 验证口径是"17 项检索响应归一后逐字节一致"（`_pclab/tools/search_cmp.py`）。
+
+    def _chan_chunk(self, q: str, qvec, direct_ids, limit: int, where: str,
+                    params: list[Any], policy: dict[str, Any]) -> list[str]:
+        """分块召回通道（P2.14，默认关）。
+
+        背景：长文单向量被摊薄——实测 Q66 整段 sim 0.4840、按句切开最佳句 0.7248。
+        这是业界"parent-document / small-to-big"的标准问题：小单元负责被找到，
+        大单元负责被阅读。但直接采用"父条 sim 取 max(自身, 子块)"会零和：长父条
+        排名抬升后挤掉短答案，实测 pass@3 49->47。所以做成独立低权重通道，只补
+        「父条没被直接召回」的空缺，已经直接命中的父条一律不碰。
+
+        返回 [] 表示"这次没有可补的父条"（调用方据此决定是否建通道键）。
+        """
+        _t3 = time.time()
+        pool = self._vector_topk(qvec, max(limit, 300), where, params)
+        pool_ids = [m for m, _ in pool]
+        if not pool_ids:
+            return []
+        ph = ",".join("?" * len(pool_ids))
+        pmap: dict[str, str] = {}
+        for r in self.db.q(
+            f"SELECT id, kind, meta FROM memory WHERE id IN ({ph})", pool_ids
+        ):
+            if r["kind"] != "doc_chunk":
+                continue
+            try:
+                m = json.loads(r["meta"] or "{}")
+            except Exception:
+                continue
+            pid = m.get("parent_id")
+            if pid:
+                pmap[r["id"]] = pid
+        if not pmap:
+            return []
+        direct = set(direct_ids or ())
+        best: dict[str, float] = {}
+        for mid, sim in pool:
+            pid = pmap.get(mid)
+            if not pid or pid in direct:
+                continue
+            if float(sim) > best.get(pid, -1.0):
+                best[pid] = float(sim)
+        if not best:
+            return []
+        topn = max(1, int(policy.get("chunk_recall_top", 20) or 20))
+        mine = [k for k, _ in sorted(best.items(), key=lambda x: (-x[1], x[0]))][:topn]
+        if str(policy.get("debug.timing") or "") == "on":
+            log.warning("vec-pool %dms q=%s", int((time.time() - _t3) * 1000), q[:14])
+        return mine
+
+    def _chan_opsd(self, q: str, policy: dict[str, Any], include_ops: bool,
+                   scope: str | None, scopes: list | None) -> list[str]:
+        """运维域直通通道（2026-12-06 T-198）。
+
+        病灶：门判为真（问句确实是运维题）之后，ops:mnemo 的真经验在全局通道里仍进不来。
+        实测「记忆库备份怎么恢复」：域内限域检索里「恢复演练怎么验备份能用」排第 1（0.194），
+        全域却掉到第 16 名开外、0.05 分；前 8 全是 default 域的无关条。
+
+        第一版实现（vector+fts+like 三路域内 RRF）实测失败：域内也有自己的高频噪声。
+        所以这里只用一路：**域内字面 + 稀有度加权**。要求至少命中 2 个实词，
+        单实词问句直接跳过，不许硬塞。policy.opsd_weight 设 0 即回到原行为。
+        """
+        _opsd_raw = policy.get("opsd_weight", None)
+        _opsd_w = 1.6 if _opsd_raw is None else max(0.0, float(_opsd_raw or 0.0))
+        if not (include_ops and _opsd_w > 0 and not (scope or scopes)):
+            return []
+        try:
+            _ow = ("state IN ('active','cold') AND state != 'deleted' AND "
+                   "(scope = 'ops' OR scope = 'mnemo' OR scope GLOB 'ops:*')")
+            _oterms = segment_terms(q, minlen=2, stop=LIKE_STOP)
+            if len(_oterms) < 2:
+                return []
+            _odf: dict[str, int] = {}
+            for _t in _oterms:
+                _odf[_t] = max(1, int(self.db.q1(
+                    "SELECT count(*) c FROM memory WHERE " + _ow
+                    + " AND content_norm LIKE ?", ["%" + normalize(_t) + "%"])["c"]))
+            _opat = " OR ".join(["content_norm LIKE ?"] * len(_oterms))
+            _ovals = ["%" + normalize(t) + "%" for t in _oterms]
+            _osc: dict[str, tuple[float, float, int]] = {}
+            for _r in self.db.q(
+                    "SELECT id, rowid AS rid, kind, title, content_norm, importance FROM memory WHERE " + _ow
+                    + " AND (" + _opat + ")", _ovals):
+                # 运维流水/长文档块不进直通：CONFIG-LOCK 切片、台账 doc、status 状态条
+                # 都同时含「记忆+备份+恢复」，但它们不是"遇到这事怎么办"的经验。
+                if str(_r["kind"] or "") in ("doc", "doc_chunk", "event", "status", "diary"):
+                    continue
+                _cn = _r["content_norm"] or ""
+                _ti = normalize(_r["title"] or "")
+                _hits = 0
+                _s2 = 0.0
+                _sT = 0.0
+                for _t in _oterms:
+                    _nt = normalize(_t)
+                    if _nt in _cn or _nt in _ti:
+                        _hits += 1
+                        _s2 += 1.0 / _odf[_t]
+                        if _nt in _ti:
+                            # 标题命中才是"这条讲的就是这件事"：2026-12-06 实测
+                            # 70 条候选同分 0.0350（都含记忆+备份+恢复），只按 id
+                            # 兜底等于随机，捞上来全是 CONFIG-LOCK 切片。
+                            _sT += 1.0 / _odf[_t]
+                if _hits >= 2:
+                    _osc[_r["id"]] = (_s2 + 2.0 * _sT, float(_r["importance"] or 0.0), int(_r["rid"]))
+            if not _osc:
+                return []
+            _nrow = max(1, int(policy.get("opsd_rows", 3) or 3))
+            # 2026-12-12（第 50 层）：同分兜底也从 mem_id 换成 rowid，理由同 term 通道
+            # （mem_id 是随机 uuid，重建库后同分组顺序会翻，测试无法自比）。
+            return [
+                m for m, _v in sorted(_osc.items(), key=lambda x: (-x[1][0], -x[1][1], x[1][2]))
+            ][:_nrow]
+        except Exception as exc:  # noqa: BLE001
+            log.warning("opsd channel failed: %s", exc)
+            return []
+
+    def _chan_title_rare(self, q: str, where: str, params: list[Any],
+                         scope: str | None, scopes: list | None,
+                         policy: dict[str, Any], like_terms: list[str] | None) -> list[str]:
+        """标题稀词通道（2026-12-07 T-281）。
+
+        病症：问「千问通没通」这种短口语问句，第 1 名永远是「考卷不能进检索池」这类规矩条
+        ——正文长、命中面广，fts 和 like 都排第 1；真正写着「千问」的那条，词只在标题里、
+        正文没提，两个通道都排不上，只能靠向量吊在第 4。
+
+        判据：问句里出现「只在极少数标题里出现」的词（≤ title_rare_df_max 条），就单独开
+        一条通道，把标题含该词的条按命中词数排前面，交给 RRF 投票。规矩条该在"问规矩"
+        时赢，不该在"问某个具体东西"时赢。
+        """
+        try:
+            # 2026-12-07（T-292）：这里原先借用 fts 分支里的 _w。两个坑：
+            # ① 问句切不出检索词（纯符号/停用词）时 _w 从未赋值 → NameError → 被 except 吞掉，
+            #    日志只留 "title-rare channel failed"，通道静默失效；
+            # ② 切得出词时，_w 在后面标识符通道里被赋成浮点权重（1/命中条数），
+            #    拼进 SQL 就是 "AND 0.25"，同样报错。
+            # 实测近 24 小时这条通道报警 8 次，一次也没真正生效过。自算一份条件。
+            _rare_where = where
+            if scope or scopes:
+                _rare_where = _rare_where.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
+            _dfmax = int(policy.get("title_rare_df_max", 8) or 8)
+            _rare: list[str] = []
+            for _t in (like_terms or segment_terms(q, minlen=2, stop=LIKE_STOP)):
+                if len(_t) < 2:
+                    continue
+                _cr = self.db.q(
+                    f"SELECT count(*) AS c FROM memory m WHERE (m.title LIKE ?) AND {_rare_where}",
+                    ["%" + _t + "%"] + params,
+                )
+                _n = int(_cr[0]["c"]) if _cr else 0
+                if 0 < _n <= _dfmax:
+                    _rare.append(_t)
+            _rare = _rare[:6]
+            if not _rare:
+                return []
+            _ph2 = " OR ".join(["m.title LIKE ?"] * len(_rare))
+            _rrows = self.db.q(
+                f"SELECT m.id, m.title, m.importance FROM memory m WHERE ({_ph2}) AND {_rare_where}",
+                ["%" + _t + "%" for _t in _rare] + params,
+            )
+            _scored = []
+            for _r in _rrows:
+                _tt = _r["title"] or ""
+                _cnt = sum(1 for _t in _rare if _t in _tt)
+                _scored.append((_cnt, float(_r["importance"] or 0.0), _r["id"]))
+            _scored.sort(reverse=True)
+            return [x[2] for x in _scored][:20]
+        except Exception as exc:
+            log.warning("title-rare channel failed: %s", exc)
+            return []
+
+    def _search_finalize(self, ctx: "SearchCtx"):
+        """S3（T-429 P2-3）：search 的尾段原样搬出（父条折叠／画像置顶／出口护栏／响应整形）。
+
+        2026-12-12：入参从 23 个位置参数收成 SearchCtx（纯形参搬家，逻辑未改）。
+        """
+        results = ctx.results
+        channels = ctx.channels
+        policy = ctx.policy
+        k = ctx.k
+        q = ctx.q
+        q_raw = ctx.q_raw
+        scope = ctx.scope
+        scopes = ctx.scopes
+        as_of = ctx.as_of
+        include_archived = ctx.include_archived
+        include_raw = ctx.include_raw
+        include_ops = ctx.include_ops
+        touch = ctx.touch
+        trace = ctx.trace
+        with_profile = ctx.with_profile
+        client = ctx.client
+        typo_applied = ctx.typo_applied
+        expanded_ids = ctx.expanded_ids
+        prefetch_where = ctx.prefetch_where
+        params_promote = ctx.params_promote
+        _id_topic = ctx._id_topic
+        t0 = ctx.t0
+        _t_ch = ctx._t_ch
         # --- P1-C：命中的是分块时，把父条一起顶上来（父摘要给上下文，块给细节）
         results = self._chunk_parent_promote(results, k, policy, where=prefetch_where, params=params_promote)
         # 2026-12-07（T-285）：定义型问句（「X 是谁 / X 是什么」）把「标题开头就是 X 是/｜」的条钉到第 1。
@@ -1646,8 +1798,31 @@ class SearchMixin:
         # MCP 的 memory_search 传 True，真实使用才记。
         trace_id = ""
         if trace and results:
+            # 2026-12-12（第 49 层）：把"哪些通道把这几条送上来"一起落库。
+            # 只记最终交出去的这 k 条：每条按它的首命中通道计 top，best 记它在通道里的最好名次；
+            # 再从 channels 补每通道候选条数 n。体积约 300 字节/条，够回答"这个通道还有用吗"。
+            _chan_stats: dict[str, Any] = {}
             try:
-                trace_id = self._record_trace("search", client, q, results)
+                for _it in results:
+                    for _nm, _rk in ((ctx.chan_trace or {}).get(_it.get("id")) or {}).items():
+                        _k2 = str(_nm)
+                        if _k2 == "graph_capped":
+                            continue
+                        _c = _chan_stats.setdefault(_k2, {"n": 0, "top": 0, "best": 0})
+                        _c["top"] += 1
+                        if isinstance(_rk, int) and (_c["best"] == 0 or _rk < _c["best"]):
+                            _c["best"] = _rk
+                for _nm, _ids in (channels or {}).items():
+                    _c = _chan_stats.setdefault(str(_nm), {"n": 0, "top": 0, "best": 0})
+                    try:
+                        _c["n"] = len(_ids or [])
+                    except Exception:
+                        _c["n"] = 0
+            except Exception:
+                log.warning("chan stats failed", exc_info=True)
+                _chan_stats = {}
+            try:
+                trace_id = self._record_trace("search", client, q, results, chan=_chan_stats)
             except Exception:
                 log.warning("record search trace failed", exc_info=True)
         # 2026-12-04（#113）：档案直查——search 出口补一条独立事实行。
@@ -1857,7 +2032,7 @@ class SearchMixin:
             _sims_all = [float(_r.get("sim") or 0.0) for _r in results[:3]]
             # 2026-12-11（S21f）：档案直查/事实层的条 sim 恒为 0（按属性精确命中，不走向量），
             # 它不该参与「像不像」的平均。现场：问「我住哪个区」，第 1 是档案直查（sim=0）、
-            # 第 2 是「住某市某区，家约90平」0.459 → mean3=(0+0.459)/2=0.23 → 判 level2
+            # 第 2 是「住成都郫都红光，家约90平」0.459 → mean3=(0+0.459)/2=0.23 → 判 level2
             # 「库里很可能没有」，而答案就写在卡里。排掉它之后 mean=0.459、level0。
             # 注意：只排「档案/事实层」这一种 0 分条，**不排 fts-only 的 0 分条** ——
             # 后者是「字面像、语义不像」，让它留在平均里压低 mean3 是对的
@@ -2954,7 +3129,8 @@ class SearchMixin:
             score *= 0.65
         return score, hit
     def _record_trace(self, mode: str, client: str, query: str, items: list[dict[str, Any]],
-                      conf: dict[str, Any] | None = None) -> str:
+                      conf: dict[str, Any] | None = None,
+                      chan: dict[str, Any] | None = None) -> str:
         tid = "tr_" + uuid.uuid4().hex[:12]
         # 2026-12-06：测试 client 的轨迹打 test: 前缀。
         # 病灶：全库 2998 条 trace 里 2928 条是 full/abtest 等测试脚手架刷的，
@@ -2993,11 +3169,18 @@ class SearchMixin:
                 _cim = float(conf.get("top_sim")) if conf.get("top_sim") is not None else None
             except Exception:
                 _cim = None
+        # 2026-12-12（第 49 层）：通道贡献落库。旧调用方不传 chan，写 NULL，照样能读。
+        _chan = None
+        if isinstance(chan, dict) and chan:
+            try:
+                _chan = json.dumps(chan, ensure_ascii=False, separators=(",", ":"))
+            except Exception:
+                _chan = None
         self.db.execute(
             "INSERT INTO recall_trace(id, ts, mode, client, query, item_ids, item_count,"
-            " conf_level, conf_sim) VALUES(?,?,?,?,?,?,?,?,?)",
+            " conf_level, conf_sim, chan) VALUES(?,?,?,?,?,?,?,?,?,?)",
             (tid, now_iso(), mode, (client or "unspecified")[:40], (query or "")[:200],
-             json.dumps(ids, ensure_ascii=False), len(ids), _lvl, _cim),
+             json.dumps(ids, ensure_ascii=False), len(ids), _lvl, _cim, _chan),
         )
         self.db.commit()
         return tid

@@ -1451,7 +1451,7 @@ function stPct(arr, q){
   const a = arr.slice().sort((x,y)=>x-y);
   return Math.round(a[Math.min(a.length-1, Math.floor(q*a.length))]);
 }
-/* 路径脱敏：C:\Users\张三\... → C:\Users\<user>\...
+/* 路径脱敏：C:\path\to\user\... → C:\path\to\user\...
    这一行是为了"上传的东西里不能出现用户名"，改之前先读文件顶部那两条铁规矩。 */
 function stRedactPath(p){
   return String(p||"").replace(/Users\\[^\\]+/i, "Users\\<user>").replace(/Users\/[^\/]+/i, "Users/<user>");

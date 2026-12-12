@@ -1,0 +1,186 @@
+# 策略键全景（2026-12-12 实测）
+
+**这份文档解决什么**：`/v1/policy` 现在有 **206 个键**，其中一部分代码根本不读、一部分长期是 0/off。
+"手段堆叠、目标不收敛"的具体形态就在这张表里。以后新加键，必须能在这张表里说清"
+谁读它、默认值为什么是这个、什么条件下会变"。
+
+数据来源：线上 `/v1/policy` 全量导出（`_pclab/policy-live-20261212.json`），
+再对主仓 `mnemo/*.py` 做字面引用扫描。扫描口径是"键名原样出现"，所以：
+动态拼出的键（`"extract." + x`）会被误判为死键——本表列出的键已逐个复核过，不是拼接产物。
+
+> **12-12 晚复核结果（本版更新）**：键数 208 → 206，**死键已清零**。
+> 两批共清掉 7 个野键（都是历史 `PUT /v1/policy` 塞进去的、代码 0 引用的行）：
+> 第一批 `dedupe_near`、`fts.engine`（本次新清，备份 `_bak_policy_wild_20261212.json`）；
+> 第二批 `vec.syn_union`、`bm25.weight`、`pointer_penalty`、`pointer_max_chars`、
+> `ban_offtopic_penalty`（早前已清，本次复核确认库里已无）。
+> 复核脚本：`_pclab/tools/drop_wild_policy.py`、`drop_dead_policy5.py`；扫引用：
+> `Select-String mnemo/*.py` 逐个键确认 0 次命中才动手。
+> 结论：评估报告说的"至少 5 个死配置"是真的，目前已全部清除；`store._init_policy`
+> 默认表里从来没有这些键，所以新部署的库不会再长出它们。
+
+---
+
+## 一、判定规则
+
+| 判定 | 依据 | 处置 |
+| --- | --- | --- |
+| **活** | 键名在代码里出现，被 `policy.get(...)` 读 | 保留 |
+| **死** | 键名在 42 个 `.py` 里 0 次出现，且不是拼接产物 | 下次发版窗口从 DB 删掉 |
+| **0/off** | 值本身是 0 / False / off / 空 | 逐键写"为什么关、开的条件"，不许留白 |
+
+---
+
+## 二、死键清单（已清零，留档备查）
+
+下表 7 个键在 42 个 `.py` 里 0 次出现，其中 5 个已于本次复核前从 DB 删除、2 个本次删除。
+`/v1/policy/{key}` 只有 PUT、没有 DELETE，所以删除只能走库（脚本见开头的两个 `drop_*.py`）。
+
+| 键 | 原值 | 复核方式 | 说明 | 状态 |
+| --- | --- | --- | --- | --- |
+| `vec.syn_union` | False | 搜 `syn_union` → 0 次 | 同义词并集实验残留 | 已删 |
+| `bm25.weight` | 0 | 搜 `bm25.weight` → 0 次；`bm25` 只有 SQL 函数名与注释 | 旧词法通道参数，已换 fts2 | 已删 |
+| `pointer_penalty` | （无值/空） | 搜 `pointer` → 0 次 | 指向性惩罚实验残留 | 已删 |
+| `pointer_max_chars` | （无值/空） | 同上 | 同上 | 已删 |
+| `ban_offtopic_penalty` | （无值/空） | 搜 `offtopic` 只命中 `diary_offtopic_penalty` | 名字不同，实际生效的是 `diary_offtopic_penalty` | 已删 |
+| `dedupe_near` | `0.96` | 真语义在 `config.py` 的 Settings 字段，`write_ops.py` 读 `self.s.dedupe_near` | policy 表里的这行是影子，改它不生效 | **12-12 已删** |
+| `fts.engine` | `"trigram"` | 只在 `db.py:360` 注释里出现 | 同上，引擎选择走 env `MNEMO_FTS` | **12-12 已删** |
+
+删除后 `/v1/policy` 从 208 → 206 键，检索/写入冒烟正常（`/v1/search?q=mnemo` 返 5 条）。
+备份：`/data/_bak_policy_wild_20261212.json`（容器数据目录）。
+
+---
+
+## 三、21 个 0/off 值：按"语义"分三类
+
+### A. 有意关（有明确理由，别当病灶）
+
+| 键 | 值 | 理由 |
+| --- | --- | --- |
+| `extract.nightly_promote` | **1（12-12 开）** | 原来是 0（只收候选不落库）。观察期结束：队列 127 条只进不出、24h 晋升 0，改开。配套 `promote_kinds=rule,decision` + `promote_daily_cap=30` + `promote_fresh_share=0.5`，只放行判断标准与决策两类，每晚最多 20 条（`nightly_promote_limit`），日上限 30 |
+| `extract.pending_ttl_days` | **14（12-12 新增）** | 候选寿限：pending 超 14 天自动标 `expired`，保留行与 quote 可复盘。实测 127 条里九成是"今晚干了什么"的过程碎屑，放着只会堵队列 |
+| `extract.promote_kinds` | **`rule,decision`（12-12 新增）** | 自动晋升的 kind 白名单，空 = 全部（旧行为）。fact/event 留人工，因为环境事实与过程记录混在一起，靠关键词分不干净 |
+| `extract.promote_daily_cap` | 0 | **0 = 不限**，不是关；真正限制靠 `nightly_promote` |
+| `extract.queue_on_write` | **1（12-12 第31层）** | 白板写入即入队，抽取不再等到凌晨。设 0 退回纯夜跑；入队只是毫秒级 upsert，不调模型 |
+| `extract.queue_tick_sec` / `queue_quiet_sec` | **15 / 45** | 抽屉程每 15 秒看一次队列；会话静默 45 秒才抽（等这段话说完，避免抽半句）。quiet 调小延迟更低但半成品更多 |
+| `extract.queue_batch` / `queue_promote_limit` | **3 / 5** | 一轮最多处理 3 个会话、晋升 5 条；后者仍受 `promote_daily_cap` 日配额与 `promote_kinds` 白名单夹紧 |
+| `extract.queue_owner_only` / `extract.owner_only` | **1（12-12 第32层）** | 只抽主人自己的话。起因：qq 群会话被入队后抽出 32 条候选、2 条当场进库，内容是别人（对方/某人）在群里说的——跨链泄露。设 0 退回"凡是白板都抽" |
+| `retention_purge` | False | 不做物理删除，只到墓碑为止（保守） |
+| `tune_auto_apply` | False | 调参结果只建议、不自动写回 |
+| `grow_auto_consolidate` | False | 成长合并需人工确认 |
+| `owner_in_important` / `owner_in_recent` | False | 画像不参与 important/recent 通道，避免刷屏 |
+| `debug.timing` | off | 调试计时默认关 |
+| `channels.skip` | 空 | 没有要跳过的通道 |
+
+### B. 0 = 不限 / 不启用，需按代码读法确认（**不要一律当"没上线"**）
+
+| 键 | 值 | 读法 |
+| --- | --- | --- |
+| `extract.window_turns` | 0 | 窗口轮数 0 的含义要回到 `extract_v2.py` 确认是"不限"还是"关" |
+| `inject.snip_lines` | 0 | 同上，摘要行数 0 是"不限"还是"不要摘要" |
+| `extract.promote_fresh_share` | 0 | 配额内新鲜条占比 0 = 全给旧候选 |
+
+### C. 被评估点名的"上线了但等于没上"（要单独决策）
+
+| 键 | 值 | 影响 | 现状 |
+| --- | --- | --- | --- |
+| `extract.utility_judge` | 0 | 抽取候选不做价值判断，垃圾候选直接进队列 | 关着 |
+| `extract.semantic_dedupe` | 0 | 抽取阶段不做语义去重，靠晋升前 `batch_dedupe` 兜 | 关着 |
+| `inject.owner_boost` | 0 | 注入时不给 owner 区加成，画像条靠普通排序 | **已实测，维持 0**（见下） |
+| `channel_gate` | off | 通道入口闸整体关闭（问句不命中就不产生 term/title/opsd 键） | 关着 |
+| `title_rare_boost` | 0 | 标题稀词通道权重 0 = `title` 通道实际不产出 | **已实测，维持 0**（见下） |
+| `chunk_recall_weight` | 0 | 分块召回权重 0 = `chunk` 通道实际不产出（虽已有 9,256 条 `doc_chunk`） | **已实测零贡献，维持 0**（见下） |
+| `like.anchor_weight` | 0 | like 通道不做锚点加成 | **已实测，零贡献，维持 0**（见下） |
+
+这 7 个每开一个都会改检索结果分布，**必须单开、单测、单看题库分**，不能打包开。
+
+---
+
+## 三·补 三个排序开关的 A/B 实测（2026-12-12 晚）
+
+**方法**：`PUT /v1/policy/{key}?value=X` 改线上单键 → 跑 `pwsh 上线.ps1 -InjectOnly`
+（只跑注入尺子，不动线上代码）→ 比"差几题" → 立即 PUT 回原值复跑，确认精确回到基线。
+基线：注入 89=**89/90** · 40=**38/40**。
+
+| 键 | 试的值 | 89 题 | 40 题 | 判定 |
+| --- | --- | --- | --- | --- |
+| （基线，回滚后复跑） | 0 | 89/90 | 38/40 | — |
+| `inject.owner_boost` | 1.0 | **83/90** | **23/40** | **明确有害**，掉 6 / 15 题，立即回滚 |
+| `title_rare_boost` | 0.2 | 88/90 | 38/40 | 掉 1 题，在噪声内但方向为负，无收益 |
+| `like.anchor_weight` | 0.2 | 89/90 | 38/40 | **与基线逐题相同**，零贡献 |
+| `chunk_recall_weight` | 0.3 | 89/90 | 38/40 | 注入不变；题库 57/62，**关掉复跑仍 57/62** → 零贡献，维持 0 |
+
+`chunk_recall_weight` 这次差点误判：开 0.3 后题库 57/62（历史基线 49/62），看起来 +8 题。
+但**把权重改回 0 复跑，仍是 57/62**，证明这 8 题提升来自本轮其它改动（白板跨会话 /
+写入即入队 / 第 32 层），不是分块通道。教训：**A/B 必须做反向验证**（开→测→关→再测），
+只做"开→测一次"会把存量变化记到开关头上。
+
+结论：这四个加分/通道开关在当前库与题集上，"开"不会更好——`owner_boost` 会把主人条顶掉答案，
+另外三个的加减分被其它通道吸收。所以它们保持 0 **不再算"上线了但等于没上"，而是"实测无用的预留"**；
+以后要么删掉实现、要么给出能证明有效的具体值，不许再默认挂着。判据模板可直接复用：
+`PUT → -InjectOnly / -BenchOnly → 开 → 测 → 关 → 再测 → 差 > 2 才算真信号`，单键单测，不许打包。
+
+---
+
+## 四、规矩（从这轮起执行）
+
+1. **新键三件套**：谁读它（文件:函数）、默认值、开/关的条件。缺一件不许合。
+2. **半年不动就进死键清单**：每季度扫一次，代码 0 引用的直接进第二节。
+3. **0 值必须写语义**："0=关" 还是 "0=不限" 要在键本身或本文档里写死，禁止靠猜。
+4. **不许用"开关存在"当"功能上线"**：一个默认关的开关，在对外口径里只能算"预留"。
+5. **默认关的开关必须带一条实测记录**（试过什么值、掉几题、为什么仍是 0），
+   没有记录的算技术债，季度清扫时按"删实现或补证据"二选一处理。
+6. **删键只走库、必须先备份**：`/v1/policy` 无 DELETE；脚本 `_pclab/tools/drop_*.py`
+   统一先 dump 到 `/data/_bak_policy_*.json` 再删，删完立刻跑一次 search 冒烟。
+
+---
+
+## 五、11 路通道谁在干活：`recall_trace.chan` 怎么读（2026-12-12 起）
+
+0.6.0 起，每次**带 trace 的**检索（`POST /v1/search` 的 `trace=true`、MCP `memory_search`、
+`recall`）会把通道贡献写进 `recall_trace.chan`。GET `/v1/search` 本来就不写 trace，所以面板
+直连请求不在里面。
+
+形状（单条约 300 字节）：
+
+```json
+{"vector": {"n": 100, "top": 5, "best": 1},
+ "like":   {"n": 100, "top": 4, "best": 1},
+ "fts":    {"n": 5,   "top": 1, "best": 5},
+ "opsd":   {"n": 2,   "top": 1, "best": 1},
+ "graph":  {"n": 0,   "top": 1, "best": 1},
+ "exp":    {"n": 8,   "top": 0, "best": 0}}
+```
+
+- `n` = 该通道本次候选条数（`graph` 的 n 恒为 0，它是加分的，不产候选）
+- `top` = 该通道候选进入最终结果几条 → **看这个判断"有没有用"**
+- `best` = 该通道给过的最好名次（1 最好，0 = 没进结果）
+
+**判据（先看 30 次以上再下结论）**：
+- `top/n` 长期为 0 → 通道开着但不产出，按第三节 C 类处理（关掉或删实现）
+- `n` 恒为 0 → 通道压根没跑（多半是门控条件没满足，不是"没用"）
+- `best` 常年 1-2 → 这是主力通道，别动它的权重
+
+一条现成的聚合（在容器里跑）：
+
+```sql
+SELECT json_extract(chan, '$.vector.top') AS v_top FROM recall_trace WHERE chan IS NOT NULL;
+-- 逐通道汇总要展开 JSON，用下面这段 python 更快
+```
+
+```python
+import json, sqlite3, collections
+con = sqlite3.connect("/data/mnemo.db")
+agg = collections.Counter(); tops = collections.Counter(); n_run = 0
+for (chan,) in con.execute("SELECT chan FROM recall_trace WHERE chan IS NOT NULL"):
+    d = json.loads(chan); n_run += 1
+    for k, v in d.items():
+        agg[k] += 1
+        if v.get("top"): tops[k] += 1
+for k in sorted(agg, key=lambda x: -tops[x]):
+    print("%-10s 上场 %5d 次，有进结果 %5d 次（%.0f%%）" % (k, agg[k], tops[k], 100.0 * tops[k] / max(1, agg[k])))
+```
+
+**第一次实盘样本**（2026-12-12 20:34，问「记忆库备份怎么恢复」，k=5）：
+vector 100→5、like 100→4、fts 5→1、opsd 2→1、graph 0→1、exp/recent/important 0 进结果。
+这条正好印证第三节：`exp`/`recent`/`important` 在这类问题上是零贡献的，而 `opsd`（运维直通）
+虽然只 2 个候选，却实打实送进来 1 条第 1 名。

@@ -4,7 +4,7 @@
 
 | 位置 | 路径 |
 | --- | --- |
-| 全局（推荐） | `~/.cursor/mcp.json`（Windows: `C:\Users\<你>\.cursor\mcp.json`） |
+| 全局（推荐） | `~/.cursor/mcp.json`（Windows: `C:\path\to\user\.cursor\mcp.json`） |
 | 只给某个项目 | 项目根目录下 `.cursor/mcp.json` |
 
 ## 2. 抄这份

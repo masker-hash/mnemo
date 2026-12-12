@@ -134,9 +134,9 @@ compose 会以 root 跑容器，问题消失（隔离性略降，自用可接受
 
 ```bash
 # 把仓库传到 NAS 某目录后
-cd /share/CACHEDEV1_DATA/Container/Z.mnemo
+cd /share/container-data/Container/Z.mnemo
 cp .env.example .env            # 填 MNEMO_TOKEN，加 MNEMO_UID=0 / MNEMO_GID=0
-/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker compose up -d
+/share/container-data/.qpkg/container-station/bin/docker compose up -d
 ```
 
 - 首次 `docker build` 约 6 分钟（384 秒里大半是下依赖 + 装 `libgomp1`），之后重建只看代码层。
@@ -229,3 +229,33 @@ python scripts/run_local.py --data /你的备份位置/data
 | `curl` 在局域网机器上 401 | 没带令牌 | 请求头加 `Authorization: Bearer <MNEMO_TOKEN>`；或换 owner 口径头 |
 | 端口被占用 | 7788 已被别的服务用了 | `.env` 设 `MNEMO_PORT=7790`（compose 和 run_local 都认） |
 | 内存吃满被杀 | 批量任务 + 1GiB 上限 | 调 `MNEMO_MEM_LIMIT=2g`（PC），或错开跑评测 |
+
+---
+
+## 七、实测记录（2026-12-12，0.6.2）
+
+这一节只写真跑过的结果，跑不通的不写。**目的**：让"给外行用"这件事有据可查，而不是"应该能跑"。
+
+**A. 源码路径（模拟一个只有 Python 3.13 的机器）**
+把仓库复制到空目录（去掉 `.git`/`.venv`/`data`/`models`），然后照 `启动.bat` 的四步手工走一遍：
+
+| 步骤 | 结果 |
+| --- | --- |
+| `python -m venv .venv` | 通过（Python 3.13.16） |
+| `pip install -r requirements.txt`（清华源） | 通过，10 个依赖全装上，`import fastapi/uvicorn/numpy/onnxruntime/tokenizers/onnx/sqlite_vec/jieba` 全绿 |
+| `scripts/gen_token.py --write` | 自动写出 `.env` 的 `MNEMO_TOKEN`，无需人工干预 |
+| `scripts/fetch_model.py --dest models --quantized yes` | 通过，23MB `model_quantized.onnx` + `tokenizer.json` + `config.json` |
+| `python -m scripts.run_local --port 7791` | 起来，`/health` 返回 `version=0.6.2 schema=20`，db 落在本地 `data/mnemo.db` |
+| 写入一条 + 检索 | 「我的备用钥匙放在玄关第二个抽屉」→ 问「备用钥匙在哪」命中第 1，`sim=0.6451` |
+
+**B. 绿色包路径（目标是给完全不装 Python 的人）**
+`pwsh -File 打包绿色版.ps1 -ModelDir <模型目录>` 一条命令出包：
+
+- 产物：`dist/mnemo-win64-20261212.zip` **95.8 MB**（内含 embeddable Python 3.13 + 8 个必需依赖 + 预置模型，不需要用户机器上有 Python 或 VC 运行库）
+- 打包脚本第 4 步自带端到端冒烟：起服务 → `health OK embed=bge-small-zh-v1.5-int8 backend=sqlite-vec` → 写一条 → 搜一条命中 → 停服务 → 清理产物
+- ZIP 的 SHA256：`a57d695f973f64c4c5b4a22c4e767404f84318dad6c855bafe729e6c1da40899`
+- 对应代码版本：`719b5c2`（0.6.2）
+
+**还没验的一步**：把这个 ZIP 拷到一台**从没装过 Python 的 Windows** 上，解压、双击 `启动.bat`。
+这一步只能在干净机器上验（本机装了 Python，无法排除"借了系统 Python"的可能）。
+所以当前结论只到"包内自检通过"，对外口径应写"Windows 绿色包，解压双击"，不写"已在裸机验证"。

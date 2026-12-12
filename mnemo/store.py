@@ -122,6 +122,20 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
             "extract.nightly_at": "04:30",
             "extract.nightly_sessions": 5,
             "extract.nightly_promote": 0,
+            # 2026-12-12（第31层）：白板写入即入队。写入只做一次毫秒级 upsert，
+            # 抽取交给 queue_worker 线程；会话静默 quiet_sec 后再抽（等这段话说完）。
+            # 设 queue_on_write=0 退回纯夜跑；tick 最小 3 秒（再快只会空转查询）。
+            "extract.queue_on_write": 1,
+            "extract.queue_tick_sec": 15,
+            "extract.queue_quiet_sec": 45,
+            "extract.queue_batch": 3,
+            "extract.queue_promote": 1,
+            "extract.queue_promote_limit": 5,
+            # 2026-12-12（第32层）：抽取只认主人自己的话。qq 群/私聊对象说的话
+            # 一旦入队就会被抽成"主人的事实"（实测 32 条候选、2 条进库，内容涉及某人那条链）。
+            # 设 0 退回"凡是白板都抽"，只在明确要分析别人对话时才这么开。
+            "extract.queue_owner_only": 1,
+            "extract.owner_only": 1,
             # 2026-12-12：日任务按水位只抽新增轮次（1 = 开）。关掉退回"每晚整场重抽"，
             # 第二晚会把第一晚的活重做一遍——只在排查"为什么某条没抽到"时才关。
             "extract.nightly_cursor": 1,
