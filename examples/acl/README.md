@@ -13,7 +13,7 @@ python scripts/gen_token.py          # 生成一串随机令牌（不写文件�
 | 用途 | 关键字段 | 能做什么 | 不能做什么 |
 | --- | --- | --- | --- |
 | 手机看记忆 | `"scope":"default","read":true,"write":false` | 读 `default` 分区 | 写、读别的分区、管理接口 |
-| 人格程序 | `"scope":"persona","read":true,"write":true` | 读写 `persona` 分区、短期白板 | 读写 `owner`；接不了 MCP 口 |
+| 外部程序 | `"scope":"default","read":true,"write":true` | 读写 `default` 分区、短期白板 | 读写 `owner`；接不了 MCP 口 |
 | 桌面客户端接 MCP | `"full":true` | 等同主令牌，5 个 MCP 工具全可用 | 仍然没有「管理面」以外的特权，但**能删记忆**，所以单独一枚、单独吊销 |
 
 ## 字段说明
