@@ -8,6 +8,33 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.4 — 2026-12-12（类型闸门落定：不在晋升白名单的候选标 type_gated，队列不再只增不减）
+
+**改了什么**：新增 `extract_v2.gate_unpromotable()`，把 `status='pending' AND action='ADD'` 且
+`kind NOT IN extract.promote_kinds` 的候选标成 `type_gated`（保留行与 quote，可复盘）。
+`queue_worker` 每 5 分钟跑一次（一次 SELECT + 少量 UPDATE，队列空时成本可忽略）。
+
+**为什么**：`extract.promote_kinds` 设成 `rule,decision` 后，`promote_pending` 的 SQL 只按这两类挑，
+`fact` / `event` / `preference` / `profile` **永远选不中**，只能一路停在 pending 等
+`extract.pending_ttl_days`（14 天）过期。线上实测：`extract_candidate` 里 405 条 pending，
+其中 359 条属于这种死 pending（fact 286 / event 58 / preference 14 / profile 1），
+判官给的理由全是"该入库"，但类型闸门把它们拦在门外又不给落定——队列只增不减，
+看起来像"判官不干活"，实际是"判决完了没人收尾"。
+
+**验证**：
+- 临时库造 3 条（fact / fact / decision），`promote_kinds=rule,decision`：
+  第一次 gate → `gated=2`，第二次 → `gated=0`（幂等），`decision` 仍 `pending`
+- `compileall` 通过、单测 21/21
+- 线上上线后观察：pending 应从 405 降到「只剩 rule/decision 类」的量级
+
+**怎么回收**：以后若放开类型想把这些条目拿回来审：
+```sql
+UPDATE extract_candidate SET status='pending' WHERE status='type_gated' AND kind='fact'
+```
+
+**边界**：`extract.promote_kinds` 为空（旧行为：全部放行）时本函数不动作，保持原样。
+
+---
 ## 0.6.3 — 2026-12-12（Windows 默认路径：数据与可见性清单落到 ./data，不再写盘符根）
 
 **改了什么**：三处写死的 POSIX 绝对路径，在 Windows 上会被解释成"当前盘符根的 `\data`"：

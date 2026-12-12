@@ -916,6 +916,51 @@ def _promote_cfg(store) -> tuple[int, int]:
     return max(0, cap), max(1, min_chars)
 
 
+def gate_unpromotable(store, actor: str = "gate", limit: int = 500) -> dict:
+    """把"类型不在晋升白名单"的 pending 候选当场落定（0.6.4，2026-12-12）。
+
+    病：`extract.promote_kinds` 设成 `rule,decision` 之后，`promote_pending` 的 SQL 只按这两类挑，
+    其余 kind（fact / event / preference / profile）**永远选不中**，于是一直停在 pending，
+    攒到 `extract.pending_ttl_days`（14 天）才过期。线上实测：405 条 pending 里 359 条是这种
+    "永远不会被处理"的死 pending —— 判官给的理由还全是"该入库"，只是类型闸门把它们拦在门外、
+    又不给落定。队列因此只增不减，看着像"判官不干活"。
+
+    做法：这类候选不是"等着审"，是"审完就否"，直接标 `type_gated`（保留行与 quote 可复盘），
+    不占 pending、不进库、不影响检索。kinds 为空（旧行为：全部放行）时本函数不动作。
+    若以后放开类型想回收这些条目：
+        UPDATE extract_candidate SET status='pending' WHERE status='type_gated' AND kind='fact'
+    """
+    try:
+        raw = str(store.db.policy().get("extract.promote_kinds", "") or "")
+    except Exception:
+        raw = ""
+    kinds = [k.strip() for k in raw.split(",") if k.strip()]
+    if not kinds:
+        return {"gated": 0, "note": "kinds-empty（全部放行，无需落定）"}
+    ph = ",".join("?" * len(kinds))
+    rows = store.db.q(
+        "SELECT id FROM extract_candidate WHERE status='pending' AND action='ADD' "
+        "AND kind NOT IN (%s) LIMIT ?" % ph, tuple(kinds + [limit]))
+    if not rows:
+        return {"gated": 0, "kinds": ",".join(kinds)}
+    now_s = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    n = 0
+    with store.db.lock:
+        for r in rows:
+            store.db.execute(
+                "UPDATE extract_candidate SET status='type_gated', decided_at=? "
+                "WHERE id=? AND status='pending'", (now_s, r["id"]))
+            n += 1
+        store.db.commit()
+    if n:
+        try:
+            store.db.oplog("extract_gate", "extract_candidate",
+                           {"gated": n, "kinds": ",".join(kinds)}, actor=actor)
+        except Exception:
+            log.warning("gate oplog failed")
+    return {"gated": n, "kinds": ",".join(kinds)}
+
+
 def expire_stale_pending(store, days: float | None = None, actor: str = "scheduler") -> dict:
     """超期未晋升的候选直接过期（2026-12-12）。
 

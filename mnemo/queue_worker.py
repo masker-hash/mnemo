@@ -45,6 +45,7 @@ def start(store) -> threading.Thread | None:
 
     def loop() -> None:
         time.sleep(grace)  # 让服务与库先起稳，别和启动自检抢
+        last_gate = 0.0
         while True:
             tick = 15.0
             try:
@@ -54,7 +55,17 @@ def start(store) -> threading.Thread | None:
                 batch = max(1, int(_pol_float(db, "extract.queue_batch", 3)))
                 do_promote = _pol_float(db, "extract.queue_promote", 1) > 0
                 plimit = max(1, int(_pol_float(db, "extract.queue_promote_limit", 5)))
-                from .extract_v2 import consume_queue_once
+                from .extract_v2 import consume_queue_once, gate_unpromotable
+                # 每 5 分钟落定一次"类型不在晋升白名单"的死 pending（0.6.4）：
+                # 这些条目 promote_pending 永远选不中，不落定就会一路攒到 TTL。
+                if time.time() - last_gate >= 300:
+                    last_gate = time.time()
+                    try:
+                        g = gate_unpromotable(store, actor="queue")
+                        if g.get("gated"):
+                            log.info("gate: type_gated %s 条（kinds=%s）", g["gated"], g.get("kinds"))
+                    except Exception as ge:  # noqa: BLE001
+                        log.warning("gate failed: %s", ge)
                 r = consume_queue_once(store, limit=batch, quiet_sec=quiet,
                                        promote=do_promote, promote_limit=plimit)
                 _pr = r.get("promote") or {}
