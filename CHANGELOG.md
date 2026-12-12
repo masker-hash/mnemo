@@ -8,6 +8,29 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.18 — 2026-12-13（抽取队列接上自动放行）
+
+**病灶**：`extract_candidate` 和待审池是同一类断头路。`promote_pending` 只被命令行与
+HTTP 路由调用，**调度器从来不调** —— 12-12 实测 129 条 `pending`、24 小时晋升 0 条，
+最老的一条从 12-11 06:24 一直等到 14 天过期。判官早就给了"该入库"，卡在没人去搬。
+
+**改了什么**：`scheduler._extract_promote`，挂在同一个 30 分钟节拍上，位置在待审池放行之后、
+分诊之前（都是查表 + 至多 5 次写入的轻活，先做，免得被后面的模型调用拖成半路）。
+
+- 每轮最多 5 条、每天最多 60 条，计数累加在 `oplog` 的 `extract_auto_promote` 上；
+- 放行范围只认 `policy.extract.promote_kinds`（生产是 `rule,decision`）。`fact / event /
+  preference` 不在这里放，交给 `extract.pending_ttl_days`（14 天）到点标 `expired` ——
+  行和 `quote` 都留着能复盘，只是不再占 `pending`、不再成天挂在队列里；
+- 写库走 `promote_pending` 自己的批次去重（`batch_dedupe`）：换词重复的候选标 `dup_skipped`，
+  不写，自动跑不会刷出副本；
+- 心跳写 `extract_auto_promote_beat`（`promoted / merged / dup_skipped / candidate / note`），
+  队列到底在动还是没动，看 oplog 就知道。
+
+**行为变化（明写）**：`rule` 与 `decision` 会开始以每 30 分钟最多 5 条的速度自动进长期库。
+验证：`verify_extract_promote.py` 五情形 PASS —— rule/decision 各落一条、`fact/event/preference`
+原样留在 pending、第二轮跑出 `promoted: 0`（幂等）；单测 21/21；四组比对以 0.6.17 为基线全部一致
+（search 934 / mem 629 / client 266 / health 147）。
+
 ## 0.6.17 — 2026-12-13（待审池自动晋升：修误判，并让"0 条"可解释）
 
 **病灶（实测，不是推测）**：线上 `inbox_auto_promote_beat` 长期是

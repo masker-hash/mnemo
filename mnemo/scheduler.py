@@ -260,6 +260,64 @@ def _auto_promote(store, *, cap_per_round: int = 3, cap_per_day: int = 15) -> di
     return {"promoted": n, "candidate": len(rows), "ids": picked, "filtered": skip}
 
 
+def _extract_promote(store, *, cap_per_round: int = 5, cap_per_day: int = 60) -> dict:
+    """把抽取队列里该落库的候选自动放行（2026-12-13，0.6.18）。
+
+    病灶与 `_auto_promote` 是同一类断头路：`promote_pending` 只被 CLI 与 HTTP 路由调用，
+    **scheduler 从来不调** —— 于是 extract_candidate 只攒不清：12-12 实测 129 条 pending、
+    24 小时晋升 0 条，最老的一条从 12-11 06:24 一直等到过期。
+
+    放行范围由 policy `extract.promote_kinds` 限定（生产是 rule,decision），
+    其余 kind（fact / event / preference）不在这里放，交给 `extract.pending_ttl_days`
+    到点标 expired —— 只保留行和 quote 供复盘，不进库。这样队列不会再无限长。
+
+    写库走 `promote_pending` 自己的批次去重（batch_dedupe）：换词重复的候选标
+    dup_skipped、不写，不会因为自动跑而刷出副本。
+    """
+    today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    try:
+        done = 0
+        for _row in store.db.q(
+                "SELECT detail FROM oplog WHERE op='extract_auto_promote' AND ts >= ?",
+                (today,)):
+            try:
+                _d = _row["detail"]
+                _d = json.loads(_d) if isinstance(_d, str) else _d
+                done += int((_d or {}).get("promoted") or 0)
+            except Exception:
+                continue
+    except Exception:
+        done = 0
+    left = max(0, cap_per_day - int(done or 0))
+    if left <= 0:
+        return {"promoted": 0, "skipped": "daily-cap"}
+
+    try:
+        pend = store.db.q(
+            "SELECT count(*) AS c FROM extract_candidate WHERE status='pending'")
+        candidate = int(pend[0]["c"]) if pend else 0
+    except Exception:
+        candidate = 0
+
+    want = min(cap_per_round, left)
+    try:
+        from . import extract_v2
+        res = extract_v2.promote_pending(
+            store, limit=want, dry=False, batch_dedupe=True, actor="scheduler") or {}
+    except Exception as exc:
+        log.warning("extract promote failed: %s", exc)
+        return {"promoted": 0, "candidate": candidate, "error": str(exc)[:120]}
+
+    n = int(res.get("promoted") or 0)
+    if n:
+        store.db.oplog("extract_auto_promote", "",
+                       {"promoted": n, "merged": res.get("merged", 0)}, actor="scheduler")
+    return {"promoted": n, "merged": int(res.get("merged") or 0),
+            "dup_skipped": int(res.get("dup_skipped") or 0),
+            "skipped": int(res.get("skipped") or 0),
+            "candidate": candidate, "note": res.get("note", "")}
+
+
 def start(store) -> threading.Thread | None:
     if os.getenv("MNEMO_SCHEDULER", "1").strip().lower() in ("0", "false", "off"):
         return None
@@ -319,6 +377,23 @@ def start(store) -> threading.Thread | None:
                         "filtered": ap.get("filtered") or {}}, actor="scheduler")
                 except Exception as exc:
                     log.warning("inbox auto promote failed: %s", exc)
+
+                # 抽取队列放行（2026-12-13，0.6.18）。
+                # 与上面同一条断头路：promote_pending 没有自动调用者，队列只攒不清。
+                # 同样是最轻的活（查表 + 最多 5 次写入），放在 triage 之前。
+                try:
+                    ep = _extract_promote(store) or {}
+                    if ep.get("promoted") or ep.get("merged"):
+                        log.info("extract auto promote: 写入 %s 条、并入 %s 条（待审 %s）",
+                                 ep.get("promoted"), ep.get("merged"), ep.get("candidate"))
+                    store.db.oplog("extract_auto_promote_beat", "", {
+                        "promoted": ep.get("promoted", 0),
+                        "merged": ep.get("merged", 0),
+                        "dup_skipped": ep.get("dup_skipped", 0),
+                        "candidate": ep.get("candidate", 0),
+                        "note": ep.get("note", "")}, actor="scheduler")
+                except Exception as exc:
+                    log.warning("extract auto promote failed: %s", exc)
 
                 # 到期前分诊（2026-11-28）：先判断"该入库还是该丢"，再走清理。
                 # 顺序不能反：先 purge 就只剩归档表里躺着的份了，等于把重要的话丢掉。
