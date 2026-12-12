@@ -36,7 +36,8 @@ param(
     [string]$PyUrl = "https://www.python.org/ftp/python/3.13.7/python-3.13.7-embed-amd64.zip",
     [string]$PipIndex = "https://pypi.tuna.tsinghua.edu.cn/simple",
     [switch]$RebuildRuntime,
-    [switch]$NoZip
+    [switch]$NoZip,
+    [switch]$NoVerify
 )
 
 $ErrorActionPreference = "Stop"
@@ -480,6 +481,17 @@ if ($NoZip) {
         throw ("包里混进了派生文件（备份/日志），不许发布：" + ($bad -join ", "))
     }
     Say "  包内条目断言通过（无 .bak/.orig/.log）"
+
+    # 2026-12-13（0.6.32）：第五把尺子——用包自己的 runtime 解压、起服务、写一条再搜回来。
+    # 四把上线尺子量的是 NAS 容器（镜像里的代码），看不见"包里装了什么、能不能双击跑"。
+    # 这一步只认产物：条目齐不齐、版本对不对、runtime 起不起得来、write→search 通不通。
+    if (-not $NoVerify) {
+        $vp = & (Join-Path $pkg "runtime\python.exe") (Join-Path $pkg "scripts\ops\verify_package.py") $zipPath 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "包级验收没过：`n$($vp | Out-String)" }
+        Say "  包级验收通过（自带 runtime：health / write / search / 条目 / 版本）"
+    } else {
+        Say "  -NoVerify：跳过包级验收（不建议，发布前至少跑一次）"
+    }
 }
 
 # ---------- 6. 汇总 ----------
