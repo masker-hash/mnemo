@@ -1,0 +1,30 @@
+__pycache__/
+*.pyc
+*.bak
+*.bak-*
+*.before-*
+
+# 运行时数据与模型：绝不进版本库
+data/
+models/
+logs/
+*.db
+*.db-wal
+*.db-shm
+
+# 本机配置
+.env
+.env.bak
+
+# 评测相关的产物一律不进本仓（题库/金标/跑分明细属于独立的评测项目）
+bench/
+tools/
+eval*.json
+ruler*.json
+
+# 起服务时的临时输出（CI 与本地 run_local 都会产生）
+out.log
+err.log
+o.log
+e.log
+server.log

@@ -1,0 +1,142 @@
+name: ci
+
+# 这个工作流的唯一目的：证明"别人从零 clone 下来，能装、能起、能用"。
+# 它不测检索质量（那要题库，属另一个项目），只测"活着"。
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # README 写的是 3.10+，所以最低档必须真跑，不能只测开发机那把 3.13。
+        python: ["3.10", "3.12"]
+    env:
+      MNEMO_DATA_DIR: ${{ github.workspace }}/data
+      MNEMO_MODEL_DIR: ${{ github.workspace }}/models
+      MNEMO_LOG_DIR: ${{ github.workspace }}/logs
+      MNEMO_TOKEN: ci0000000000000000000000000000001
+      MNEMO_SCHEDULER: "0"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: 装依赖（含模型脚本用的 huggingface_hub / onnx）
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 语法编译检查
+        run: python -m compileall -q mnemo scripts
+
+      - name: 起服务并等健康
+        run: |
+          python -m mnemo.cli serve --host 127.0.0.1 --port 7788 > server.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -sf http://127.0.0.1:7788/health > /dev/null; then
+              echo "服务起来了（第 ${i} 秒）"; exit 0
+            fi
+            sleep 1
+          done
+          echo "40 秒内没起来"; cat server.log; exit 1
+
+      - name: 冒烟五连（存活/写入/找回/读回/软删）
+        run: python scripts/smoke_test.py --base http://127.0.0.1:7788 --token "$MNEMO_TOKEN"
+
+      - name: 导出接口的 limit 必须真生效（回归 S24 审计那条）
+        run: |
+          n=$(curl -sf -H "X-Mnemo-Token: $MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export?limit=2" | wc -l)
+          echo "limit=2 返回行数=$n"
+          test "$n" -le 2
+
+      - name: 失败时打印服务端日志
+        if: failure()
+        run: tail -n 100 server.log || true
+
+  # Windows 单独一轮：用户绝大多数是 Windows，"ubuntu 能跑"说明不了问题。
+  # 这里故意只走 scripts/run_local.py（绿色包和双击启动器背后也是它），
+  # 不走 `mnemo.cli serve` —— 后者在 Windows 上 MNEMO_MODEL_DIR 默认值会变成
+  # 盘符根的 \models，模型永远加载不到（2026-12-11 实测踩到）。
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.10 是 README 承诺的最低档；3.13 是绿色包内置的那把
+        python: ["3.10", "3.13"]
+    env:
+      MNEMO_TOKEN: ci0000000000000000000000000000001
+      MNEMO_SCHEDULER: "0"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: 装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 语法编译检查
+        run: python -m compileall -q mnemo scripts
+
+      # 起服务、冒烟、导出一气呵成，**必须写在同一个 step 里**。
+      # 2026-12-11 实测：GitHub Actions 在每个 step 收尾时会回收该 step 起的全部子进程，
+      # 之前拆成两个 step，"起服务"显示 success，"冒烟"却永远 ConnectionRefused(10061)。
+      # 这不是代码问题，是 runner 的进程生命周期，只能在同一步内做完全部动作。
+      - name: 起服务 → 冒烟五连 → 导出 limit（同一 step）
+        shell: pwsh
+        run: |
+          $proc = Start-Process python `
+            -ArgumentList "scripts/run_local.py","--host","127.0.0.1","--port","7788" `
+            -PassThru -RedirectStandardOutput out.log -RedirectStandardError err.log
+          $health = $null
+          $waited = 0
+          for ($i=1; $i -le 45; $i++) {
+            Start-Sleep -Seconds 1
+            $waited = $i
+            try { $health = Invoke-RestMethod "http://127.0.0.1:7788/health" -TimeoutSec 2; break } catch {}
+          }
+          if (-not $health) {
+            Write-Host "45 秒内没起来，stderr："
+            Get-Content err.log -ErrorAction SilentlyContinue
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            exit 1
+          }
+          Write-Host "服务起来了（第 $waited 秒）：backend=$($health.vector_backend) embed=$($health.embed)"
+
+          python scripts/smoke_test.py --base http://127.0.0.1:7788 --token "$env:MNEMO_TOKEN"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "冒烟五连失败，退出码 $LASTEXITCODE"
+            if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+            exit $LASTEXITCODE
+          }
+
+          # 用 curl.exe 而不是 Invoke-WebRequest：后者把 body 当 byte[]，
+          # 拿 .Content 数行数会数错（实测 1 条记忆数出 1280 行）。curl 逐行输出与 ubuntu 档一致。
+          $expLines = @(curl.exe -s -H "X-Mnemo-Token: $env:MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export?limit=2")
+          $lines = $expLines.Count
+          Write-Host "limit=2 返回行数=$lines"
+          if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
+          if ($lines -gt 2) { Write-Host "导出接口 limit 没生效"; exit 1 }
+          Write-Host "全部通过"
+
+      - name: 失败时打印服务端日志
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-Content out.log -Tail 80 -ErrorAction SilentlyContinue
+          Get-Content err.log -Tail 80 -ErrorAction SilentlyContinue

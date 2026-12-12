@@ -1,0 +1,231 @@
+# 部署：PC 与 NAS 都能装
+
+一套代码，三种装法。**同一个 `data/` 目录搬到另一台机器就能接着用**（记忆本体就是 `data/mnemo.db`）。
+
+| 目标 | 需要 | 起服务 | 适合 |
+| --- | --- | --- | --- |
+| **PC / 笔记本（不装 Docker）** | Python 3.10+、约 200MiB 内存 | `python scripts/run_local.py` | Windows / macOS / Linux 都能跑，最省事 |
+| **PC（有 Docker Desktop）** | Docker Desktop | `docker compose up -d` | 想跟 NAS 用同一套镜像、同一套配置 |
+| **NAS（群晖 / QNAP）** | Container Station / DSM 的 Compose | `docker compose up -d` | 7×24 常开，家里其他设备都能连 |
+
+三者的数据格式、接口、模型完全一致；换机器只是把 `data/` 拷过去。
+
+---
+
+## 一、PC：不装 Docker（推荐给 Windows 用户）
+
+实测环境：Windows 11 + Python 3.13.16，`onnxruntime` 1.32、`sqlite-vec` 0.1.9 都有现成轮子，
+不用编译、不用 VS Build Tools。macOS（Intel / Apple Silicon）、Linux 同理。
+
+```powershell
+# 1 拿代码
+git clone https://github.com/<账号>/Z.mnemo.git
+cd Z.mnemo
+
+# 2 建虚拟环境并装依赖（首次约 3–5 分钟，主要在下 wheel）
+#    requirements.txt 已包含"下模型/量化"要用的 huggingface_hub 和 onnx，一次装齐
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt        # Windows
+# macOS / Linux: .venv/bin/pip install -r requirements.txt
+
+# 3 生成令牌，写进 .env
+.venv\Scripts\python scripts\gen_token.py --write
+
+# 4 拿模型（约 24MB，int8）。不下也能起，但会退到 hash 兜底：
+#    能跑、能搜到刚写的话，但"换个说法"就找不到——不是字面匹配，比那还弱一档
+.venv\Scripts\python scripts\fetch_model.py --dest models --quantize
+
+# 5 起服务（首次会自动建 data/ models/ logs/）
+.venv\Scripts\python scripts\run_local.py
+```
+
+起完终端会直接印出四个可点链接（首页/面板/文字总览/健康检查），带令牌，不用自己拼。
+不想看链接就看健康检查：`http://127.0.0.1:7788/health` 出现 `"ok": true` 就成了；
+进 `/panel` 是图形面板，进 `/` 是 3D 星图（都要令牌）。
+验收一条命令：`.venv\Scripts\python scripts\smoke_test.py --base http://127.0.0.1:7788 --token <令牌>`，
+五项全 OK 即"装起来了"。
+
+`run_local.py` 干的事很少：读 `.env` → 把 `data/models/logs` 默认指到当前目录 → 起 uvicorn。
+想换目录/端口：`--data D:\mnemo-data --models D:\mnemo-models --port 7791`。
+
+### 让局域网里别的设备也能连
+
+默认监听 `0.0.0.0`，但**没设 `MNEMO_TOKEN` 时只放行 127.0.0.1**（这是故意的安全默认）。
+所以：设了令牌 → 手机、别的电脑用 `http://<这台机器的 IP>:7788` 就能连。
+Windows 首次监听会弹"防火墙是否允许"，选**允许专用网络**即可。
+
+### 开机自启（可选）
+
+Windows 用计划任务（`pythonw.exe` 不弹黑窗）：
+
+```powershell
+$py = (Resolve-Path .venv\Scripts\pythonw.exe).Path
+$repo = (Get-Location).Path
+schtasks /create /tn "Z.mnemo" /tr "`"$py`" `"$repo\scripts\run_local.py`"" /sc onlogon /rl highest
+```
+
+macOS 用 `launchd`、Linux 用 systemd 都是一行 `python scripts/run_local.py`，工作目录设成仓库根、`Restart=always`。
+Linux 示例：
+
+```ini
+[Unit]
+Description=Z.mnemo
+After=network.target
+[Service]
+WorkingDirectory=/opt/Z.mnemo
+ExecStart=/opt/Z.mnemo/.venv/bin/python scripts/run_local.py
+Restart=always
+[Install]
+WantedBy=multi-user.target
+```
+
+### Windows 上已经修过的两个坑
+
+- `memtrim.py` 原来只读 `/proc`，Windows 上内存日志全是 0、每轮还喊"malloc_trim 不可用"。
+  现在走 `psapi.GetProcessMemoryInfo`（工作集＝RSS 等价量）和 `SetProcessWorkingSetSize`（归还工作集），
+  实测日志 `占用 125MB`，与容器里 183MiB 同一量级。
+- 数据目录**可以带中文**（实测 `F:\...\记忆库\data` 正常建库读写）。
+  只有老工具 `pscp` 往中文路径传文件会失败——那是 pscp 的问题，不是服务的问题；传文件时先落 ASCII 临时目录再拷。
+
+---
+
+## 二、PC：有 Docker Desktop
+
+跟 NAS 一模一样的步骤，只是不经过 Container Station：
+
+```bash
+cp .env.example .env          # 填 MNEMO_TOKEN
+mkdir -p data models logs
+python scripts/fetch_model.py --dest models --quantize   # 宿主机有 Python 就走这条
+docker compose up -d
+```
+
+**宿主机没有 Python（群晖常见）**：镜像里已经带了 `scripts/`，起完容器再下模型即可，
+不需要在 NAS 上装 Python：
+
+```bash
+docker compose up -d
+docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantize
+docker compose restart mnemo
+```
+
+Windows / macOS 上 Docker Desktop 的绑定挂载权限模型和 Linux 不同，若容器**写不进 `data/`**
+（日志报 `unable to open database file` / `Permission denied`），在 `.env` 里加一行：
+
+```ini
+MNEMO_UID=0
+MNEMO_GID=0
+```
+
+compose 会以 root 跑容器，问题消失（隔离性略降，自用可接受）。
+另外：`data/` 放在**本机物理盘**上（不要放 `\\wsl$`、不要放网络盘），SQLite 的 WAL 对网络盘不友好。
+
+---
+
+## 三、NAS（群晖 DSM / QNAP Container Station）
+
+### 群晖
+
+1. Container Manager → 项目 → 新增，来源选"从 `docker-compose.yml` 创建"，路径指向你上传的仓库目录。
+2. 或者在 SSH 里：`cd /volume1/docker/Z.mnemo && sudo docker compose up -d`。
+3. 群晖上绑定挂载的属主常是 `root`、权限 755，容器内的 uid 1000 写不进 → `.env` 加 `MNEMO_UID=0 MNEMO_GID=0`。
+
+### QNAP（本项目的原生环境，2 核 / 1GiB 实测）
+
+```bash
+# 把仓库传到 NAS 某目录后
+cd /share/CACHEDEV1_DATA/Container/Z.mnemo
+cp .env.example .env            # 填 MNEMO_TOKEN，加 MNEMO_UID=0 / MNEMO_GID=0
+/share/CACHEDEV1_DATA/.qpkg/container-station/bin/docker compose up -d
+```
+
+- 首次 `docker build` 约 6 分钟（384 秒里大半是下依赖 + 装 `libgomp1`），之后重建只看代码层。
+  镜像里带 `scripts/`：QNAP/群晖没有宿主机 Python 时，用 `docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantize` 下模型。
+  （`libgomp1` 是 onnxruntime 的 CPU 后端依赖，slim 镜像里没有；缺它不会报错，只会静默退到 hash。）
+- 1GiB 机器上 `mem_limit: 1g` 是硬上限，稳态 180–230MiB；跑评测这类批量任务会顶到 ~600MiB，
+  别和别的重服务挤在同一台机器上。
+- 模型目录可以挂只读（`./models:/models:ro`），容器不写模型。
+- QNAP 自带的 compose 是 **v5.1.1-qnap3**，本文件的 `mem_limit`、`env_file`、相对路径都验证过。
+
+---
+
+## 四、换机器 / 备份
+
+记忆本体只有一个文件：`data/mnemo.db`（外加 `data/` 下几个配置 txt）。迁移就三步：
+
+```bash
+# 旧机器
+cp -r data /你的备份位置/
+# 新机器：放回仓库的 data/ 目录，或指向别的路径
+python scripts/run_local.py --data /你的备份位置/data
+```
+
+**备份**：停服务 → 拷 `data/mnemo.db`（WAL 未落盘时直接拷可能缺尾部，稳妥做法是拷 `mnemo.db` + `mnemo.db-wal` + `mnemo.db-shm` 三个文件，或者用 `sqlite3 mnemo.db ".backup 备份.db"`）。
+`models/`、`logs/` 不用备份，前者可重下，后者是日志。
+
+`data/llm.json`、`data/embed.json` 是面板里换模型时写的，**建议一起备份**：它们只有几行，丢了不影响记忆本体，只是要把模型重新选一次。
+
+---
+
+## 五、换模型（不用改任何文件）
+
+打开面板 → 顶部「模型」页签：`http://<地址>:7788/panel?view=model`
+
+### 语言模型（线上 / 线下）
+
+| 你想要的 | 点哪个预设 | 要填什么 |
+| --- | --- | --- |
+| 本机跑、不出网 | Ollama / LM Studio / llama.cpp | 只填模型名；地址预设已填 `127.0.0.1` |
+| 局域网另一台机器 | vLLM | 把地址换成那台机器的内网 IP |
+| 租一个（国内） | DeepSeek / 通义千问 / 智谱 / 硅基流动 / Kimi | 贴自己的 API Key（只存在 `data/llm.json`，不回显） |
+| 租一个（国外 / 聚合） | OpenAI / OpenRouter | 同上，需要能连出去的网 |
+
+三步：`测试连接`（会真发一次最小请求，错了直接告诉你"连不上/地址少了 /v1/密钥不对"）→ `拉取模型清单`（可选）→ `保存并立即生效`（**不用重启**，分诊/判重/摘要/提炼立刻用新模型）。
+
+想整体关掉、一个外网请求都不发：点 `关闭模型（不出网）`，等价于在 `data/` 放一个 `llm_off` 文件；再点一次恢复。
+
+部署时用环境变量配过模型也照样能用，优先级是：`data/llm_off`（总闸）> `data/llm.json`（面板保存的）> `MNEMO_LLM_*`（环境变量）。
+
+### 向量模型（本地）
+
+面板列出 `models/` 下每个可用模型（要求 `config.json` + `.onnx` + `tokenizer.json` 三件齐）、维度、体积，以及**换它要多久**：
+
+- 维度一样：只把全库重编码一遍；
+- 维度不同：删掉 `vec0` 索引表重建 + 全库重编码（14,000 条约 2 分钟；按每条约 8ms 实测估）。
+
+换完在后台跑，页面显示进度。**别在重建中途换第二台模型**（会被拒），也别在重建时直接 kill 进程——重启后重新点一次即可，`memory.embedding` 是唯一真源，索引可以随时重建。
+
+放新模型的办法：把整个模型文件夹拷进 `models/`（例如 `models/bge-base-zh-v1.5/`），点「重新扫描目录」。面板只认本机能推理的目录，缺文件不会让你点。
+
+### 线上向量模型（可选，会外发正文）
+
+面板最下面那块**红框**。它把记忆正文发出去换向量，所以默认关闭，且要三道门才开：
+
+1. 填地址/模型/密钥 → 点 `试一条（拿维度）`。这一步只发一句固定测试文本，不碰你的记忆；返回维度与延迟。
+2. 勾选「我知道并同意：这条库里的正文会发给上面这个服务商」。
+3. 确认词手输 `同意外发`，再点 `开通并重建`。
+
+服务地址就是 OpenAI 兼容的 `/v1`，例如：
+
+| 服务 | 地址 | 常见模型 |
+| --- | --- | --- |
+| 硅基流动 | `https://api.siliconflow.cn/v1` | `BAAI/bge-m3` |
+| OpenAI | `https://api.openai.com/v1` | `text-embedding-3-small` |
+| 智谱 | `https://open.bigmodel.cn/api/paas/v4` | `embedding-3` |
+| 自建 vLLM | `http://<内网IP>:8000/v1` | `bge-m3` |
+
+代价与边界（面板里也写了）：正文会离开这台机器；标题/标签/作用域/来源不发；断网或额度用尽时检索退化成字面匹配，不崩但变笨；切回本地要点上面那张表的「换用它」，会全库重编码一次。
+
+---
+
+## 六、排错对照
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| `pip install` 卡住 / 超时 | 国内访问 PyPI 慢 | `pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple` |
+| `fetch_model.py` 下不来 | HuggingFace 直连失败 | `HF_ENDPOINT=https://hf-mirror.com` 后再跑；或手动把 `model.onnx`、`tokenizer.json`、`config.json` 丢进 `models/` |
+| `health` 里 `vector_backend` 不是 `sqlite-vec` | 该 Python 版本没装到 `sqlite-vec` | 不影响用：自动退到 numpy 精确扫描，只是慢一点、吃内存；换 3.12 或装预编译轮子可恢复 |
+| 容器起不来，日志 `unable to open database file` | 绑定挂载权限 | `.env` 加 `MNEMO_UID=0 MNEMO_GID=0` |
+| `curl` 在局域网机器上 401 | 没带令牌 | 请求头加 `Authorization: Bearer <MNEMO_TOKEN>`；或换 owner 口径头 |
+| 端口被占用 | 7788 已被别的服务用了 | `.env` 设 `MNEMO_PORT=7790`（compose 和 run_local 都认） |
+| 内存吃满被杀 | 批量任务 + 1GiB 上限 | 调 `MNEMO_MEM_LIMIT=2g`（PC），或错开跑评测 |

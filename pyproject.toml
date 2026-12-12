@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mnemo"
+version = "0.0.1"
+description = "Z.mnemo —— 自托管中文长期记忆库（REST + MCP，本地向量，不联网）"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "mnemo contributors" }]
+keywords = ["memory", "sqlite", "rag", "mcp", "self-hosted", "chinese"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Topic :: Database",
+]
+
+# 与 requirements.txt 保持一致：一次装齐，包括"下模型/量化"要用的两个包。
+# 理由见 requirements.txt 的注释（发布审计：当年漏了它们，README 第 4 步必失败）。
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "pydantic>=2.6",
+  "numpy>=1.26,<3",
+  "onnxruntime>=1.17",
+  "tokenizers>=0.15",
+  "sqlite-vec>=0.1.6",
+  "jieba>=0.42",
+  "huggingface_hub>=0.23",
+  "onnx>=1.15",
+]
+
+[project.scripts]
+mnemo = "mnemo.cli:main"
+
+[tool.setuptools]
+# 只打包服务本体；scripts/ 是"装之前用的脚本"，不进 wheel。
+packages = ["mnemo"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+mnemo = ["*.html", "lib/*.js", "*.txt"]

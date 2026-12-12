@@ -1,0 +1,23 @@
+#!/bin/sh
+# 提交前凭据扫描（T1，2026-12-11）
+# 启用：git config core.hooksPath .githooks
+# 只管暂存区，误报用 .secretscan-ignore 显式豁免（每一行都要写理由）。
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root" || exit 1
+
+if command -v python3 >/dev/null 2>&1; then
+    PY=python3
+elif command -v python >/dev/null 2>&1; then
+    PY=python
+else
+    echo "[secret-scan] 找不到 python，跳过（请在发版前自检里补跑）" >&2
+    exit 0
+fi
+
+"$PY" scripts/secret_scan.py --staged --root . || {
+    echo "" >&2
+    echo "[secret-scan] 暂存区有疑似凭据，已阻止提交。" >&2
+    echo "确认是假数据后，把路径写进 .secretscan-ignore 并注明理由。" >&2
+    exit 1
+}

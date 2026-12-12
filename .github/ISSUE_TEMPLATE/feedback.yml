@@ -1,0 +1,54 @@
+name: 自检反馈 / self-test report
+description: 面板或星图里"自检与反馈"跑完后，一键上传的内容就长这样。带 ★ 的必须填。
+title: "[反馈] "
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这份模板对应面板里「自检反馈」页的 12 项结果。**不用自己重写**：
+        点「上传到 GitHub」时页面已经把这些字段填好了，你确认后点 Submit 即可。
+        不想上传也完全没问题——结果会存成本地文件，不影响继续用。
+  - type: input
+    id: version
+    attributes:
+      label: "★ 版本 / 部署方式"
+      description: "例如 0.01（v0.0.1），PC 直装 / Docker / NAS"
+      placeholder: "0.01 · PC 直装（Windows 11, Python 3.13）"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: "★ 自检结果摘要"
+      description: "通过几项 / 要看几项 / 测不了几项，以及哪几项是「要看」"
+      placeholder: "9 通过 · 2 要看（检索延迟、体积构成）· 1 测不了（准确率，缺题库）"
+    validations:
+      required: true
+  - type: textarea
+    id: numbers
+    attributes:
+      label: "关键数字"
+      description: "记忆条数 / 库体积 / 检索 p50 / 向量后端 / 内存模型是否装上"
+      placeholder: "14,725 条 · 236MB · p50 94ms · sqlite-vec + bge-small-zh-v1.5-int8"
+  - type: textarea
+    id: what
+    attributes:
+      label: "最卡的一件事"
+      description: "你实际遇到的、最影响使用的那一个现象。一条就够，别列清单"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: "怎么复现 / 什么时候开始的"
+      description: "点了什么、输入了什么、大概几点；有截图直接拖进来"
+  - type: dropdown
+    id: severity
+    attributes:
+      label: "影响程度"
+      options:
+        - 只是看着别扭，能用
+        - 某个功能不好用，但有绕法
+        - 一个功能彻底不能用
+        - 装不上 / 起不来

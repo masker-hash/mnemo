@@ -1,0 +1,2065 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>mnemo · 记忆库管理面板</title>
+<style>
+:root{
+  --bg:#f5f6fa; --card:#ffffff; --ink:#1c2333; --muted:#6b7280; --line:#e6e8ef;
+  --accent:#4f46e5; --accent-soft:#eef0ff; --ok:#10b981; --warn:#f59e0b; --bad:#ef4444;
+  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:14px/1.65 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif}
+a{color:var(--accent);text-decoration:none}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+
+/* ---------- 顶栏 ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;padding:10px 22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.2px}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#4f46e5,#06b6d4);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:800}
+.brand small{font-weight:500;color:var(--muted);font-size:12px;margin-left:2px}
+.tabs{display:flex;gap:4px;margin-left:8px;overflow:auto}
+.tab{padding:6px 13px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--muted);white-space:nowrap}
+.tab:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.tab.active{background:var(--accent-soft);border-color:#dcdcfb;color:var(--accent);font-weight:600}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:4px 10px;border-radius:999px;
+  background:#f1f3f8;color:var(--muted)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;color:var(--ink)}
+.btn:hover{border-color:#cfd4e3;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.ghost:hover{background:#fff;border-color:var(--line);color:var(--ink)}
+.btn.danger{color:var(--bad);border-color:#fbd5d5}
+.btn.small{padding:4px 9px;font-size:12.5px;border-radius:7px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+
+/* ---------- 主体 ---------- */
+main{padding:20px 22px 60px;max-width:1320px;margin:0 auto}
+.view{display:none}
+.view.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.pad{padding:16px 18px}
+h2{font-size:15px;margin:0 0 12px;letter-spacing:.2px}
+h3{font-size:13px;margin:18px 0 10px;color:var(--muted);font-weight:600}
+
+/* 统计卡 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
+.stat .k{font-size:12px;color:var(--muted)}
+.stat .v{font-size:22px;font-weight:700;margin-top:2px;letter-spacing:.3px}
+.stat .v small{font-size:12px;font-weight:500;color:var(--muted);margin-left:4px}
+.bar{height:5px;border-radius:4px;background:#eef1f7;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#4f46e5,#06b6d4)}
+
+/* 表格 */
+.tablewrap{overflow:auto;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;
+  padding:9px 10px;background:#fafbfe;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody td{padding:9px 10px;border-bottom:1px solid #f0f2f7;vertical-align:top}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#fafbff}
+.tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:6px;background:#f1f3f8;color:#4b5563;margin:1px 3px 1px 0}
+.tag.scope{background:#eef7ff;color:#0369a1}
+.tag.kind{background:#f4f1ff;color:#6d28d9}
+.tag.rel{background:#fff7ed;color:#b45309}
+/* 2026-12-10（S22）：索引健康那一行要用到，ok=正常、warn=有待清理（不标红，见 render 处注释） */
+.tag.ok{background:#ecfdf5;color:#047857}
+.tag.warn{background:#fffbeb;color:#b45309}
+.state{display:inline-flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}
+.state i{width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block}
+.state.cold i{background:#38bdf8}.state.archive i{background:#9ca3af}.state.deleted i{background:var(--bad)}
+.title{font-weight:600;display:block;margin-bottom:2px;color:#111827}
+.snippet{color:#5b6472;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.small{font-size:12px;color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.pager{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:10px 4px 0}
+
+/* 工具条 */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.field select,.field input,.field textarea{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:#fff;font-size:13px;color:var(--ink)}
+.field textarea{min-height:130px;line-height:1.7;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #e2e2ff;border-color:#c7c9f7}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink)}
+.grow{flex:1;min-width:120px}
+
+/* 抽屉 */
+#drawer{position:fixed;inset:0;display:none;z-index:40}
+#drawer.open{display:block}
+.mask{position:absolute;inset:0;background:rgba(17,24,39,.42)}
+.detail{position:absolute;top:0;right:0;bottom:0;width:min(620px,94vw);background:#fff;display:flex;flex-direction:column;
+  box-shadow:-12px 0 40px rgba(16,24,40,.16);animation:slide .22s ease-out}
+@keyframes slide{from{transform:translateX(18px);opacity:.6}to{transform:none;opacity:1}}
+.dhead{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}
+.dhead .id{font-size:11.5px;color:var(--muted);font-family:ui-monospace,Menlo,monospace}
+.dbody{padding:16px 18px;overflow:auto;flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kv{background:#fafbfe;border:1px solid #eff1f6;border-radius:10px;padding:8px 10px}
+.kv .k{font-size:11px;color:var(--muted)}
+.kv .v{font-size:13px;font-weight:600;margin-top:1px;word-break:break-all}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 6px}
+.edges{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.edges .row{padding:9px 11px;border-bottom:1px solid #f0f2f7;font-size:12.5px}
+.edges .row:last-child{border-bottom:0}
+.edges .row:hover{background:#fafbff;cursor:pointer}
+.edgehead{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11.5px}
+.hint{font-size:12px;color:var(--muted);margin:6px 0 0}
+
+/* 模态 & toast */
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:60;background:rgba(17,24,39,.5)}
+.modal.open{display:flex}
+.modal .box{width:min(420px,92vw);background:#fff;border-radius:16px;padding:20px 22px;box-shadow:var(--shadow)}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+.toast{background:#111827;color:#fff;font-size:13px;padding:9px 14px;border-radius:10px;box-shadow:var(--shadow);animation:fade .2s}
+.toast.bad{background:#b91c1c}.toast.ok{background:#047857}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+pre.out{background:#0f172a;color:#d7e3ff;border-radius:10px;padding:12px 14px;font-size:12px;line-height:1.65;overflow:auto;max-height:280px;white-space:pre-wrap;word-break:break-all}
+.policy-table{table-layout:fixed}
+.policy-table td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.policy-table td button{white-space:nowrap}
+.searchbox{display:flex;gap:8px;align-items:center}
+.searchbox input{flex:1}
+.results{display:flex;flex-direction:column;gap:10px}
+.hit{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.hit:hover{border-color:#d8dbff;background:#fcfcff}
+.hit .top{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.score{font-size:11.5px;font-weight:700;color:#4338ca;background:#eef0ff;border-radius:7px;padding:1px 7px}
+.trace{font-size:11px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:36px 0;font-size:13px}
+
+/* 运营 */
+.ops-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:12px;align-items:start}
+.chart{display:flex;align-items:flex-end;gap:3px;height:120px;padding-top:6px}
+.chart .col{flex:1;background:linear-gradient(180deg,#6366f1,#22d3ee);border-radius:3px 3px 0 0;min-height:2px}
+.chart .col:hover{filter:brightness(1.15)}
+.chart-x{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.rank .row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12.5px}
+.rank .name{width:112px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .b{flex:1;height:6px;background:#eef1f7;border-radius:4px;overflow:hidden}
+.rank .b>i{display:block;height:100%;background:linear-gradient(90deg,#8b5cf6,#06b6d4)}
+.rank .n{width:38px;text-align:right;color:var(--muted)}
+.conflict{padding:9px 0;border-bottom:1px dashed #eef0f5;font-size:12.5px}
+.conflict:last-child{border-bottom:0}
+.conflict .t{color:#5b6472;margin-top:3px}
+.batchbar{display:none;align-items:center;gap:8px;padding:8px 10px;margin-bottom:10px;background:var(--accent-soft);border:1px solid #dcdcfb;border-radius:10px;flex-wrap:wrap}
+.batchbar.on{display:flex}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;color:var(--muted)}
+.chip:hover{color:var(--accent);border-color:#c7c9f7}
+body.dark{--bg:#0e1320;--card:#171d2b;--ink:#e5e9f3;--muted:#94a0b8;--line:#26314a;--accent:#8b93ff;--accent-soft:#222a48}
+body.dark header{background:rgba(23,29,43,.9)}
+body.dark .btn,body.dark .stat,body.dark .hit,body.dark .kv,body.dark .detail,body.dark .modal .box,body.dark .dhead{background:var(--card);color:var(--ink)}
+body.dark thead th{background:#1b2233;color:var(--muted)}
+body.dark tbody td{border-color:#222c42}
+body.dark tbody tr:hover,body.dark .hit:hover,body.dark .edges .row:hover{background:#1e2638}
+body.dark .snippet,body.dark .conflict .t{color:#b7c0d4}
+body.dark .tag{background:#242e44;color:#c3cbdd}
+body.dark .tag.scope{background:#1b2c40;color:#7dd3fc}
+body.dark .tag.kind{background:#2a2447;color:#c4b5fd}
+body.dark .tag.rel{background:#3a2a17;color:#fcd34d}
+body.dark .tag.ok{background:#0f2f26;color:#6ee7b7}
+body.dark .tag.warn{background:#3a2a17;color:#fcd34d}
+body.dark .pill{background:#222a3c;color:#b7c0d4}
+body.dark input,body.dark select,body.dark textarea{background:#121828;color:var(--ink);border-color:#26314a}
+body.dark .mask{background:rgba(0,0,0,.6)}
+body.dark .bar,body.dark .rank .b{background:#222c42}
+body.dark .batchbar{background:#222a48;border-color:#33406b}
+body.dark .chip{background:#171d2b;border-color:#26314a}
+@media(max-width:980px){.ops-grid{grid-template-columns:1fr}}
+@media(max-width:760px){
+  header{flex-wrap:wrap;gap:8px;padding:10px 12px}
+  .brand small{display:none}
+  main{padding:14px}
+  .grid2,.grid3{grid-template-columns:1fr}
+}
+
+/* ---------- 自检与反馈 ----------
+   这一块是给"不懂电脑的人"的唯一出口：一个大按钮跑完，一个大按钮决定要不要交回去。
+   两条铁规矩写在这里，改代码的人先看这两行：
+   1) 上传的 payload 必须走 §buildPayload 的白名单，绝不放正文/问句/令牌/用户名；
+   2) 任何一步失败都不许静默——最差也要落到"已保存到本地文件"。 */
+.st-hero{background:linear-gradient(135deg,#4f46e5,#06b6d4);border-radius:16px;padding:26px 24px;color:#fff;box-shadow:var(--shadow)}
+.st-hero h2{font-size:18px;margin:0 0 6px;color:#fff}
+.st-hero p{margin:0;font-size:13px;opacity:.92;line-height:1.7}
+.bigbtn{display:block;width:100%;margin-top:18px;padding:18px;border-radius:14px;border:0;background:#fff;
+  color:#312e81;font-size:19px;font-weight:800;letter-spacing:.5px;cursor:pointer;
+  box-shadow:0 4px 18px rgba(0,0,0,.16);transition:transform .12s,box-shadow .12s}
+.bigbtn:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(0,0,0,.22)}
+.bigbtn:disabled{opacity:.65;cursor:progress;transform:none}
+.bigbtn.ghostbig{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.55);font-size:16px;padding:15px}
+.st-note{font-size:12px;color:#eef2ff;margin-top:12px;line-height:1.8}
+.st-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed #eef0f5}
+.st-row:last-child{border-bottom:0}
+.st-badge{font-size:12px;font-weight:700;border-radius:7px;padding:1px 8px;white-space:nowrap;flex:none}
+.st-badge.ok{background:#e7f8f1;color:#047857}
+.st-badge.bad{background:#fdeaea;color:#b91c1c}
+.st-badge.skip{background:#f1f3f8;color:#6b7280}
+.st-name{font-weight:600;width:132px;flex:none;font-size:13px}
+.st-body{flex:1;min-width:0}
+.st-val{color:#4b5563;font-size:12.5px;word-break:break-all}
+.st-purpose{font-size:11.5px;color:var(--muted);margin-top:2px}
+body.dark .st-row{border-color:#222c42}
+body.dark .st-val{color:#b7c0d4}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><span class="logo">m</span><span>mnemo<small>记忆库管理面板</small></span></div>
+  <nav class="tabs">
+    <button class="tab active" data-view="overview">总览</button>
+    <button class="tab" data-view="memories">记忆浏览</button>
+    <button class="tab" data-view="search">检索</button>
+    <button class="tab" data-view="write">写入</button>
+    <button class="tab" data-view="ops">运营</button>
+    <button class="tab" data-view="selftest">自检反馈</button>
+    <button class="tab" data-view="model">模型</button>
+    <button class="tab" data-view="maintain">维护</button>
+  </nav>
+  <div class="spacer"></div>
+  <a class="btn small" id="goStar" href="/" style="text-decoration:none" title="进站首页那张 3D 星图">✦ 回星图</a>
+  <span class="pill" id="connPill"><i class="dot"></i><span id="connText">连接中</span></span>
+  <button class="btn ghost small" id="themeBtn">暗色</button>
+  <button class="btn ghost small" id="authBtn">令牌</button>
+  <a class="btn ghost small" href="/who" target="_blank" rel="noopener" style="text-decoration:none">谁在用（调用留痕）</a>
+  <a class="btn ghost small" href="/help" target="_blank" rel="noopener" style="text-decoration:none">说明书</a>
+  <button class="btn small" id="refreshBtn">刷新</button>
+</header>
+
+<main>
+  <!-- 总览 -->
+  <section class="view active" id="view-overview">
+    <div id="degradeBanner"></div>
+    <div class="stats" id="statCards"></div>
+    <div class="grid2">
+      <div class="card pad">
+        <h2>类型分布</h2>
+        <div id="kindDist"></div>
+        <h3>作用域分布</h3>
+        <div id="scopeDist"></div>
+      </div>
+      <div class="card pad">
+        <h2>关系网络</h2>
+        <div id="edgeDist"></div>
+        <h3>运行环境</h3>
+        <div id="envInfo" class="small"></div>
+      </div>
+    </div>
+    <div class="grid2" style="margin-top:12px">
+      <div class="card pad">
+        <h2>隐私档位</h2>
+        <p class="hint">来自 /v1/stats 的 vis 块。「两套账不一致」＝库内标签与 /data/vis 清单对不上，<b>不代表隐私在漏</b>：判定里 owner 优先、sealed 整条挡，装载时还会剔除清单交集。</p>
+        <div id="visBars"></div>
+      </div>
+      <div class="card pad">
+        <h2>遗忘引擎</h2>
+        <p class="hint">来自 /v1/stats 的 forgetting 块。容量 used 已排除 bench: 与 ext: 前缀，只算生产身。</p>
+        <div id="forgetInfo" class="small"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 记忆浏览 -->
+  <section class="view" id="view-memories">
+    <div class="card pad">
+      <div class="toolbar">
+        <label class="field">作用域
+          <select id="fScope"><option value="">全部</option></select>
+        </label>
+        <label class="field">类型
+          <select id="fKind"><option value="">全部</option></select>
+        </label>
+        <label class="field">状态
+          <select id="fState">
+            <option value="active">active（活跃）</option>
+            <option value="cold">cold（冷却）</option>
+            <option value="archived">archived（归档）</option>
+            <option value="">全部（active+cold）</option>
+          </select>
+        </label>
+        <label class="field">每页
+          <select id="fLimit">
+            <option>30</option><option selected>50</option><option>100</option><option>200</option>
+          </select>
+        </label>
+        <div class="spacer"></div>
+        <button class="btn" id="listRefresh">刷新列表</button>
+      </div>
+      <div class="batchbar" id="batchBar">
+        <b id="batchCount">已选 0 条</b>
+        <button class="btn small" onclick="batch('pin', true)">置顶</button>
+        <button class="btn small" onclick="batch('pin', false)">取消置顶</button>
+        <button class="btn small" onclick="batchScope()">改作用域</button>
+        <button class="btn small" onclick="batch('importance', 0.9)">升到重要 0.9</button>
+        <button class="btn small danger" onclick="batch('forget')">软删除</button>
+        <button class="btn ghost small" onclick="clearSel()">取消选择</button>
+      </div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th style="width:30px"><input type="checkbox" id="selAll"></th>
+            <th style="width:74px">状态</th><th style="width:70px">类型</th><th>标题 / 摘要</th>
+            <th style="width:110px">作用域</th><th style="width:88px">重要性</th><th style="width:78px">保持度</th>
+            <th style="width:118px">更新时间</th><th style="width:56px">访问</th>
+          </tr></thead>
+          <tbody id="memBody"><tr><td colspan="9" class="empty">加载中…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="small" id="pageInfo">—</span>
+        <button class="btn small" id="prevPage">上一页</button>
+        <button class="btn small" id="nextPage">下一页</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 检索 -->
+  <section class="view" id="view-search">
+    <div class="card pad">
+      <div class="searchbox">
+        <input id="qInput" placeholder="混合检索：语义 + 全文 + 时间近因 + 重要性 + 图扩散（如「A股尾盘选股 盈亏口径」）"
+               style="border:1px solid var(--line);border-radius:10px;padding:9px 12px">
+        <select id="qMode" class="btn" style="padding:8px 10px">
+          <option value="hybrid">hybrid（混合检索）</option><option value="vector">vector（向量检索）</option><option value="keyword">keyword（字词检索）</option>
+        </select>
+        <select id="qK" class="btn" style="padding:8px 10px"><option>5</option><option selected>8</option><option>20</option><option>50</option></select>
+        <select id="qKind" class="btn" style="padding:8px 10px"><option value="">全部类型</option></select>
+        <button class="btn primary" id="qGo">检索</button>
+      </div>
+      <div class="chips" id="recentChips"></div>
+      <p class="hint">结果按 RRF 融合分排序；点任意一条可打开详情、编辑、反馈或联想。</p>
+      <div class="results" id="qResults"></div>
+    </div>
+  </section>
+
+  <!-- 写入 -->
+  <section class="view" id="view-write">
+    <div class="card pad">
+      <h2>写入一条记忆</h2>
+      <div class="grid2">
+        <label class="field">作用域 scope<input id="wScope" value="default"></label>
+        <label class="field">类型 kind
+          <select id="wKind"></select>
+        </label>
+      </div>
+      <label class="field" style="margin-top:10px">标题（可留空，自动取首句）<input id="wTitle"></label>
+      <label class="field" style="margin-top:10px">正文
+        <textarea id="wContent" placeholder="一条能被未来复用的长期记忆：结论、口径、命令、偏好…"></textarea>
+      </label>
+      <div class="grid3" style="margin-top:10px">
+        <label class="field">标签（逗号分隔）<input id="wTags" placeholder="nas,dsh"></label>
+        <label class="field">重要性 0-1（可留空自动评估）<input id="wImp" placeholder="0.7"></label>
+        <div class="chk" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="wPin"> 置顶（免疫遗忘）</div>
+      </div>
+      <div class="actions">
+        <button class="btn primary" id="wSubmit">写入记忆</button>
+        <button class="btn" id="wClear">清空</button>
+      </div>
+      <pre class="out" id="wOut" style="display:none"></pre>
+    </div>
+  </section>
+
+  <!-- 运营 -->
+  <section class="view" id="view-ops">
+    <div class="ops-grid">
+      <div class="card pad">
+        <h2>写入时间线</h2>
+        <div class="chart" id="timelineChart"><div class="empty">加载中…</div></div>
+        <div class="chart-x" id="timelineX"></div>
+      </div>
+      <div class="card pad">
+        <h2>状态分布</h2>
+        <div id="stateBars"></div>
+        <h3>标签</h3>
+        <div class="rank" id="tagRank"></div>
+      </div>
+    </div>
+    <div class="ops-grid" style="margin-top:12px">
+      <div class="card pad">
+        <h2>高频实体</h2>
+        <p class="hint">实体抽取偏弱是这套引擎已知的短板，这里只用来看主题倾向，不能当精确索引。</p>
+        <div class="rank" id="entRank"></div>
+      </div>
+      <div class="card pad">
+        <h2>冲突待复核</h2>
+        <p class="hint">巩固时判定的矛盾关系；点任一条可直接打开对应记忆，人工确认后再决定保留哪边。</p>
+        <div id="conflictList"></div>
+      </div>
+      <div class="card pad">
+        <h2>记忆重复待办</h2>
+        <p class="hint">判官判为重复、但暂时不能自动合并的条目。<b>待定</b>＝还在合并冷却期，到点由调度器自动归并；<b>要人定</b>＝置顶／重要度免疫／文档类，必须人工选一边。</p>
+        <div id="dupList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 维护 -->
+  <section class="view" id="view-maintain">
+    <div class="grid2">
+      <div class="card pad">
+        <h2>巩固与遗忘</h2>
+        <p class="hint">巩固会聚类生成洞察、消解冲突、晋升程序性记忆；遗忘按保持度分级（活跃 active → 冷却 cold → 归档 archive → 清除 purge）。</p>
+        <div class="actions">
+          <button class="btn primary" id="mGrow">立即巩固（合并整理）</button>
+          <button class="btn" id="mGcPre">遗忘分级预览</button>
+          <button class="btn danger" id="mGcApply">应用遗忘分级</button>
+        </div>
+        <div class="actions">
+          <button class="btn" id="mBackfill">重建向量索引</button>
+          <button class="btn" id="mExport">导出全量 NDJSON</button>
+        </div>
+        <pre class="out" id="mOut" style="display:none"></pre>
+      </div>
+      <div class="card pad">
+        <h2>策略参数</h2>
+        <p class="hint">在线改写后立即生效，写入 policy 表；保持度半衰期一类参数会直接影响遗忘速度。</p>
+        <div class="tablewrap" style="max-height:420px">
+          <table class="policy-table"><thead><tr><th style="width:200px">键</th><th>当前值</th><th style="width:76px">修改</th></tr></thead>
+          <tbody id="policyBody"><tr><td colspan="3" class="empty">加载中…</td></tr></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 自检与反馈 -->
+  <section class="view" id="view-selftest">
+    <div class="st-hero">
+      <h2>自检：这台机器到底跑得怎么样？</h2>
+      <p>12 项检查，约 20 秒。结果用来判断"要不要修、修哪里"，<b>不会带走你的记忆内容</b>。
+         自检只做只读查询，唯一会写库的一步是"写一条测试记录再立刻删掉"，界面上会写清楚。</p>
+      <button class="bigbtn" id="btnSelftest">开始自检</button>
+      <button class="bigbtn ghostbig" id="btnReport" style="display:none">上传到 GitHub（可选）</button>
+      <div class="st-note" id="stNote"></div>
+    </div>
+
+    <div class="card pad" style="margin-top:14px">
+      <h2>结果 <span class="small" id="stSummary" style="font-weight:400"></span></h2>
+      <p class="hint">绿色通过、红色要看、灰色是"这台机器测不了"（原因写在后面）。每项都带一句"目的"——它测的是哪件真事。</p>
+      <div id="stList"><div class="empty">还没跑。点上面那个大按钮。</div></div>
+      <div class="actions" style="margin-top:14px;display:none" id="stActions">
+        <button class="btn" id="btnPreview">查看将要上传的内容</button>
+        <button class="btn" id="btnSave">保存到本地文件</button>
+        <button class="btn ghost" id="btnCopy">复制结果</button>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h2>上传会带什么</h2>
+      <p class="hint">默认只带数字：版本号、耗时、条数、体积。下面两项默认<b>不勾</b>，勾了才带。</p>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="ckSys"> 附带系统信息（CPU 核数、内存、屏幕、浏览器）</label>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="ckSize"> 附带库规模明细（各类记忆条数、体积拆解）</label>
+      <p class="hint" style="margin-top:10px">永远不会带：记忆正文、标题、标签、你问过的话、访问令牌、你的电脑用户名、文件完整路径。</p>
+    </div>
+  </section>
+
+  <!-- 模型 -->
+  <section class="view" id="view-model">
+    <div class="card pad">
+      <h2>现在在用什么 <span class="small" id="mTopInfo" style="font-weight:400"></span></h2>
+      <p class="hint">这里有两个完全不同的"模型"，别混：<b>语言模型</b>只管判得准不准（分诊、判重、摘要、提炼），
+        换它很轻，保存就生效；<b>向量模型</b>决定"能不能搜到"，换它等于把全库重新编码一遍。</p>
+      <div id="modelCards"><div class="empty">加载中…</div></div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h2>语言模型</h2>
+      <p class="hint">两种用法：<b>线上</b>＝租一个（填服务地址、密钥、模型名）；<b>线下</b>＝自己电脑上跑的
+        Ollama / LM Studio，地址填 <span class="mono">127.0.0.1</span>，全程不出网。点下面的预设会自动填好地址。</p>
+      <div class="toolbar" id="presetBar" style="flex-wrap:wrap;gap:6px"></div>
+      <div id="presetDoc" class="hint" style="margin-top:6px"></div>
+
+      <div class="toolbar" style="margin-top:12px;align-items:flex-end">
+        <label class="field" style="flex:1;min-width:260px">服务地址
+          <input id="mBase" placeholder="https://api.deepseek.com/v1 或 http://127.0.0.1:11434/v1">
+        </label>
+        <label class="field" style="flex:1;min-width:180px">模型名
+          <input id="mModel" placeholder="deepseek-chat / qwen2.5:7b-instruct">
+        </label>
+      </div>
+      <div class="toolbar" style="margin-top:8px;align-items:flex-end">
+        <label class="field" style="flex:1;min-width:220px">密钥（线上才需要）
+          <input id="mKey" type="password" autocomplete="off" placeholder="留空＝沿用已保存的那个">
+        </label>
+        <label class="chk" style="margin-bottom:8px"><input type="checkbox" id="mClearKey"> 清空已保存的密钥</label>
+        <div class="spacer"></div>
+        <button class="btn" id="mTest">测试连接</button>
+        <button class="btn" id="mList">拉取模型清单</button>
+        <button class="btn primary" id="mSave">保存并立即生效</button>
+      </div>
+      <div class="small" id="mResult" style="margin-top:10px"></div>
+      <div class="small" id="mPickWrap" style="margin-top:8px"></div>
+      <div class="toolbar" style="margin-top:12px">
+        <button class="btn ghost" id="mOff">关闭模型（不出网）</button>
+        <span class="hint" style="margin:0">关闭后四个模块都走本地规则回退，检索照常，只是判得粗一些。</span>
+      </div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px">
+      <h2>向量模型</h2>
+      <p class="hint">只能换<b>本机目录里已经有的</b>模型（要求：有 config.json、有 .onnx、有 tokenizer.json）。
+        维度变了就必须删表重建并全库重编码——按钮上会写清楚预计要多久。</p>
+      <div class="tablewrap" style="max-height:320px">
+        <table><thead><tr><th>模型</th><th style="width:70px">维度</th><th style="width:86px">体积</th>
+          <th>状态</th><th style="width:110px">操作</th></tr></thead>
+          <tbody id="embBody"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody></table>
+      </div>
+      <div class="toolbar" style="margin-top:10px">
+        <button class="btn" id="embRefresh">重新扫描目录</button>
+        <div class="spacer"></div>
+        <span class="small" id="embJob"></span>
+      </div>
+      <div class="small" id="embResult" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card pad" style="margin-top:12px;border:1px solid var(--bad)">
+      <h2 style="color:var(--bad)">线上向量模型（会把正文发出去）</h2>
+      <p class="hint" style="margin-top:4px">
+        这一块默认关闭。<b>打开之后，每一条记忆的正文都会发给下面这个服务商</b>去算向量——这是本库唯一会让内容离开这台机器的地方。
+        标题、标签、作用域、来源这些<b>不发</b>，只发正文。开通前先想清楚三件事：
+      </p>
+      <ul class="hint" style="margin:6px 0 10px 18px">
+        <li>对方能看到你写下的每一句话（包括隐私、家人、地址、健康）；</li>
+        <li>免费/公共额度通常约定"可用于改进服务"，私人内容不要用它；</li>
+        <li>断网或额度用完时，检索会退化成字面匹配——不会崩，但会变笨。</li>
+      </ul>
+      <p class="hint">可以随时切回本地模型，代价是全库重编码一次（同上面那张表）。</p>
+
+      <div class="toolbar" style="margin-top:10px;align-items:flex-end">
+        <label class="field" style="flex:1;min-width:240px">服务地址
+          <input id="hBase" placeholder="https://api.siliconflow.cn/v1">
+        </label>
+        <label class="field" style="flex:1;min-width:160px">模型名
+          <input id="hModel" placeholder="BAAI/bge-m3">
+        </label>
+      </div>
+      <div class="toolbar" style="margin-top:8px;align-items:flex-end">
+        <label class="field" style="flex:1;min-width:200px">密钥
+          <input id="hKey" type="password" autocomplete="off" placeholder="只存在本机 data/embed.json">
+        </label>
+        <div class="spacer"></div>
+        <button class="btn" id="hTest">试一条（拿维度）</button>
+      </div>
+      <div class="small" id="hResult" style="margin-top:8px"></div>
+
+      <div style="margin-top:12px;padding:10px;border:1px dashed var(--line);border-radius:8px">
+        <label class="chk"><input type="checkbox" id="hAgree"> 我知道并同意：这条库里的正文会发给上面这个服务商</label>
+        <div class="toolbar" style="margin-top:8px">
+          <label class="field" style="width:180px">确认词
+            <input id="hConsent" placeholder="同意外发">
+          </label>
+          <button class="btn danger" id="hGo">开通并重建</button>
+          <span class="hint" style="margin:0">要同时勾选 + 手输「同意外发」才生效</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 详情抽屉 -->
+<div id="drawer">
+  <div class="mask" onclick="closeDetail()"></div>
+  <div class="detail">
+    <div class="dhead">
+      <div style="flex:1;min-width:0">
+        <div id="dTitle" style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">—</div>
+        <div class="id" id="dId">—</div>
+      </div>
+      <button class="btn small" onclick="copyId()">复制 ID</button>
+      <button class="btn small" onclick="copyFull()">复制全文</button>
+      <button class="btn small" onclick="openHistory()">历史版本</button>
+      <button class="btn ghost small" onclick="closeDetail()">关闭</button>
+    </div>
+    <div class="dbody" id="dBody"></div>
+  </div>
+</div>
+
+<!-- 历史版本 -->
+<div class="modal" id="histModal" onclick="if(event.target===this)closeHistory()">
+  <div class="box" style="width:min(760px,94vw);max-height:82vh;overflow:auto">
+    <div style="display:flex;align-items:center;margin-bottom:10px;gap:10px">
+      <div style="flex:1"><b>历史版本</b> <span class="small" id="histSub" style="color:#6b7280"></span></div>
+      <button class="btn ghost small" onclick="closeHistory()">关闭</button>
+    </div>
+    <div id="histBody"><div class="empty">加载中…</div></div>
+  </div>
+</div>
+
+<!-- Token 模态 -->
+<div class="modal" id="tokenModal">
+  <div class="box">
+    <h2 style="font-size:16px">连接 mnemo</h2>
+    <p class="hint">面板只在前端保存 Token（localStorage），所有请求直接打当前站点。Token 就是部署时写在 <span class="mono">.env</span> 里的 MNEMO_TOKEN。</p>
+    <label class="field" style="margin-top:10px">Bearer Token（访问令牌）
+      <input id="tokenInput" placeholder="32 位十六进制串" autocomplete="off">
+    </label>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn primary" id="tokenSave">保存并测试</button>
+      <button class="btn ghost" onclick="document.getElementById('tokenModal').classList.remove('open')">取消</button>
+    </div>
+    <div class="hint" id="tokenMsg"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- 自检结果预览：上传前必须让人看见"将要发出去的原文" -->
+<div class="modal" id="stModal" onclick="if(event.target===this)closeStPreview()">
+  <div class="box" style="width:min(820px,94vw);max-height:86vh;overflow:auto">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <div style="flex:1"><b>将要上传的内容</b> <span class="small">— 下面这份就是全部，多一个字都不会发</span></div>
+      <button class="btn ghost small" onclick="closeStPreview()">关闭</button>
+    </div>
+    <pre class="out" id="stPreviewBody" style="max-height:none"></pre>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn primary" id="btnUploadConfirm">确认上传到 GitHub</button>
+      <button class="btn" onclick="stSave('改主意了就存本地')">只存本地，不传</button>
+    </div>
+    <div class="hint" id="stPreviewHint"></div>
+  </div>
+</div>
+
+<script>
+/* 面板可以被三种方式托管，接口根由宿主注入：
+   1) mnemo 容器内 /panel           → API_ROOT 为空，直接打 /v1
+   2) NAS Web Station 的 api.php 代理 → API_ROOT = "api.php?path="
+   3) 本地 tools/panel_server.py     → API_ROOT 为空（同源代理） */
+window.MNEMO_API_ROOT = window.MNEMO_API_ROOT || "";
+const KINDS = ["fact","preference","rule","identity","procedure","insight","doc","event"];
+const state = { token: "", stats: null, list: {limit:50, offset:0, total:0}, filters: {}, current: null };
+let qTokenFromUrl = null;
+
+(function initToken(){
+  const u = new URLSearchParams(location.search).get("token");
+  if (u) { state.token = u; localStorage.setItem("mnemo_token", u); qTokenFromUrl = u; }
+  else state.token = localStorage.getItem("mnemo_token") || "";
+})();
+
+/* ---------------- 工具 ---------------- */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtDate(s){
+  if(!s) return "—";
+  const d = new Date(s); if (isNaN(d)) return esc(s);
+  const p = n => String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function bytes(n){
+  if(!n) return "0 B";
+  const u=["B","KB","MB","GB"]; let i=0, v=n;
+  while(v>=1024 && i<u.length-1){ v/=1024; i++; }
+  return (v>=10||i===0?v.toFixed(0):v.toFixed(1))+" "+u[i];
+}
+function toast(msg, kind){
+  const el = document.createElement("div");
+  el.className = "toast " + (kind||"");
+  el.textContent = msg;
+  document.getElementById("toast").appendChild(el);
+  setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .25s"; setTimeout(()=>el.remove(),260); }, 2600);
+}
+function showOut(id, obj){
+  const el = document.getElementById(id); el.style.display="block";
+  el.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+}
+function conn(ok, text){
+  document.querySelector("#connPill .dot").style.background = ok ? "var(--ok)" : "var(--bad)";
+  document.getElementById("connText").textContent = text;
+}
+
+/* ---------------- API ---------------- */
+async function api(path, {method="GET", body=null, timeout=60000, raw=false} = {}){
+  const root = window.MNEMO_API_ROOT || "";
+    // 代理模式（PHP / 本地）把完整路径编码进参数；直连模式直接用相对路径
+  const url = root ? root + encodeURIComponent(path) : path;
+  const opt = {method, headers:{"Accept":"application/json"}};
+  if (state.token){
+    opt.headers["Authorization"] = "Bearer " + state.token;
+    opt.headers["X-Mnemo-Token"] = state.token;   // 兜底：某些 Apache/PHP 会丢弃 Authorization 头
+  }
+  if (body !== null){ opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
+  const ctrl = new AbortController();
+  const timer = setTimeout(()=>ctrl.abort(), timeout);
+  opt.signal = ctrl.signal;
+  let resp;
+  try { resp = await fetch(url, opt); }
+  catch(e){ clearTimeout(timer); throw new Error(e.name === "AbortError" ? "请求超时" : "网络不可达"); }
+  clearTimeout(timer);
+  if (resp.status === 401){ openToken("Token 无效或未填，请重新输入"); throw new Error("401 未授权"); }
+  if (!resp.ok){
+    let detail = await resp.text();
+    try { detail = JSON.parse(detail).detail || detail; } catch(e){}
+    throw new Error(`${resp.status} ${detail}`.slice(0,180));
+  }
+  if (raw) return resp;
+  const txt = await resp.text();
+  try { return txt ? JSON.parse(txt) : {}; } catch(e){ return {raw: txt}; }
+}
+
+/* ---------------- 视图切换 ---------------- */
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+    document.getElementById("view-" + t.dataset.view).classList.add("active");
+    if (t.dataset.view === "overview") loadStats();
+    if (t.dataset.view === "memories") loadList();
+    if (t.dataset.view === "ops") loadOps();
+    if (t.dataset.view === "model") loadModel();
+    if (t.dataset.view === "maintain") { loadPolicy(); }
+  };
+});
+
+/* ---------------- 总览 ---------------- */
+function statCard(k, v, sub, ratio){
+  return `<div class="stat"><div class="k">${esc(k)}</div><div class="v">${v}${sub?`<small>${esc(sub)}</small>`:""}</div>
+    ${ratio==null?"":`<div class="bar" style="margin-top:9px"><i style="width:${Math.max(2,Math.min(100,ratio*100))}%"></i></div>`}</div>`;
+}
+/* 降级横幅（2026-12-12 发布审计）
+   背景：没装向量模型时 /health 只是 embed_quality=degraded-hash，面板原来只有小字
+   "hash-ngram-512 · degraded-hash"。给完全不懂电脑的人看，那串等于没说。
+   这里把"现在会怎样 / 怎么修 / 不修也能用"三句话说全，并给一个可复制的命令。 */
+/* 复制命令。为什么不用 navigator.clipboard 一把梭：局域网走 http 时不是安全上下文，
+   navigator.clipboard 直接是 undefined，点"复制"会抛 TypeError——而"局域网 http"恰恰是本产品的常态。
+   所以有 clipboard 就用，没有就退回临时 textarea + execCommand。 */
+function copyCmd(btn){
+  const t = btn.dataset.cmd || "";
+  const fallback = () => {
+    const ta = document.createElement("textarea");
+    ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? "命令已复制" : "请手动选中命令复制");
+  };
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(t).then(()=>toast("命令已复制")).catch(fallback);
+  } else fallback();
+}
+
+function renderDegradeBanner(s){
+  const box = document.getElementById("degradeBanner");
+  if (!box) return;
+  const q = String(s.embed_quality || "");
+  const noModel = q.includes("degraded");
+  const noVec = (s.vector_backend || "") !== "sqlite-vec";
+  if (!noModel && !noVec){ box.innerHTML = ""; return; }
+  const items = [];
+  if (noModel) items.push({
+    cmd: "python scripts/fetch_model.py --dest models",
+    why: "还没装中文向量模型：现在能搜，但换个说法就找不到（只按字面和哈希比）。装完重启服务即可，约 24MB。",
+  });
+  if (noVec) items.push({
+    cmd: "pip install sqlite-vec",
+    why: "向量索引没启用（sqlite-vec 没装上）：检索在扫全表，记忆上万条后会明显变慢。",
+  });
+  box.innerHTML = items.map(it=>`
+    <div class="card pad" style="border-left:4px solid var(--warn);margin-bottom:12px;background:#fffbeb">
+      <div style="font-weight:700;margin-bottom:4px">⚠ ${esc(it.why)}</div>
+      <div class="small" style="margin-top:6px">在仓库目录执行：</div>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+        <code class="mono" style="background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 9px">${esc(it.cmd)}</code>
+        <button class="btn small" data-cmd="${esc(it.cmd)}" onclick="copyCmd(this)">复制</button>
+      </div>
+      <div class="small" style="margin-top:6px">不修也能继续用，只是搜得笨/慢——这条不是错误，是提醒。</div>
+    </div>`).join("");
+}
+
+async function loadStats(){
+  try{
+    const s = await api("/v1/stats");
+    state.stats = s; conn(true, "已连接");
+    REPORT_REPO = (s.report_repo || "").trim();   // 上传目标由服务端 data/report_repo.txt 决定
+    renderDegradeBanner(s);
+    const c = s.counts || {};
+    const total = Object.values(c).reduce((a,b)=>a+b,0);
+    const active = c.active||0, cold=c.cold||0, arch=c.archive||0;
+    const edges = Object.values(s.edges||{}).reduce((a,b)=>a+b,0);
+    document.getElementById("statCards").innerHTML =
+      statCard("记忆总数", total, "条") +
+      statCard("活跃 / 冷却 / 归档", `${active} / ${cold} / ${arch}`, "", total?active/total:0) +
+      statCard("平均保持度", (s.avg_retention??0).toFixed(3), "", s.avg_retention) +
+      statCard("关联边", edges, "条") +
+      statCard("库体积", bytes(s.db_bytes)) +
+      statCard("向量后端", esc(s.vector_backend||"—"), esc(s.embed_model||""));
+
+    const kind = s.by_kind||{}, scope = s.by_scope||{};
+    const maxK = Math.max(1,...Object.values(kind));
+    document.getElementById("kindDist").innerHTML = Object.entries(kind).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+      `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px">
+        <span><span class="tag kind">${esc(k)}</span></span><b>${v}</b></div>
+        <div class="bar" style="margin-top:3px"><i style="width:${v/maxK*100}%"></i></div></div>`).join("") || `<div class="empty">—</div>`;
+    const maxS = Math.max(1,...Object.values(scope));
+    document.getElementById("scopeDist").innerHTML = Object.entries(scope).sort((a,b)=>b[1]-a[1]).slice(0,12).map(([k,v])=>
+      `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px">
+        <span>${esc(k)}</span><b>${v}</b></div>
+        <div class="bar" style="margin-top:3px"><i style="width:${v/maxS*100}%;background:linear-gradient(90deg,#7c3aed,#06b6d4)"></i></div></div>`).join("") || `<div class="empty">—</div>`;
+
+    document.getElementById("edgeDist").innerHTML = Object.entries(s.edges||{}).sort((a,b)=>b[1]-a[1]).map(([k,v])=>
+      `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #eef0f5">
+        <span class="tag rel">${esc(k)}</span><b>${v}</b></div>`).join("") || `<div class="empty">—</div>`;
+
+    /* 索引健康（2026-12-10 S22）：stats.index_health 里一直有，面板不显示，等于没有。
+       幽灵行 = 索引里有、记忆已删；非 0 不是故障，是"删条不落索引"的既定取舍，下一轮 gc 自愈。
+       所以这里只说事实 + 一句解释，不标红——标红会让人以为坏了去动它。 */
+    const _ih = s.index_health;
+    const _ihLine = !_ih ? `<div>索引：<span class="mono">stats 未返回 index_health</span></div>` : (() => {
+      const g = (Number(_ih.fts_ghost)||0) + (Number(_ih.vec_ghost)||0);
+      const cls = _ih.ok ? "ok" : "warn";
+      const extra = _ih.ok ? "" : ` · <span style="color:#b45309">下一轮 gc 自愈，不用管</span>`;
+      return `<div>索引：<span class="tag ${cls}">${_ih.ok?"一致":"有待清理"}</span>
+        <span class="mono">fts ${_ih.fts_rows??"—"} / vec ${_ih.vec_rows??"—"}</span>
+        · 幽灵行 <span class="mono">${g}</span>${extra}</div>`;
+    })();
+    document.getElementById("envInfo").innerHTML = `
+      <div>库文件：<span class="mono">${esc(s.db_path||"—")}</span></div>
+      <div>向量：<span class="mono">${esc(s.embed_model||"—")}</span> · ${esc(s.embed_quality||"")} · <span class="mono">${esc(s.vector_backend||"—")}</span></div>
+      <div>schema：${esc(s.schema_version||"—")} · 待巩固写入：${s.writes_since_grow??0}</div>
+      ${_ihLine}
+      <div>上次巩固：${fmtDate(s.last_grow)}</div>
+      <div>上次遗忘：${fmtDate(s.last_gc)}</div>`;
+    const vb = document.getElementById("visBars");
+    if (vb){
+      const v = s.vis;
+      if (!v){ vb.innerHTML = `<div class="empty">stats 未返回 vis 块</div>`; }
+      else {
+        const lv = v.by_level || {};
+        const maxL = Math.max(1, ...Object.values(lv));
+        const bars = Object.entries(lv).sort((a,b)=>b[1]-a[1]).map(([k,n])=>
+          `<div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px">
+            <span><span class="tag kind">${esc(k)}</span></span><b>${n}</b></div>
+            <div class="bar" style="margin-top:3px"><i style="width:${n/maxL*100}%"></i></div></div>`).join("");
+        const lc = v.list_counts || {};
+        const ls = v.list_stale || {};
+        vb.innerHTML = bars + `<div style="margin-top:10px;padding-top:8px;border-top:1px dashed #eef0f5;font-size:12.5px;line-height:1.9">
+          <div>清单行数：sealed <b>${lc.sealed ?? "—"}</b> · owner <b>${lc.owner ?? "—"}</b>
+            <span class="tag" title="清单里指向已删除/归档记忆的过期 id，不影响封条生效，属维护噪音">清单过期 id ${ls.sealed ?? 0}</span></div>
+          <div>双标签 <b>${v.overlap_owner_sealed ?? "—"}</b> · 仅标签封 <b>${v.tag_only_sealed ?? "—"}</b> · 仅清单封 <b>${v.list_only_sealed ?? "—"}</b> · 清单交集 <b>${v.sealed_in_owner_list ?? "—"}</b></div>
+          <div style="margin-top:4px">${v.ok ? `<span class="tag">两套账一致</span>` : `<span class="tag kind">两套账不一致</span>`}</div>
+        </div>`;
+      }
+    }
+    const fb = document.getElementById("forgetInfo");
+    if (fb){
+      const f = s.forgetting;
+      if (!f || !Object.keys(f).length){ fb.innerHTML = `<div class="empty">stats 未返回 forgetting 块</div>`; }
+      else {
+        const cap = f.capacity || {};
+        const d = (f.last_gc && f.last_gc.detail) || {};
+        fb.innerHTML = `
+          <div>模式 <b>${esc(f.mode||"—")}</b> · 冷却 ≤ ${f.cold_threshold ?? "—"} · 归档 ≤ ${f.archive_threshold ?? "—"} · 免疫 ≥ ${f.immunity_importance ?? "—"}</div>
+          <div>容量 <b>${cap.used ?? "—"}</b> / ${cap.max_active ?? "—"}（豁免 ${cap.exempt_bench_ext ?? "—"}，占比 ${((cap.ratio??0)*100).toFixed(1)}%）</div>
+          <div>上次遗忘 ${fmtDate(f.last_gc_at)}（${(f.hours_since_gc??0).toFixed(1)} 小时前）· 下次到期 ${fmtDate(f.next_due_at)}</div>
+          <div style="margin-top:6px">上轮明细：冷 ${d.cold??0} · 归档 ${d.archived??0} · 清除 ${d.purged??0} · 容量淘汰 ${d.capacity_deleted??0} · 清边 ${d.dead_edges??0} · 剪轨迹 ${d.trace_pruned??0}</div>`;
+      }
+    }
+    fillSelects(s);
+  }catch(e){ conn(false, "未连接"); toast("读取状态失败：" + e.message, "bad"); }
+}
+function fillSelects(s){
+  const sc = document.getElementById("fScope"), kd = document.getElementById("fKind"), wk = document.getElementById("wKind");
+  const scopeVals = Object.keys(s.by_scope||{}).sort();
+  const curScope = sc.value, curKind = kd.value;
+  sc.innerHTML = `<option value="">全部</option>` + scopeVals.map(v=>`<option>${esc(v)}</option>`).join("");
+  sc.value = curScope;
+  kd.innerHTML = `<option value="">全部</option>` + (Object.keys(s.by_kind||{}).length?Object.keys(s.by_kind):KINDS).map(v=>`<option>${esc(v)}</option>`).join("");
+  kd.value = curKind;
+  wk.innerHTML = KINDS.map(v=>`<option>${esc(v)}</option>`).join("");
+  const qk = document.getElementById("qKind");
+  if (qk && qk.options.length <= 1){
+    qk.innerHTML = `<option value="">全部类型</option>` + KINDS.map(v=>`<option>${esc(v)}</option>`).join("");
+  }
+}
+
+/* ---------------- 聚合接口（NAS Web 版走 agg.php，容器内走 /v1/panel） ---------------- */
+const AGG_BASE = window.MNEMO_AGG || "";
+async function agg(query){
+  const headers = {"Accept":"application/json", "X-Mnemo-Token": state.token} ;
+  if (state.token) headers["Authorization"] = "Bearer " + state.token;
+  let url;
+  if (AGG_BASE){
+    url = AGG_BASE + query;
+  } else {
+    const [part, ...rest] = query.split("&");
+    url = "/v1/panel/" + encodeURIComponent(part) + (rest.length ? "?" + rest.join("&") : "");
+  }
+  const resp = await fetch(url, {headers});
+  if (resp.status === 404) throw new Error("当前托管方式没有聚合接口：" + url);
+  if (resp.status === 401) { openToken("Token 无效"); throw new Error("401"); }
+  if (!resp.ok) throw new Error("聚合接口 " + resp.status);
+  return resp.json();
+}
+
+/* ---------------- 列表 ---------------- */
+const sel = new Set();
+function updateBatchBar(){
+  const bar = document.getElementById("batchBar");
+  document.getElementById("batchCount").textContent = `已选 ${sel.size} 条`;
+  bar.classList.toggle("on", sel.size > 0);
+}
+function toggleSel(cb){
+  const id = cb.dataset.id;
+  if (cb.checked) sel.add(id); else sel.delete(id);
+  updateBatchBar();
+}
+function clearSel(){ sel.clear(); updateBatchBar(); document.querySelectorAll(".rowchk").forEach(c=>c.checked=false); const a=document.getElementById("selAll"); if(a) a.checked=false; }
+async function batch(kind, val){
+  const ids = [...sel];
+  if (!ids.length) return;
+  if (kind === "forget" && !confirm(`软删除 ${ids.length} 条记忆？会保留墓碑，可在数据库层面恢复。`)) return;
+  let done = 0, fail = 0;
+  for (const id of ids){
+    try{
+      if (kind === "forget") await api("/v1/memories/" + encodeURIComponent(id) + "?hard=false", {method:"DELETE"});
+      else if (kind === "pin") await api("/v1/memories/" + encodeURIComponent(id), {method:"PATCH", body:{pinned: !!val}});
+      else if (kind === "importance") await api("/v1/memories/" + encodeURIComponent(id), {method:"PATCH", body:{importance: val}});
+      done++;
+    }catch(e){ fail++; }
+  }
+  toast(`批量完成 ${done} 条${fail ? `，失败 ${fail} 条` : ""}`, fail ? "bad" : "ok");
+  clearSel(); loadList(); loadStats();
+}
+async function batchScope(){
+  const ids = [...sel];
+  if (!ids.length) return;
+  const scope = prompt("批量改到哪个作用域？", "");
+  if (!scope) return;
+  let done = 0, fail = 0;
+  for (const id of ids){
+    try{ await api("/v1/memories/" + encodeURIComponent(id), {method:"PATCH", body:{scope}}); done++; }
+    catch(e){ fail++; }
+  }
+  toast(`改作用域 ${done} 条${fail ? `，失败 ${fail}` : ""}`, fail ? "bad" : "ok");
+  clearSel(); loadStats(); loadList();
+}
+document.getElementById("selAll").onchange = (e)=>{
+  document.querySelectorAll(".rowchk").forEach(c=>{ c.checked = e.target.checked; if (e.target.checked) sel.add(c.dataset.id); else sel.delete(c.dataset.id); });
+  updateBatchBar();
+};
+
+/* ---------------- 列表 ---------------- */
+function stateCell(s){
+  return `<span class="state ${esc(s)}"><i></i>${esc(s||"—")}</span>`;
+}
+async function loadList(reset){
+  if (reset) state.list.offset = 0;
+  const sc = document.getElementById("fScope").value, kd = document.getElementById("fKind").value,
+        st = document.getElementById("fState").value, lim = Number(document.getElementById("fLimit").value);
+  state.list.limit = lim;
+  const p = new URLSearchParams(); p.set("limit", lim); p.set("offset", state.list.offset);
+  if (sc) p.set("scope", sc); if (kd) p.set("kind", kd);
+  p.set("state", st);
+  try{
+    const d = await api("/v1/memories?" + p.toString());
+    state.list.total = d.total||0;
+    const body = document.getElementById("memBody");
+    if (!d.items || !d.items.length){ body.innerHTML = `<tr><td colspan="9" class="empty">没有符合条件的记忆</td></tr>`; }
+    else body.innerHTML = d.items.map(it=>{
+      const title = it.title || (it.content||"").slice(0,26);
+      return `<tr onclick="openDetail('${esc(it.id)}')">
+        <td onclick="event.stopPropagation()"><input type="checkbox" class="rowchk" data-id="${esc(it.id)}" ${sel.has(it.id)?"checked":""} onchange="toggleSel(this)"></td>
+        <td>${stateCell(it.state)}</td>
+        <td><span class="tag kind">${esc(it.kind)}</span></td>
+        <td><span class="title">${esc(title)}</span><span class="snippet">${esc(it.content||"")}</span>
+            ${(it.tags&&it.tags.length)?`<div>${it.tags.map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:""}</td>
+        <td><span class="tag scope">${esc(it.scope)}</span></td>
+        <td><div class="bar"><i style="width:${Math.round((it.importance||0)*100)}%"></i></div>
+            <span class="small">${(it.importance||0).toFixed(2)}</span></td>
+        <td class="num">${(it.retention||0).toFixed(2)}</td>
+        <td class="small">${fmtDate(it.updated_at)}</td>
+        <td class="num">${it.access_count||0}${it.pinned?" 📌":""}</td></tr>`;
+    }).join("");
+    document.getElementById("pageInfo").textContent =
+      `第 ${state.list.offset+1}-${Math.min(state.list.offset+lim, state.list.total)} 条 / 共 ${state.list.total} 条`;
+    document.getElementById("prevPage").disabled = state.list.offset <= 0;
+    document.getElementById("nextPage").disabled = state.list.offset + lim >= state.list.total;
+  }catch(e){ toast("列表加载失败：" + e.message, "bad"); }
+}
+document.getElementById("prevPage").onclick = ()=>{ state.list.offset = Math.max(0, state.list.offset - state.list.limit); loadList(); };
+document.getElementById("nextPage").onclick = ()=>{ state.list.offset += state.list.limit; loadList(); };
+document.getElementById("listRefresh").onclick = ()=>loadList(true);
+["fScope","fKind","fState","fLimit"].forEach(id=>{
+  document.getElementById(id).onchange = ()=>loadList(true);
+});
+
+
+/* ---------------- 运营 ---------------- */
+async function loadOps(){
+  try{
+    const [o, t] = await Promise.all([agg("ops"), agg("timeline")]);
+    renderTimeline(t.days || []);
+    renderStates(o.states || []);
+    renderRank("tagRank", o.tags || []);
+    renderRank("entRank", o.entities || []);
+    renderConflicts(o.conflicts || []);
+    loadDups();
+  }catch(e){
+    document.getElementById("conflictList").innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+  }
+}
+function renderTimeline(days){
+  const box = document.getElementById("timelineChart");
+  if (!days.length){ box.innerHTML = `<div class="empty">暂无数据</div>`; return; }
+  const max = Math.max(...days.map(d=>d.n), 1);
+  box.innerHTML = days.map(d=>`<div class="col" style="height:${Math.max(3, d.n/max*100)}%" title="${esc(d.d)} · ${d.n} 条"></div>`).join("");
+  document.getElementById("timelineX").innerHTML =
+    `<span>${esc(days[0].d)}</span><span>${esc(days[Math.floor(days.length/2)].d)}</span><span>${esc(days[days.length-1].d)}</span>`;
+}
+function renderStates(states){
+  const total = states.reduce((a,b)=>a+b.n,0) || 1;
+  document.getElementById("stateBars").innerHTML = states.map(s=>`
+    <div style="margin:7px 0"><div style="display:flex;justify-content:space-between;font-size:12.5px">
+      <span>${stateCell(s.state)}</span><b>${s.n}</b></div>
+      <div class="bar" style="margin-top:3px"><i style="width:${s.n/total*100}%"></i></div></div>`).join("");
+}
+function renderRank(id, list){
+  const box = document.getElementById(id);
+  if (!list.length){ box.innerHTML = `<div class="empty">暂无</div>`; return; }
+  const max = list[0].count || 1;
+  box.innerHTML = list.slice(0,18).map(x=>`
+    <div class="row"><span class="name" title="${esc(x.name)}">${esc(x.name)}</span>
+      <span class="b"><i style="width:${x.count/max*100}%"></i></span><span class="n">${x.count}</span></div>`).join("");
+}
+function renderConflicts(list){
+  const box = document.getElementById("conflictList");
+  if (!list.length){ box.innerHTML = `<div class="empty">没有待复核的冲突</div>`; return; }
+  box.innerHTML = list.map(c=>`
+    <div class="conflict">
+      <div style="display:flex;justify-content:space-between"><b>${esc(c.src_title || c.source_id)}</b><span class="small">权重 ${Number(c.weight).toFixed(2)}</span></div>
+      <div class="t">↔ ${esc(c.tgt_title || c.target_id)}</div>
+      <div class="small" style="margin-top:3px"><a href="javascript:void(0)" onclick="openDetail('${esc(c.source_id)}')">看左侧</a>
+        · <a href="javascript:void(0)" onclick="openDetail('${esc(c.target_id)}')">看右侧</a></div>
+    </div>`).join("");
+}
+
+/* 记忆重复待办（2026-12-04）：上面那块「冲突待复核」读的是 edge 表的实体关系冲突，
+   跟 conflict 表里的记忆重复完全不是一回事。这里把 /v1/conflicts 接上，
+   让 pending（要人定）和 deferred（等冷却）都能被看见、能直接裁决——
+   没有消费者的待办会变成永久噪声。 */
+async function loadDups(){
+  const box = document.getElementById("dupList");
+  try{
+    const [p, d] = await Promise.all([
+      api("/v1/conflicts?status=pending&limit=20"),
+      api("/v1/conflicts?status=deferred&limit=20"),
+    ]);
+    const list = [...(p.items||[]), ...(d.items||[])];
+    if (!list.length){ box.innerHTML = `<div class="empty">没有待办</div>`; return; }
+    box.innerHTML = list.map(c=>{
+      const tag = c.status === "deferred" ? "待定（冷却中）" : "要人定";
+      const guard = (c.detail && c.detail.guard) ? " · guard=" + c.detail.guard : "";
+      return `<div class="conflict">
+        <div style="display:flex;justify-content:space-between">
+          <b>${esc(c.verdict||"")} · ${esc(c.kind||"")}</b>
+          <span class="small">${esc(tag)} · 相似 ${Number(c.sim||0).toFixed(3)}</span></div>
+        <div class="t">${esc(c.reason||"")}${esc(guard)}</div>
+        <div class="small" style="margin-top:3px">
+          <a href="javascript:void(0)" onclick="openDetail('${esc(c.new_id)}')">看新条</a> ·
+          <a href="javascript:void(0)" onclick="openDetail('${esc(c.old_id)}')">看旧条</a> ·
+          <a href="javascript:void(0)" onclick="resolveC('${esc(c.id)}','keep_old')">保留旧</a> ·
+          <a href="javascript:void(0)" onclick="resolveC('${esc(c.id)}','accept_new')">采纳新</a> ·
+          <a href="javascript:void(0)" onclick="resolveC('${esc(c.id)}','dismiss')">忽略</a>
+        </div></div>`;
+    }).join("");
+  }catch(e){
+    box.innerHTML = `<div class="empty">加载失败：${esc(e.message)}</div>`;
+  }
+}
+async function resolveC(id, action){
+  try{
+    await api("/v1/conflicts/" + encodeURIComponent(id) + "/resolve", {method:"POST", body:{action}});
+    loadDups();
+  }catch(e){ alert("处置失败：" + e.message); }
+}
+
+/* ---------------- 检索 ---------------- */
+const RECENT_KEY = "mnemo_recent";
+function recentList(){ try { return JSON.parse(localStorage.getItem(RECENT_KEY) || "[]"); } catch(e){ return []; } }
+function pushRecent(q){
+  const list = recentList().filter(x=>x !== q);
+  list.unshift(q);
+  localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 6)));
+  renderRecent();
+}
+function renderRecent(){
+  const list = recentList();
+  document.getElementById("recentChips").innerHTML = list.length
+    ? `<span class="small" style="align-self:center">最近：</span>` + list.map(q=>`<button class="chip" onclick="useRecent(this)" data-q="${esc(q)}">${esc(q)}</button>`).join("")
+    : "";
+}
+function useRecent(btn){
+  document.getElementById("qInput").value = btn.dataset.q;
+  doSearch();
+}
+async function doSearch(){
+  const q = document.getElementById("qInput").value.trim();
+  if (!q){ toast("先输入检索词"); return; }
+  const body = { query:q, k:Number(document.getElementById("qK").value),
+                 mode:document.getElementById("qMode").value, explain:true };
+  const sc = document.getElementById("fScope").value; if (sc) body.scope = sc;
+  const kd = document.getElementById("qKind").value; if (kd) body.kinds = [kd];
+  document.getElementById("qResults").innerHTML = `<div class="empty">检索中…</div>`;
+  try{
+    const d = await api("/v1/search", {method:"POST", body, timeout:120000});
+    pushRecent(q);
+    const rows = d.results||[];
+    const ch = d.channels||{};
+    document.getElementById("qResults").innerHTML = rows.length ? rows.map(r=>{
+      const trace = Object.entries(r.trace||{}).filter(([k,v])=>v!=null && v!=="").map(([k,v])=>`${esc(k)}:${esc(v)}`).join(" · ");
+      return `<div class="hit" onclick="openDetail('${esc(r.id)}')">
+        <div class="top"><span class="score">${(r.score||0).toFixed(3)}</span>
+          <span class="tag kind">${esc(r.kind)}</span><span class="tag scope">${esc(r.scope)}</span>
+          ${stateCell(r.state)}<span class="small">保持度 ${(r.retention||0).toFixed(2)} · 重要性 ${(r.importance||0).toFixed(2)}</span></div>
+        <div class="title">${esc(r.title || (r.content||"").slice(0,40))}</div>
+        <div class="snippet" style="-webkit-line-clamp:3">${esc(r.content||"")}</div>
+        ${trace?`<div class="trace">通道：${trace}</div>`:""}</div>`;
+    }).join("") : `<div class="empty">没有命中</div>`;
+    if (rows.length) toast(`命中 ${rows.length} 条 · ${d.took_ms}ms · 通道 ${Object.entries(ch).map(([k,v])=>k+"="+v).join(" ")}`);
+  }catch(e){ document.getElementById("qResults").innerHTML = `<div class="empty">检索失败：${esc(e.message)}</div>`; }
+}
+document.getElementById("qGo").onclick = doSearch;
+document.getElementById("qInput").addEventListener("keydown", e=>{ if(e.key === "Enter") doSearch(); });
+
+/* ---------------- 详情 ---------------- */
+async function openDetail(id){
+  document.getElementById("drawer").classList.add("open");
+  document.getElementById("dBody").innerHTML = `<div class="empty">加载中…</div>`;
+  try{
+    const m = await api("/v1/memories/" + encodeURIComponent(id) + "?touch=false");
+    state.current = m;
+    document.getElementById("dTitle").textContent = m.title || (m.content||"").slice(0,40);
+    document.getElementById("dId").textContent = m.id;
+    const edges = m.edges||[];
+    document.getElementById("dBody").innerHTML = `
+      <div class="grid3">
+        <div class="kv"><div class="k">创建</div><div class="v" style="font-weight:500">${fmtDate(m.created_at)}</div></div>
+        <div class="kv"><div class="k">更新</div><div class="v" style="font-weight:500">${fmtDate(m.updated_at)}</div></div>
+        <div class="kv"><div class="k">最后访问</div><div class="v" style="font-weight:500">${fmtDate(m.last_access_at)}</div></div>
+        <div class="kv"><div class="k">访问次数</div><div class="v">${m.access_count||0}</div></div>
+        <div class="kv"><div class="k">有用 / 无用</div><div class="v">${m.useful_count||0} / ${m.useless_count||0}</div></div>
+        <div class="kv"><div class="k">保持度 R</div><div class="v">${(m.retention||0).toFixed(3)}</div></div>
+        <div class="kv"><div class="k">来源 / 角色</div><div class="v" style="font-weight:500">${esc(m.source||"—")} / ${esc(m.actor||"—")}</div></div>
+        <div class="kv"><div class="k">修订版本</div><div class="v">${m.revision||1}</div></div>
+        <div class="kv"><div class="k">实体</div><div class="v" style="font-weight:500" title="${esc((m.entities||[]).join("、"))}">${(m.entities||[]).slice(0,4).map(e=>esc(e)).join("、")||"—"}${(m.entities||[]).length>4?` 等 ${(m.entities||[]).length} 个`:""}</div></div>
+      </div>
+
+      <h3>正文（可编辑）</h3>
+      <textarea id="eContent" style="width:100%;min-height:160px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.75">${esc(m.content)}</textarea>
+
+      <div class="grid3" style="margin-top:12px">
+        <label class="field">类型
+          <select id="eKind">${KINDS.map(k=>`<option ${k===m.kind?"selected":""}>${k}</option>`).join("")}</select>
+        </label>
+        <label class="field">作用域<input id="eScope" value="${esc(m.scope)}"></label>
+        <label class="field">状态
+          <select id="eState">
+            ${[["active","活跃"],["cold","冷却"],["archive","归档"]].map(([s,zh])=>`<option value="${s}" ${s===m.state?"selected":""}>${zh}（${s}）</option>`).join("")}
+          </select>
+        </label>
+      </div>
+      <div class="grid3" style="margin-top:10px">
+        <label class="field">重要性 <span id="eImpVal" class="mono">${(m.importance||0).toFixed(2)}</span>
+          <input type="range" id="eImp" min="0" max="100" value="${Math.round((m.importance||0)*100)}">
+        </label>
+        <label class="field">标签（逗号分隔）<input id="eTags" value="${esc((m.tags||[]).join(","))}"></label>
+        <div class="chk" style="align-self:end;padding-bottom:6px"><input type="checkbox" id="ePin" ${m.pinned?"checked":""}> 置顶（免疫遗忘）</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" onclick="saveDetail()">保存修改</button>
+        <button class="btn" onclick="fb('useful')">标为有用</button>
+        <button class="btn" onclick="fb('useless')">标为无用</button>
+        <button class="btn" onclick="assoc()">联想扩散</button>
+        <button class="btn danger" onclick="forget(false)">软删除</button>
+        <button class="btn danger" onclick="forget(true)">彻底删除</button>
+      </div>
+
+      <h3>关联边（${edges.length}）</h3>
+      <div class="edges">${edges.length ? edges.map(e=>{
+        const otherId = e.source_id === m.id ? e.target_id : e.source_id;
+        return `<div class="row" onclick="openDetail('${esc(otherId)}')">
+          <div class="edgehead"><span><span class="tag rel">${esc(e.relation)}</span> 权重 ${(e.weight||0).toFixed(2)}</span>
+             <span>${fmtDate(e.created_at||e.ts)}</span></div>
+          <div class="small" style="margin-top:3px;color:#4b5563">${esc((e.other_content||"（对端已删除）").slice(0,120))}</div>
+        </div>`;}).join("") : `<div class="row empty">暂无关联边</div>`}</div>
+      <div id="assocBox"></div>`;
+    const imp = document.getElementById("eImp");
+    imp.oninput = ()=>{ document.getElementById("eImpVal").textContent = (Number(imp.value)/100).toFixed(2); };
+  }catch(e){
+    document.getElementById("dBody").innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+function closeDetail(){ document.getElementById("drawer").classList.remove("open"); }
+async function openHistory(){
+  const m = state.current; if(!m) return;
+  const modal = document.getElementById("histModal");
+  modal.classList.add("open");
+  document.getElementById("histSub").textContent = m.id + " · 当前 rev " + (m.revision||1);
+  const box = document.getElementById("histBody");
+  box.innerHTML = `<div class="empty">加载中…</div>`;
+  try{
+    const r = await api("/v1/memories/" + encodeURIComponent(m.id) + "/history?limit=50&include_deleted=1");
+    const vs = r.versions || [];
+    if(!vs.length){
+      box.innerHTML = `<div class="empty">这条还没有历史版本。<br>只有正文被改过的条目才会留版本——#88 之后新写入的都有，之前原地覆盖的补不回来。</div>`;
+      return;
+    }
+    box.innerHTML = vs.map((v,i)=>`
+      <div class="row" style="margin-bottom:8px">
+        <div class="edgehead">
+          <span><span class="tag rel">rev ${esc(v.revision)}</span> ${esc(v.reason||"")}</span>
+          <span>${fmtDate(v.archived_at)}</span>
+        </div>
+        <div style="font-weight:600;margin:4px 0">${esc((v.title||"").slice(0,90)||"—")}</div>
+        <div class="small" style="color:#4b5563;white-space:pre-wrap;max-height:${i===0?"none":"7.5em"};overflow:hidden">${esc(v.content||"")}</div>
+      </div>`).join("") + `<div class="small" style="color:#6b7280;margin-top:6px">共 ${vs.length} 个历史版本（最新在上）。只读展示，恢复功能未开放。</div>`;
+  }catch(e){
+    box.innerHTML = `<div class="empty">读取失败：${esc(e.message)}</div>`;
+  }
+}
+function closeHistory(){ document.getElementById("histModal").classList.remove("open"); }
+document.addEventListener("keydown", e=>{ if (e.key === "Escape") { closeHistory(); closeDetail(); } });
+function copyId(){
+  const id = state.current && state.current.id; if (!id) return;
+  navigator.clipboard.writeText(id).then(()=>toast("已复制 "+id, "ok")).catch(()=>toast("复制失败","bad"));
+}
+function copyFull(){
+  const m = state.current; if (!m) return;
+  const text = `${m.title || ""}\n\n${m.content || ""}`.trim();
+  navigator.clipboard.writeText(text).then(()=>toast("已复制全文", "ok")).catch(()=>toast("复制失败","bad"));
+}
+async function saveDetail(){
+  if (!state.current) return;
+  const body = {
+    content: document.getElementById("eContent").value,
+    kind: document.getElementById("eKind").value,
+    scope: document.getElementById("eScope").value.trim() || "default",
+    state: document.getElementById("eState").value,
+    importance: Number(document.getElementById("eImp").value) / 100,
+    pinned: document.getElementById("ePin").checked,
+    tags: document.getElementById("eTags").value.split(/[,，\s]+/).filter(Boolean),
+  };
+  try{
+    await api("/v1/memories/" + encodeURIComponent(state.current.id), {method:"PATCH", body, timeout:120000});
+    toast("已保存", "ok");
+    openDetail(state.current.id); loadList(); loadStats();
+  }catch(e){ toast("保存失败：" + e.message, "bad"); }
+}
+async function fb(verdict){
+  if (!state.current) return;
+  try{
+    await api("/v1/feedback", {method:"POST", body:{id:state.current.id, verdict}});
+    toast(verdict === "useful" ? "已记一次有用" : "已记一次无用", "ok");
+    openDetail(state.current.id);
+  }catch(e){ toast("反馈失败：" + e.message, "bad"); }
+}
+async function assoc(){
+  if (!state.current) return;
+  const box = document.getElementById("assocBox");
+  box.innerHTML = `<div class="hint">联想中…</div>`;
+  try{
+    const d = await api("/v1/associate", {method:"POST", body:{id:state.current.id, hops:2, limit:15}});
+    const ns = d.neighbors || d.results || [];
+    box.innerHTML = `<h3>联想结果（${ns.length}）</h3><div class="edges">` +
+      (ns.length ? ns.map(n=>{
+        const score = n.path_score != null ? n.path_score : (n.score != null ? n.score : (n.weight != null ? n.weight : 0));
+        const hop = n.hop != null ? n.hop : 1;
+        return `<div class="row" onclick="openDetail('${esc(n.id)}')">
+        <div class="edgehead"><span><span class="tag rel">${esc(n.relation||"—")}</span> ${hop} 跳 · 路径分 ${Number(score).toFixed(3)}</span>
+          <span class="small">${esc(n.kind||"")}</span></div>
+        <div class="small" style="margin-top:3px;color:#4b5563">${esc((n.title || n.content || "").slice(0,120))}</div></div>`;}).join("")
+        : `<div class="row empty">没有邻居</div>`) + `</div>`;
+  }catch(e){ box.innerHTML = `<div class="hint">联想失败：${esc(e.message)}</div>`; }
+}
+async function forget(hard){
+  if (!state.current) return;
+  const id = state.current.id;
+  if (!confirm(hard ? "彻底删除不可恢复，确定删除这条记忆？" : "软删除会保留墓碑记录，确定继续？")) return;
+  try{
+    await api("/v1/memories/" + encodeURIComponent(id) + "?hard=" + (hard?"true":"false"), {method:"DELETE"});
+    toast(hard ? "已彻底删除" : "已软删除", "ok");
+    closeDetail(); loadList(); loadStats();
+  }catch(e){ toast("删除失败：" + e.message, "bad"); }
+}
+
+/* ---------------- 写入 ---------------- */
+document.getElementById("wSubmit").onclick = async ()=>{
+  const content = document.getElementById("wContent").value.trim();
+  if (!content){ toast("正文不能为空"); return; }
+  const body = { content, kind:document.getElementById("wKind").value,
+    scope:document.getElementById("wScope").value.trim()||"default",
+    title:document.getElementById("wTitle").value.trim(),
+    tags:document.getElementById("wTags").value.split(/[,，\s]+/).filter(Boolean),
+    pinned:document.getElementById("wPin").checked, source:"panel" };
+  const imp = document.getElementById("wImp").value.trim();
+  if (imp) body.importance = Number(imp);
+  try{
+    const r = await api("/v1/memories", {method:"POST", body, timeout:120000});
+    showOut("wOut", r); toast("写入完成" + (r && r.id ? "：" + r.id : ""), "ok");
+    loadStats();
+  }catch(e){ showOut("wOut", "写入失败：" + e.message); toast("写入失败", "bad"); }
+};
+document.getElementById("wClear").onclick = ()=>{
+  ["wTitle","wContent","wTags","wImp"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("wPin").checked = false;
+  document.getElementById("wOut").style.display = "none";
+};
+
+/* ---------------- 维护 ---------------- */
+document.getElementById("mGrow").onclick = async ()=>{
+  const btn = document.getElementById("mGrow"); btn.disabled = true;
+  showOut("mOut", "巩固进行中：聚类 → 洞察 → 冲突消解 → 程序性晋升，通常 30~60 秒…");
+  try{
+    const r = await api("/v1/grow", {method:"POST", timeout:300000});
+    showOut("mOut", r); toast("巩固完成", "ok"); loadStats();
+  }catch(e){ showOut("mOut", "巩固失败：" + e.message); }
+  btn.disabled = false;
+};
+document.getElementById("mGcPre").onclick = async ()=>{
+  try{
+    const r = await api("/v1/gc?apply=false", {method:"POST", timeout:180000});
+    showOut("mOut", r); toast("已完成预览（未改动）", "ok");
+  }catch(e){ showOut("mOut", "预览失败：" + e.message); }
+};
+document.getElementById("mGcApply").onclick = async ()=>{
+  if (!confirm("将按保持度分级改写状态（cold / archive / purge），确定执行？")) return;
+  try{
+    const r = await api("/v1/gc?apply=true", {method:"POST", timeout:180000});
+    showOut("mOut", r); toast("已应用遗忘分级", "ok"); loadStats();
+  }catch(e){ showOut("mOut", "执行失败：" + e.message); }
+};
+document.getElementById("mBackfill").onclick = async ()=>{
+  showOut("mOut", "回填向量中…");
+  try{
+    const r = await api("/v1/backfill", {method:"POST", timeout:300000});
+    showOut("mOut", r); toast("向量回填完成", "ok"); loadStats();
+  }catch(e){ showOut("mOut", "回填失败：" + e.message); }
+};
+document.getElementById("mExport").onclick = async ()=>{
+  try{
+    const resp = await api("/v1/export", {raw:true, timeout:180000});
+    const blob = await resp.blob();
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "mnemo-" + new Date().toISOString().slice(0,10) + ".jsonl";
+    a.click(); URL.revokeObjectURL(a.href);
+    toast("已导出 " + bytes(blob.size), "ok");
+  }catch(e){ toast("导出失败：" + e.message, "bad"); }
+};
+
+async function loadPolicy(){
+  try{
+    const p = await api("/v1/policy");
+    const body = document.getElementById("policyBody");
+    const keys = Object.keys(p||{});
+    body.innerHTML = keys.length ? keys.map(k=>{
+      const v = p[k];
+      const shown = typeof v === "object" ? JSON.stringify(v) : String(v);
+      return `<tr><td class="mono">${esc(k)}</td><td title="${esc(shown)}">${esc(shown)}</td>
+        <td><button class="btn small" onclick="editPolicy('${esc(k)}', ${esc(JSON.stringify(shown))})">修改</button></td></tr>`;
+    }).join("") : `<tr><td colspan="3" class="empty">policy 表为空</td></tr>`;
+  }catch(e){ toast("策略读取失败：" + e.message, "bad"); }
+}
+async function editPolicy(key, current){
+  const raw = prompt(`修改 ${key} 的值（JSON 或纯数字/字符串）：`, current);
+  if (raw === null) return;
+  let value;
+  try { value = JSON.parse(raw); } catch(e){ value = raw; }
+  try{
+    await api("/v1/policy/" + encodeURIComponent(key), {method:"PUT", body:value});
+    toast("已更新 " + key, "ok"); loadPolicy();
+  }catch(e){ toast("更新失败：" + e.message, "bad"); }
+}
+
+/* ---------------- Token ---------------- */
+function openToken(msg){
+  document.getElementById("tokenModal").classList.add("open");
+  document.getElementById("tokenInput").value = state.token || "";
+  document.getElementById("tokenMsg").textContent = msg || "";
+  setTimeout(()=>document.getElementById("tokenInput").focus(), 80);
+}
+document.getElementById("authBtn").onclick = ()=>openToken("");
+document.getElementById("tokenSave").onclick = async ()=>{
+  const v = document.getElementById("tokenInput").value.trim();
+  state.token = v; localStorage.setItem("mnemo_token", v);
+  document.getElementById("tokenMsg").textContent = "测试中…";
+  try{
+    await api("/v1/stats");
+    document.getElementById("tokenMsg").textContent = "连接成功";
+    document.getElementById("tokenModal").classList.remove("open");
+    toast("Token 已保存", "ok");
+    loadStats(); loadList(true);
+  }catch(e){ document.getElementById("tokenMsg").textContent = "失败：" + e.message; }
+};
+
+/* ---------------- 主题 ---------------- */
+const THEME_KEY = "mnemo_theme";
+function applyTheme(){
+  const dark = localStorage.getItem(THEME_KEY) === "dark";
+  document.body.classList.toggle("dark", dark);
+  const b = document.getElementById("themeBtn");
+  if (b) b.textContent = dark ? "亮色" : "暗色";
+}
+document.getElementById("themeBtn").onclick = ()=>{
+  localStorage.setItem(THEME_KEY, document.body.classList.contains("dark") ? "light" : "dark");
+  applyTheme();
+  toast(document.body.classList.contains("dark") ? "已切到暗色" : "已切到亮色");
+};
+applyTheme();
+renderRecent();
+
+/* ---------------- 自检与反馈 ----------------
+   REPORT_REPO：推了远程仓库后改成 "账号/仓库"（例 "ZG/mnemo"）。
+   留空不算错误——按钮会自己降级成"存本地文件"。理由：对不懂电脑的人，
+   "点了没反应"比"打不开网页"严重得多，所以任何失败都必须有可见的落点。 */
+let REPORT_REPO = "";   // 由 /v1/stats 的 report_repo 填（来自 data/report_repo.txt）
+const ST_QUERIES = ["会议", "计划", "笔记", "规则", "偏好", "流程", "复盘", "资料", "提醒", "安排"];
+
+/* 每一项都写清"目的"和"不能证明什么"。这两栏是给读结果的人防过度解读用的，
+   不是装饰：看不懂"不能证明什么"，就会拿一条 p50 去判断准不准。 */
+const ST_TESTS = [
+  {id:"t1",  name:"服务存活",    purpose:"确认它真能应答，且向量/模型没静默降级（降级会又慢又差）", cant:"不能证明准不准"},
+  {id:"t2",  name:"写→读往返",   purpose:"守住唯一的硬承诺：刚说的一句话，马上能找回来", cant:"一条能找回，不代表一万条都能"},
+  {id:"t3",  name:"检索延迟",    purpose:"给“卡不卡”一个数字，也给调优一个基线", cant:"快不等于准"},
+  {id:"t4",  name:"并发",        purpose:"判断两个人同时点，会不会互相拖死", cant:"6 路并发推不出 50 人的容量"},
+  {id:"t5",  name:"写入吞吐",    purpose:"判断批量导入会不会卡住", cant:"单机测不出多端同时写"},
+  {id:"t6",  name:"体积构成",    purpose:"知道这些 MB 花在哪、备份要多久", cant:"体积大不等于该清理"},
+  {id:"t7",  name:"记忆构成",    purpose:"判断这还是不是个人记忆库（文档块是否挤占了检索面）", cant:"占比高不代表文档没用"},
+  {id:"t8",  name:"重启一致性",  purpose:"确认关机再开不丢、不重复", cant:"浏览器重启不了服务"},
+  {id:"t9",  name:"导出可用",    purpose:"验证随时能把记忆带走——这是敢长期用的前提", cant:"导出成功不等于能还原"},
+  {id:"t10", name:"面板可用",    purpose:"面板是唯一图形入口，它 500 就等于产品不存在", cant:"能打开不等于好用"},
+  {id:"t11", name:"冒烟五连",    purpose:"给“装好没装好”一个最短判据", cant:"只证明通路通了"},
+  {id:"t12", name:"准确率",      purpose:"把“记得准不准”变成可比较的数", cant:"要自带题库，面板不内置"},
+];
+
+const stState = {running:false, items:{}, order:[], num:{}, ran:false, sys:null, size:null};
+
+function stPct(arr, q){
+  if (!arr.length) return null;
+  const a = arr.slice().sort((x,y)=>x-y);
+  return Math.round(a[Math.min(a.length-1, Math.floor(q*a.length))]);
+}
+/* 路径脱敏：C:\Users\张三\... → C:\Users\<user>\...
+   这一行是为了"上传的东西里不能出现用户名"，改之前先读文件顶部那两条铁规矩。 */
+function stRedactPath(p){
+  return String(p||"").replace(/Users\\[^\\]+/i, "Users\\<user>").replace(/Users\/[^\/]+/i, "Users/<user>");
+}
+function stBadge(st){
+  if (st === "ok")   return `<span class="st-badge ok">通过</span>`;
+  if (st === "bad")  return `<span class="st-badge bad">要看</span>`;
+  return `<span class="st-badge skip">测不了</span>`;
+}
+function stRender(){
+  const rows = stState.order.map(id=>{
+    const t = ST_TESTS.find(x=>x.id===id) || {name:id, purpose:"", cant:""};
+    const r = stState.items[id];
+    return `<div class="st-row">${stBadge(r.status)}
+      <div class="st-name">${esc(t.name)}</div>
+      <div class="st-body"><div class="st-val">${esc(r.value)}</div>
+      <div class="st-purpose">目的：${esc(t.purpose)}${t.cant?` · 不能证明：${esc(t.cant)}`:""}</div></div></div>`;
+  }).join("");
+  document.getElementById("stList").innerHTML = rows || `<div class="empty">还没跑。</div>`;
+}
+
+async function stRun(){
+  if (stState.running) return;
+  stState.running = true; stState.items = {}; stState.order = []; stState.num = {}; stState.sys = null; stState.size = null;
+  const btn = document.getElementById("btnSelftest");
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = "正在自检…（约 20 秒，别关页面）";
+  document.getElementById("btnReport").style.display = "none";
+  document.getElementById("stActions").style.display = "none";
+  document.getElementById("stNote").textContent = "";
+  document.getElementById("stSummary").textContent = "";
+  stRender();
+
+  const put = (id, status, value)=>{
+    stState.items[id] = {status, value};
+    if (!stState.order.includes(id)) stState.order.push(id);
+    stRender();
+    document.getElementById("stSummary").textContent =
+      `（已跑 ${stState.order.length}/12）`;
+  };
+
+  /* -------- t1 存活 ------------- */
+  let health = null;
+  try{
+    health = await api("/health", {timeout:15000});
+    const degraded = health.vector_backend && health.vector_backend !== "sqlite-vec";
+    put("t1", health.ok ? "ok" : "bad",
+      `ok=${health.ok} · 向量后端=${health.vector_backend||"—"} · 模型=${health.embed||"—"}${health.embed_quality?"（"+health.embed_quality+"）":""}`
+      + (degraded ? ` · 注意：没用 sqlite-vec，会退化成全表扫描，延迟会翻几倍` : ""));
+    stState.num.health = {
+      ok: !!health.ok, vector_backend: health.vector_backend||"",
+      embed: health.embed||"", embed_quality: health.embed_quality||"",
+      db_path: stRedactPath(health.db),
+    };
+  }catch(e){
+    put("t1","bad","请求失败："+e.message+"（打不开说明服务没起来，或令牌不对）");
+    stState.num.health = null;
+  }
+
+  /* ------------- t2 写→读往返 -------------
+     这是唯一会写库的一步：写 1 条 scope=test 的记录，找回、读回、立刻删。
+     用 scope=test 是为了不进你的正式记忆；删掉会留一条"已删除"痕迹，这点必须在界面上说清。 */
+  let wId = null, wOk = false, sOk = false, rOk = false, dOk = false;
+  const marker = "自检" + Math.random().toString(36).slice(2,8);
+  try{
+    const w = await api("/v1/memories", {method:"POST", timeout:25000, body:{
+      title:"selftest", content: marker + "：面板自检写入的临时记录，测完立即删除。",
+      kind:"note", scope:"test", tags:["selftest"], importance:0.05, meta:{selftest:true}, dedupe:false}});
+    wId = w.id || (w.memory && w.memory.id) || null;
+    wOk = !!wId;
+    if (wId){
+      const s = await api("/v1/search", {method:"POST", timeout:20000, body:{query:marker, k:5}});
+      sOk = ((s.results||[]).map(x=>x.id))[0] === wId;
+      const rr = await api("/v1/memories/"+encodeURIComponent(wId), {timeout:15000});
+      rOk = !!rr;
+      await api("/v1/memories/"+encodeURIComponent(wId), {method:"DELETE", timeout:15000});
+      dOk = true;
+    }
+    const ok = wOk && sOk && rOk && dOk;
+    put("t2", ok ? "ok" : "bad",
+      `写入=${wOk?"成功":"失败"} · 原话找回第 1 名=${sOk?"是":"否"} · 按 id 读回=${rOk?"成功":"失败"} · 立即清理=${dOk?"已删":"没删"}`);
+  }catch(e){
+    put("t2","bad","失败："+e.message+(wId?`（临时记录 id=${esc(wId)}，可在维护页手工删）`:""));
+  }
+
+  /* -------- 延迟（30 次，合成问句） -------- */
+  const lat = [];
+  try{
+    for (let r=0;r<3;r++) for (const q of ST_QUERIES){
+      const t0 = performance.now();
+      await api("/v1/search", {method:"POST", timeout:20000, body:{query:q, k:8}});
+      lat.push(performance.now()-t0);
+    }
+    const p50=stPct(lat,.5), p95=stPct(lat,.95), p99=stPct(lat,.99), mx=Math.round(Math.max.apply(null,lat));
+    const ok = p50<=200 && p99<=600;
+    put("t3", ok?"ok":"bad",
+      `n=${lat.length} · p50=${p50}ms · p95=${p95}ms · p99=${p99}ms · 最大=${mx}ms`
+      + `（合成问句、缓存偏热；真实问句会略慢。阈值 p50≤200、p99≤600）`);
+    stState.num.lat = {n:lat.length, p50, p95, p99, max:mx};
+  }catch(e){ put("t3","bad","失败："+e.message); }
+
+  /* -------- 并发 6 路 × 5 次 -------- */
+  try{
+    const CONC=6, PER=5, all=[]; const t0=performance.now();
+    await Promise.all(Array.from({length:CONC}, async (_v, i)=>{
+      for (let j=0;j<PER;j++){
+        const s0=performance.now();
+        await api("/v1/search", {method:"POST", timeout:25000, body:{query:ST_QUERIES[(i+j)%ST_QUERIES.length], k:8}});
+        all.push(performance.now()-s0);
+      }
+    }));
+    const wall=(performance.now()-t0)/1000, qps=(CONC*PER)/wall;
+    const ok = qps>=10 && stPct(all,.95)<=500;
+    put("t4", ok?"ok":"bad",
+      `${CONC} 路 × ${PER} 次 · 墙钟 ${wall.toFixed(1)}s · ≈${qps.toFixed(1)} QPS · 单次 p50=${stPct(all,.5)}ms p95=${stPct(all,.95)}ms（阈值 QPS≥10、p95≤500）`);
+    stState.num.conc = {threads:CONC, per:PER, qps:+qps.toFixed(1), p50:stPct(all,.5), p95:stPct(all,.95)};
+  }catch(e){ put("t4","bad","失败："+e.message); stState.num.conc = null; }
+
+  /* -------- 体积 / 构成（只读 stats，不发内容） -------- */
+  let stats = null;
+  try{ stats = await api("/v1/stats", {timeout:15000}); }catch(e){}
+  if (stats && stats.db_bytes){
+    put("t6","skip",
+      `库文件 ${bytes(stats.db_bytes)}。向量空槽、trigram 索引、记账行数的拆解要服务端字段，面板算不出 → 未知`
+      + `（这一项别凭"文件大"就决定清理）`);
+    stState.num.size = {file_bytes: stats.db_bytes};
+  } else {
+    put("t6","skip","stats 没返回 db_bytes，这项未知");
+  }
+  if (stats && stats.by_kind){
+    const kinds = stats.by_kind||{}, scopes = stats.by_scope||{};
+    const total = Object.values(kinds).reduce((a,b)=>a+b,0) || 1;
+    const chunkShare = (kinds["doc_chunk"]||0)/total;
+    const scopeKinds = Object.keys(scopes).length;
+    const top = Object.entries(kinds).sort((a,b)=>b[1]-a[1]).slice(0,3)
+      .map(([k,v])=>`${k} ${v}`).join("、");
+    put("t7", chunkShare < 0.4 ? "ok" : "bad",
+      `记忆 ${total} 条 · 最大三类：${top} · 文档块占 ${(chunkShare*100).toFixed(0)}% · 作用域 ${scopeKinds} 种`
+      + (chunkShare>=0.4 ? " · 文档块已占检索面的一大部分，个人记忆会被挤位" : ""));
+    stState.num.dist = {rows: total, doc_chunk_share: +chunkShare.toFixed(2), scope_kinds: scopeKinds};
+  } else {
+    put("t7","skip","stats 没返回 by_kind，这项未知");
+  }
+
+  /* -------- t9 导出 --------
+     注意：/v1/export 的 limit 参数在部分版本上不生效（实测副本库上仍然吐了 2.6 万行）。
+     所以这里不信任它：读到 5 行就主动断开，绝不把整库拉进浏览器——那是几十 MB。 */
+  try{
+    const resp = await api("/v1/export?limit=5", {timeout:20000, raw:true});
+    let lines = [], errs = 0, objs = 0, cut = false;
+    const reader = resp.body && resp.body.getReader ? resp.body.getReader() : null;
+    if (reader){
+      const dec = new TextDecoder(); let buf = "", guard = 0, ended = false;
+      while (lines.length < 5 && guard++ < 400){
+        const rd = await reader.read();
+        if (rd.done){ ended = true; break; }
+        buf += dec.decode(rd.value, {stream:true});
+        lines = buf.split("\n").filter(Boolean);
+      }
+      cut = !ended && lines.length >= 5;
+      try{ await reader.cancel(); }catch(e){}
+    } else {
+      const txt = await resp.text();
+      lines = txt.split("\n").filter(Boolean).slice(0,5);
+    }
+    for (const ln of lines.slice(0,5)){ try{ JSON.parse(ln); objs++; }catch(e){ errs++; } }
+    put("t9", (objs>=3 && !errs) ? "ok":"bad",
+      `读到 ${lines.length} 行就停了${cut?"（已主动断开，没继续下载）":""} · 可解析 ${objs} 行 · 解析失败 ${errs} 行`);
+    stState.num.export = {lines: Math.min(lines.length,5), parsed: objs, parse_errors: errs, truncated: cut};
+  }catch(e){ put("t9","bad","失败："+e.message); }
+
+  /* -------- t10 面板（本页已经在渲染，就是最直接证据） ------------- */
+  put("t10", document.getElementById("view-selftest") ? "ok":"bad",
+    "本页就在渲染：面板 HTML 与前端脚本都能跑起来");
+  stState.num.panel = {ok: !!document.getElementById("view-selftest")};
+
+  /* -------- t11 冒烟五连：复用 t1/t2 的四个动作 ------------- */
+  const smoke = [stState.num.health && stState.num.health.ok, wOk, sOk, rOk, dOk];
+  const pass = smoke.filter(Boolean).length;
+  put("t11", pass===5 ? "ok":"bad", `${pass}/5 通过（健康 / 写入 / 检索 / 读回 / 删除）`);
+  stState.num.smoke = {passed: pass, total: 5};
+
+  /* -------- 三项测不了的，写清为什么 ------------- */
+  put("t5","skip","会往你的库里写 20 条，属于污染个人记忆；要测请用 bench 脚本，面板不做");
+  put("t8","skip","浏览器重启不了服务；要测就重启一次机器再回来看条数是否一致");
+  put("t12","skip","需要你自己的题库（面板不内置题库，那是另一个项目的事）");
+
+  stState.ran = true; stState.running = false;
+  btn.disabled = false; btn.textContent = "重新自检";
+  const bad = stState.order.filter(id=>stState.items[id].status==="bad").length;
+  const okc = stState.order.filter(id=>stState.items[id].status==="ok").length;
+  const skip = stState.order.length - bad - okc;
+  document.getElementById("stSummary").textContent = `— ${okc} 通过 · ${bad} 要看 · ${skip} 测不了`;
+  document.getElementById("stActions").style.display = "flex";
+  const rb = document.getElementById("btnReport");
+  rb.style.display = "block";
+  rb.textContent = REPORT_REPO
+    ? (bad ? `把这个结果上传到 GitHub（${bad} 项要看，作者需要它）` : "把这个结果上传到 GitHub（帮作者确认这台机器没问题）")
+    : "保存这个结果（上传地址还没配，先存本地）";
+  document.getElementById("stNote").textContent =
+    "上传是可选的：不点也不影响你继续用。自检记录里不会出现你的记忆内容。";
+  toast(`自检完成：${okc} 通过 / ${bad} 要看 / ${skip} 测不了`, bad ? "" : "ok");
+}
+
+function stPayload(){
+  const n = stState.num;
+  const p = {
+    schema: "mnemo-selftest/1",
+    at: new Date().toISOString(),
+    version: { schema_version: (state.stats&&state.stats.schema_version)||"", api_root: window.MNEMO_API_ROOT ? "proxy" : "direct" },
+    checks: {
+      t1: n.health ? {ok:n.health.ok, vector_backend:n.health.vector_backend, embed:n.health.embed, embed_quality:n.health.embed_quality} : {ok:false},
+      t2: {ok: stState.items.t2 && stState.items.t2.status==="ok"},
+      t3: n.lat || null,
+      t4: n.conc || null,
+      t9: n.export || null,
+      t10: n.panel || null,
+      t11: n.smoke || null,
+      skipped: ["t5","t6","t8","t12"],
+    },
+    failures: stState.order.filter(id=>stState.items[id].status==="bad")
+      .map(id=>({id, name:(ST_TESTS.find(x=>x.id===id)||{}).name||id})),
+  };
+  if (document.getElementById("ckSys").checked){
+    p.sys = { cores: navigator.hardwareConcurrency||null, mem_gb: navigator.deviceMemory||null,
+              screen: `${screen.width}x${screen.height}`, ua: navigator.userAgent.slice(0,120) };
+  }
+  if (document.getElementById("ckSize").checked){
+    p.size = n.size || null;
+    p.dist = n.dist || null;
+  }
+  return p;
+}
+
+function stMarkdown(p){
+  const rows = ST_TESTS.map(t=>{
+    const r = stState.items[t.id];
+    return `| ${t.name} | ${r ? (r.status==="ok"?"通过":r.status==="bad"?"要看":"测不了") : "—"} | ${r?r.value.replace(/\|/g,"/"):"—"} | ${t.purpose} |`;
+  }).join("\n");
+  const lat = stState.num.lat || {};
+  return `### 自检结果（Z.mnemo 面板一键生成）
+
+| 项 | 状态 | 读数 | 这项测什么 |
+| --- | --- | --- | --- |
+${rows}
+
+- 版本：schema \`${p.version.schema_version||"—"}\` · 接入方式 ${p.version.api_root}
+- 延迟：n=${lat.n||0}，p50 **${lat.p50||"—"}ms**、p95 ${lat.p95||"—"}ms、p99 ${lat.p99||"—"}ms
+${p.sys?`- 系统：${p.sys.cores} 核 / 内存 ${p.sys.mem_gb||"未知"}GB / 屏幕 ${p.sys.screen}\n`:""}${p.size?`- 库：${bytes(p.size.file_bytes)}\n`:""}
+<details><summary>机器可读的 JSON（点开）</summary>
+
+\`\`\`json
+${JSON.stringify(p, null, 2)}
+\`\`\`
+</details>
+
+由面板「自检反馈」生成 · ${new Date().toLocaleString("zh-CN")}`;
+}
+
+function stSave(reason){
+  const p = stPayload();
+  const md = stMarkdown(p);
+  const stamp = new Date().toISOString().slice(0,10).replace(/-/g,"");
+  const blob = new Blob([md + "\n\n```json\n" + JSON.stringify(p, null, 2) + "\n```\n"], {type:"text/markdown;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `mnemo-selftest-${stamp}.md`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 3000);
+  document.getElementById("stNote").textContent =
+    `已保存 ${a.download} 到你的「下载」文件夹。${reason||""} 把这个文件拖进 Issue 输入框，或把内容粘进去，一样有用。`;
+  toast("已保存到下载文件夹", "ok");
+}
+
+function stPreview(){
+  if (!stState.ran) return toast("先点「开始自检」", "bad");
+  document.getElementById("stPreviewBody").textContent =
+    stMarkdown(stPayload()) + "\n\n----- 下面这段是给程序看的，人不用读 -----\n\n"
+    + JSON.stringify(stPayload(), null, 2);
+  document.getElementById("stPreviewHint").textContent = REPORT_REPO
+    ? `点「确认上传」会在新窗口打开 GitHub 的新建 Issue 页，你还要在最下面点一次 Submit new issue。`
+    : "上传地址还没配（REPORT_REPO 为空），所以只能存本地；作者配好后重开页面就能一键上传。";
+  document.getElementById("stModal").classList.add("open");
+}
+function closeStPreview(){ document.getElementById("stModal").classList.remove("open"); }
+
+function stUpload(){
+  if (!stState.ran) return toast("先点「开始自检」", "bad");
+  if (!REPORT_REPO) return stSave("上传地址还没配。");
+  const p = stPayload();
+  const md = stMarkdown(p);
+  const bad = p.failures.length;
+  const lat = stState.num.lat || {};
+  const title = `[自检] ${lat.p50||"—"}ms p50 · ${bad?bad+" 项要看":"全部通过"} · ${p.version.schema_version||"?"}`;
+  const url = `https://github.com/${REPORT_REPO}/issues/new?title=${encodeURIComponent(title)}`
+    + `&body=${encodeURIComponent(md)}&labels=selftest,feedback`;
+  /* URL 装不下的临界值：GitHub 与浏览器在 8KB 上下开始不可靠，这里留到 7000 就降级 */
+  if (url.length > 7000) return stSave("内容太长，网页链接装不下。");
+  window.open(url, "_blank", "noopener");
+  closeStPreview();
+  document.getElementById("stNote").textContent =
+    "已在新窗口打开 GitHub 新建 Issue 页 —— 在最下面点一次 Submit new issue 就完成了。";
+  toast("已打开 GitHub，记得点 Submit", "ok");
+}
+
+document.getElementById("btnSelftest").onclick = stRun;
+document.getElementById("btnReport").onclick = ()=> {
+  if (!REPORT_REPO) return stSave("上传地址还没配。");
+  stPreview();
+};
+document.getElementById("btnPreview").onclick = stPreview;
+document.getElementById("btnSave").onclick = ()=>stSave("");
+document.getElementById("btnCopy").onclick = async ()=>{
+  try{
+    await navigator.clipboard.writeText(stMarkdown(stPayload()));
+    toast("已复制到剪贴板", "ok");
+  }catch(e){ toast("复制失败，请用「保存到本地文件」", "bad"); }
+};
+document.getElementById("btnUploadConfirm").onclick = stUpload;
+
+/* ================= 模型配置（S21） =================
+   两件事在同一个 tab 里，但操作风险差三个数量级：
+   语言模型 = 改三个字符串，保存立刻生效；
+   向量模型 = 删表 + 全库重编码，必须显式确认、要等进度。
+   所以两块的按钮、文案、确认方式都刻意不一样。 */
+const M = { cfg: null, emb: null, jobTimer: null };
+
+function mRenderCards(){
+  const l = M.cfg.llm, e = M.emb;
+  const off = l.off;
+  const llmState = off ? '<span style="color:var(--bad)">已关闭（不出网）</span>'
+    : (l.base ? `<span style="color:var(--ok)">已配置</span>` : '<span class="muted">未配置（走本地规则回退）</span>');
+  const llmWho = off ? "四个模块都用规则，判得粗但零外网请求"
+    : (l.base ? `${esc(l.base)} · ${esc(l.model || "（没填模型名）")} · 密钥${l.key_set ? "已设（"+esc(l.key_hint)+"）" : "未设"}`
+              : "没填地址：分诊/判单/摘要/提炼都不联网");
+  const dimWarn = (e.dim !== e.db_dim)
+    ? `<span style="color:var(--bad)">维度不一致（模型 ${e.dim} / 索引表 ${e.db_dim}）——需要重建</span>`
+    : "维度一致";
+  document.getElementById("modelCards").innerHTML = `
+    <div class="grid2">
+      <div class="card pad" style="margin:0">
+        <h3 style="margin-top:0">语言模型</h3>
+        <p class="small" style="margin:4px 0">状态：${llmState}</p>
+        <p class="small" style="margin:4px 0">${llmWho}</p>
+        <p class="small muted" style="margin:4px 0">来源：${esc(l.source === "file" ? "面板保存的 llm.json" : l.source === "env" ? "部署时的环境变量" : "无")}
+          ${l.updated_at ? " · 上次保存 " + esc(l.updated_at) : ""}</p>
+      </div>
+      <div class="card pad" style="margin:0">
+        <h3 style="margin-top:0">向量模型</h3>
+        <p class="small" style="margin:4px 0">${esc(e.name)} · <b>${e.dim}</b> 维 · 后端 ${esc(e.backend)}
+          ${e.degraded ? '<span style="color:var(--bad)">（降级成哈希了，检索会明显变笨）</span>' : ""}</p>
+        <p class="small" style="margin:4px 0">索引 ${esc(e.vec_backend)} / 有效向量 ${e.vector_rows} 条 / 全库 ${e.total_rows} 条</p>
+        <p class="small" style="margin:4px 0">${dimWarn}</p>
+        <p class="small" style="margin:4px 0">线上向量：${e.remote && e.remote.on
+          ? `<span style="color:var(--bad)">开（${esc(e.remote.base)} / ${esc(e.remote.model)}）— 正文正在外发</span>`
+          : "<span style='color:var(--ok)'>关（只在本机编码）</span>"}</p>
+        ${e.last_error ? `<p class="small" style="color:var(--bad)">最近一次向量调用失败：${esc(e.last_error)}</p>` : ""}
+      </div>
+    </div>`;
+  document.getElementById("mTopInfo").textContent =
+    `语言模型 ${off ? "关" : (l.base ? "开" : "未配")} · 向量 ${e.dim} 维 × ${e.vector_rows} 条`;
+  if (!document.getElementById("mBase").value && l.base){ document.getElementById("mBase").value = l.base; }
+  if (!document.getElementById("mModel").value && l.model){ document.getElementById("mModel").value = l.model; }
+  document.getElementById("mKey").placeholder = l.key_set
+    ? `留空＝沿用已保存的（${l.key_hint}）` : "线上服务才需要填";
+  document.getElementById("mOff").textContent = off ? "打开模型（恢复联网判定）" : "关闭模型（不出网）";
+}
+
+function mRenderPresets(){
+  const bar = document.getElementById("presetBar");
+  const groups = [["local", "线下（自己电脑上跑）"], ["online", "线上（租一个）"]];
+  bar.innerHTML = groups.map(([g, label]) => {
+    const items = M.cfg.presets.filter(p => p.group === g)
+      .map(p => `<button class="btn small ghost" data-preset="${esc(p.id)}">${esc(p.label)}</button>`).join("");
+    return `<span class="small muted" style="margin-right:6px">${label}</span>` + items;
+  }).join("<span style='display:inline-block;width:14px'></span>");
+  bar.querySelectorAll("[data-preset]").forEach(btn => {
+    btn.onclick = () => {
+      const p = M.cfg.presets.find(x => x.id === btn.dataset.preset);
+      if (!p) return;
+      document.getElementById("mBase").value = p.base;
+      document.getElementById("mModel").value = p.model;
+      document.getElementById("presetDoc").innerHTML =
+        `<b>${esc(p.label)}</b>：${esc(p.doc)}${p.needs_key ? " 需要填密钥。" : " 不需要密钥。"}`;
+    };
+  });
+}
+
+async function loadModel(){
+  try{
+    const cfg = await api("/v1/model/config");
+    M.cfg = cfg; mRenderPresets();
+    const emb = await api("/v1/model/embed");
+    M.emb = emb; mRenderCards(); mRenderEmb();
+  }catch(e){
+    document.getElementById("modelCards").innerHTML = `<div class="empty">读不到模型配置：${esc(e.message)}</div>`;
+  }
+}
+
+function mRenderEmb(){
+  const e = M.emb;
+  const body = document.getElementById("embBody");
+  if (!e) return;
+  if (!e.candidates.length){
+    body.innerHTML = `<tr><td colspan="5" class="empty">没在这个目录里找到可用的本地模型。
+      放模型的办法是把它整个文件夹（含 config.json / model_quantized.onnx / tokenizer.json）拷进
+      <span class="mono">${esc(e.model_dir)}</span>，再点"重新扫描"。</td></tr>`;
+    return;
+  }
+  body.innerHTML = e.candidates.map((c, i) => {
+    const compatible = c.dim === e.db_dim;
+    const isCur = !!c.is_current;
+    const est = Math.max(1, Math.round(e.total_rows * 8 / 1000 / 60));   // 每条约 8ms（4 核实测）
+    return `<tr>
+      <td><b>${esc(c.name)}</b><div class="small muted mono">${esc(c.dir)}</div></td>
+      <td>${c.dim}</td><td>${c.size_mb} MB</td>
+      <td>${isCur ? '<span style="color:var(--ok)">正在用</span>'
+            : compatible ? "维度相同，重编码即可" :
+              `<span style="color:var(--bad)">维度不同：要删表重建，全库 ${e.total_rows} 条重编码，约 ${est} 分钟</span>`}</td>
+      <td>${isCur ? "—" : `<button class="btn small" data-emb="${i}">换用它</button>`}</td>
+    </tr>`;
+  }).join("");
+  body.querySelectorAll("[data-emb]").forEach(b => {
+    b.onclick = () => mSwitchEmb(M.emb.candidates[Number(b.dataset.emb)]);
+  });
+  mRenderJob();
+}
+
+function mRenderJob(){
+  const j = M.emb && M.emb.job;
+  const el = document.getElementById("embJob");
+  if (!j || !j.running){
+    el.innerHTML = j && j.stage === "done" ? `<span style="color:var(--ok)">${esc(j.note || "重建完成")}</span>`
+      : j && j.stage === "error" ? `<span style="color:var(--bad)">上次重建失败：${esc(j.error)}</span>` : "";
+    return;
+  }
+  const pct = j.total ? Math.min(100, Math.round(j.done / j.total * 100)) : 0;
+  el.innerHTML = `重建中：${j.stage === "index" ? "重建索引" : "重编码"} ${j.done}/${j.total || "?"}（${pct}%，已 ${j.elapsed_s || 0}s）`;
+}
+
+async function mSwitchEmb(c){
+  const e = M.emb;
+  const est = Math.max(1, Math.round(e.total_rows * 8 / 1000 / 60));
+  const msg = c.dim === e.db_dim
+    ? `确认换成「${c.name}」？维度一样（${c.dim}），但全库 ${e.total_rows} 条要用新模型重编码一遍，约 ${est} 分钟。期间检索照常，只是会慢一点。`
+    : `确认换成「${c.name}」？维度从 ${e.dim} 变到 ${c.dim}，必须删掉向量索引重建，全库 ${e.total_rows} 条重编码，约 ${est} 分钟。重建期间向量通道基本不可用（字面检索仍然工作）。`;
+  if (!confirm(msg)) return;
+  document.getElementById("embResult").textContent = "正在提交…";
+  try{
+    const r = await api("/v1/model/embed/switch", {method:"POST", body:{dir: c.dir, backend:"onnx", confirm:"确认换模型"}});
+    document.getElementById("embResult").innerHTML =
+      `已切换：${esc(r.old.name)}（${r.old.dim} 维）→ <b>${esc(r.new.name)}</b>（${r.new.dim} 维）。后台重建已开始。`;
+    toast("已切换，正在后台重建向量", "ok");
+    if (M.jobTimer) clearInterval(M.jobTimer);
+    M.jobTimer = setInterval(async ()=>{
+      try{
+        const j = await api("/v1/model/embed/job");
+        M.emb.job = j; mRenderJob();
+        if (!j.running){ clearInterval(M.jobTimer); M.jobTimer = null; const e2 = await api("/v1/model/embed"); M.emb = e2; mRenderCards(); mRenderEmb(); }
+      }catch(e){ clearInterval(M.jobTimer); M.jobTimer = null; }
+    }, 1500);
+  }catch(e){
+    document.getElementById("embResult").innerHTML = `<span style="color:var(--bad)">没换成：${esc(e.message)}</span>`;
+  }
+}
+
+document.getElementById("mTest").onclick = async ()=>{
+  const base = document.getElementById("mBase").value.trim();
+  const model = document.getElementById("mModel").value.trim();
+  if (!base || !model){ toast("地址和模型名都要填", "bad"); return; }
+  const key = document.getElementById("mKey").value || null;
+  const el = document.getElementById("mResult");
+  el.innerHTML = "正在发一次真实请求（最多等 20 秒）…";
+  try{
+    const r = await api("/v1/model/test", {method:"POST", body:{base, model, key}, timeout:30000});
+    el.innerHTML = r.ok
+      ? `<span style="color:var(--ok)">通：${r.latency_ms} ms，服务端用的模型 ${esc(r.model)}${r.sample ? "，回复：" + esc(r.sample) : ""}</span>`
+      : `<span style="color:var(--bad)">不通：${esc(r.error || "未知错误")}</span>`;
+  }catch(e){ el.innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+};
+
+document.getElementById("mList").onclick = async ()=>{
+  const base = document.getElementById("mBase").value.trim();
+  const key = document.getElementById("mKey").value || null;
+  const wrap = document.getElementById("mPickWrap");
+  wrap.textContent = "正在拉清单…";
+  try{
+    const r = await api(`/v1/model/models?base=${encodeURIComponent(base)}${key ? "&key=" + encodeURIComponent(key) : ""}`);
+    if (!r.ok){ wrap.innerHTML = `<span class="muted">拉不到清单（${esc(r.error || "")}）。不影响手填模型名。</span>`; return; }
+    wrap.innerHTML = `<div class="small">这个服务上有 ${r.models.length} 个模型，点一个填进上面：</div>` +
+      r.models.map(n => `<button class="btn small ghost" style="margin:4px 4px 0 0">${esc(n)}</button>`).join("");
+    wrap.querySelectorAll("button").forEach((b, i)=>{ b.onclick = ()=>{ document.getElementById("mModel").value = r.models[i]; }; });
+  }catch(e){ wrap.innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+};
+
+document.getElementById("mSave").onclick = async ()=>{
+  const base = document.getElementById("mBase").value.trim();
+  const model = document.getElementById("mModel").value.trim();
+  if (!base || !model){ toast("地址和模型名都要填", "bad"); return; }
+  const clear = document.getElementById("mClearKey").checked;
+  const keyIn = document.getElementById("mKey").value;
+  const key = clear ? "" : (keyIn ? keyIn : null);
+  try{
+    const r = await api("/v1/model/llm", {method:"PUT", body:{base, model, key}});
+    M.cfg = { ...(M.cfg || {}), llm: r };
+    document.getElementById("mKey").value = "";
+    document.getElementById("mClearKey").checked = false;
+    const emb = await api("/v1/model/embed"); M.emb = emb;
+    mRenderCards();
+    toast("已保存并立即生效（不用重启）", "ok");
+  }catch(e){ toast("没保存成功：" + e.message, "bad"); }
+};
+
+document.getElementById("mOff").onclick = async ()=>{
+  const off = !!(M.cfg && M.cfg.llm && M.cfg.llm.off);
+  try{
+    const r = await api("/v1/model/off?on=" + (off ? "false" : "true"), {method:"POST"});
+    M.cfg.llm = r; mRenderCards();
+    toast(off ? "已恢复（现在会联网了）" : "已关闭（四个模块改走本地规则）", "ok");
+  }catch(e){ toast(e.message, "bad"); }
+};
+
+document.getElementById("embRefresh").onclick = async ()=>{
+  try{ M.emb = await api("/v1/model/embed"); mRenderCards(); mRenderEmb(); toast("已重新扫描", "ok"); }
+  catch(e){ toast(e.message, "bad"); }
+};
+
+/* ---------- 线上向量模型（S22）：先警示、再试用、再两道确认 ---------- */
+document.getElementById("hTest").onclick = async ()=>{
+  const base = document.getElementById("hBase").value.trim();
+  const model = document.getElementById("hModel").value.trim();
+  const key = document.getElementById("hKey").value || "";
+  const el = document.getElementById("hResult");
+  if (!base || !model){ toast("地址和模型名都要填", "bad"); return; }
+  el.innerHTML = "正在发一句测试文本（不含任何记忆内容）…";
+  try{
+    const r = await api("/v1/model/embed/http/test", {method:"POST", body:{backend:"http", base, model, key}, timeout:40000});
+    el.innerHTML = r.ok
+      ? `<span style="color:var(--ok)">通：${r.latency_ms} ms，维度 <b>${r.dim}</b></span>。下一步要勾选并手输「同意外发」才能开通。`
+      : `<span style="color:var(--bad)">不通：${esc(r.error || "未知原因")}</span>`;
+  }catch(e){ el.innerHTML = `<span style="color:var(--bad)">${esc(e.message)}</span>`; }
+};
+
+document.getElementById("hGo").onclick = async ()=>{
+  const base = document.getElementById("hBase").value.trim();
+  const model = document.getElementById("hModel").value.trim();
+  const key = document.getElementById("hKey").value || "";
+  const agree = document.getElementById("hAgree").checked;
+  const consent = document.getElementById("hConsent").value.trim();
+  const el = document.getElementById("hResult");
+  if (!base || !model){ toast("地址和模型名都要填", "bad"); return; }
+  if (!agree || consent !== "同意外发"){
+    el.innerHTML = `<span style="color:var(--bad)">还差一步：要勾选上面那句话，并在确认词里手输「同意外发」。</span>`;
+    return;
+  }
+  if (!confirm(`确认开通？\n\n全库 ${M.emb ? M.emb.total_rows : "?"} 条记忆的正文会发给：\n${base}\n\n这会重建索引，期间检索会变慢。`)) return;
+  el.innerHTML = "正在开通，随后开始全库重编码…";
+  try{
+    const r = await api("/v1/model/embed/switch", {method:"POST", body:{backend:"http", base, model, key, consent}});
+    el.innerHTML = `<span style="color:var(--bad)">已开通：${esc(r.new.model)}（${r.new.dim} 维）。${esc(r.warning || "")}</span>`;
+    toast("已开通线上向量模型，正在后台重建", "ok");
+    document.getElementById("hAgree").checked = false;
+    document.getElementById("hConsent").value = "";
+    const e2 = await api("/v1/model/embed"); M.emb = e2; mRenderCards(); mRenderEmb();
+    if (M.jobTimer) clearInterval(M.jobTimer);
+    M.jobTimer = setInterval(async ()=>{
+      try{
+        const j = await api("/v1/model/embed/job");
+        M.emb.job = j; mRenderJob();
+        if (!j.running){ clearInterval(M.jobTimer); M.jobTimer = null; M.emb = await api("/v1/model/embed"); mRenderCards(); mRenderEmb(); }
+      }catch(e){ clearInterval(M.jobTimer); M.jobTimer = null; }
+    }, 1500);
+  }catch(e){
+    el.innerHTML = `<span style="color:var(--bad)">没开通：${esc(e.message)}</span>`;
+  }
+};
+
+/* ---------------- 启动 ---------------- */
+document.getElementById("refreshBtn").onclick = ()=>{ loadStats(); loadList(true); };
+(async function boot(){
+  // 「回星图」必须带令牌：星图页拉 /v1/* 全要鉴权，不带就只剩一张空底图，用户会以为坏了。
+  const goStar = document.getElementById("goStar");
+  if (goStar) goStar.href = "/" + (state.token ? "?token=" + encodeURIComponent(state.token) : "");
+  if (!state.token){
+    // 服务端没设 MNEMO_TOKEN 时，只允许本机访问、不校验令牌。这种部署下把「填令牌」挡在最前面，
+    // 用户只会看见一个空输入框和一句「请先填入 MNEMO_TOKEN」，而他根本没设过。
+    // 所以先空手探一次：通了就直进，只有真被 401 拦下才要令牌。
+    const _root = window.MNEMO_API_ROOT || "";
+    const _u = _root ? _root + encodeURIComponent("/v1/stats") : "/v1/stats";
+    let _probe = null;
+    try { _probe = await fetch(_u, {headers:{"Accept":"application/json"}}); }
+    catch(e){ openToken("连不上记忆库，先确认它还开着"); conn(false, "连不上"); return; }
+    if (_probe.status === 401){ openToken("这个库设了令牌，请填入 MNEMO_TOKEN"); conn(false, "未配置"); return; }
+  }
+  const params = new URLSearchParams(location.search);
+  try { await loadStats(); await loadList(true); } catch(e){}
+  const view = params.get("view");
+  if (view){ const t = document.querySelector(`.tab[data-view="${view}"]`); if (t) t.click(); }
+  // 2026-12-12：面板默认落在「总览」。进站首页的 3D 星图在 star.html（照抄 NAS 版）；
+// 面板里那套自研手写投影已整块删掉——两套星图并存，只会让人以为改错了地方。
+  const th = params.get("theme");
+  if (th){ localStorage.setItem(THEME_KEY, th); applyTheme(); }
+  const q = params.get("q");
+  if (q){ document.getElementById("qInput").value = q; if (view === "search") doSearch(); }
+  const did = params.get("id");
+  if (did){ openDetail(did); }
+  if (qTokenFromUrl){ history.replaceState(null, "", location.pathname + (view?`?view=${view}`:"")); }
+})();
+</script>
+</body>
+</html>

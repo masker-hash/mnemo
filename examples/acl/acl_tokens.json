@@ -1,0 +1,28 @@
+{
+  "tokens": [
+    {
+      "token": "<手机只读令牌-32位>",
+      "name": "phone",
+      "scope": "default",
+      "read": true,
+      "write": false,
+      "note": "手机浏览器看记忆，不给写"
+    },
+    {
+      "token": "<人格程序令牌-32位>",
+      "name": "persona",
+      "scope": "persona",
+      "read": true,
+      "write": true,
+      "note": "人格程序：只读写 persona 分区，接不了 MCP 口"
+    },
+    {
+      "token": "<桌面客户端令牌-32位>",
+      "name": "desktop-mcp",
+      "full": true,
+      "read": true,
+      "write": true,
+      "note": "给 Claude Desktop / Cursor 接 MCP；能删记忆，单独一枚、出事单独吊销"
+    }
+  ]
+}

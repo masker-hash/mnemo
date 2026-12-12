@@ -1,0 +1,25 @@
+# 构建镜像时排除的东西（和 .gitignore 不是一回事：那个管提交，这个管打包）
+.git
+.gitignore
+.dockerignore
+*.md
+!requirements.txt
+data/
+models/
+logs/
+**/__pycache__/
+*.pyc
+*.bak
+*.bak-*
+*.before-*
+mnemo/*.bak
+mnemo/*.bak-*
+mnemo/*.before-**.db
+*.db-wal
+*.db-shm
+.env
+.env.*
+!/.env.example
+docs/
+examples/
+

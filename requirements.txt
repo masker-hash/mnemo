@@ -1,0 +1,27 @@
+# mnemo 运行依赖
+# 装不上的话先看 README 的「依赖装不上怎么办」一节：绝大多数情况是缺编译器或网络慢。
+
+# Web 服务（REST + MCP + 管理面板）
+fastapi>=0.110
+uvicorn>=0.29
+
+# 数据校验与向量运算
+pydantic>=2.6
+numpy>=1.26,<3
+
+# 本地向量化（不联网、不调外部模型）
+onnxruntime>=1.17
+tokenizers>=0.15
+
+# 装/量化模型用的两个包（scripts/fetch_model.py、quantize_model.py 需要）。
+# 发布审计发现：这两步在 README 里是第 4、5 步，但当年没列进来，
+# 新用户会卡在 "No module named 'huggingface_hub'"。放在主清单里，
+# 让"pip install -r requirements.txt"一次装齐，少一个出错的地方。
+huggingface_hub>=0.23
+onnx>=1.15
+
+# sqlite-vec：SQLite 内置的向量检索扩展（可选，装不上会自动退到 numpy 全表扫描）
+sqlite-vec>=0.1.6
+
+# 中文分词（字面通道用；装不上会退回字符 n-gram）
+jieba>=0.42

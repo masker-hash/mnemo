@@ -1,0 +1,41 @@
+# mnemo 一键起服务（Docker Compose）
+#
+# 用法：
+#   1) cp .env.example .env      然后填一个 MNEMO_TOKEN（32 位十六进制，随便生成）
+#   2) 把向量模型放进 ./models（见 README「模型」一节；放不进去也能跑，只是检索退化）
+#   3) docker compose up -d
+#   4) curl http://127.0.0.1:7788/health
+#
+# 说明：数据（./data）和模型（./models）都在宿主机上，容器只读代码和依赖。
+# 换镜像、升级版本都不会碰到记忆本体。
+#
+# PC 与 NAS 都用这一个文件；PC 无 Docker 时改用 scripts/run_local.py，见 docs/deploy.md。
+
+services:
+  mnemo:
+    build: .
+    image: mnemo:latest
+    container_name: mnemo
+    restart: unless-stopped
+    ports:
+      # 宿主机端口可用 .env 里的 MNEMO_PORT 改（PC 上 7788 被占时设 7790 之类）
+      - "${MNEMO_PORT:-7788}:7788"
+    env_file:
+      - .env
+    environment:
+      TZ: Asia/Shanghai
+      MNEMO_DATA_DIR: /data
+      MNEMO_MODEL_DIR: /models
+      MNEMO_LOG_DIR: /logs
+      # 后台调度（自动遗忘分级 / 主题条提炼 / 补块）：1 开 0 关
+      MNEMO_SCHEDULER: "1"
+    volumes:
+      - ./data:/data
+      - ./models:/models
+      - ./logs:/logs
+    # 2 核 1GiB 的机器上这是硬上限；跑 1 万条以内很宽松，跑评测这类批量任务会顶到 ~600MiB
+    # PC 上内存富余可设 MNEMO_MEM_LIMIT=2g
+    mem_limit: ${MNEMO_MEM_LIMIT:-1g}
+    # 容器以非 root 跑（uid 1000）。NAS / Docker Desktop 的绑定挂载属主常是 root，
+    # 写不进 data/ 时在 .env 里设 MNEMO_UID=0 MNEMO_GID=0（等价于 user: root）
+    user: "${MNEMO_UID:-1000}:${MNEMO_GID:-1000}"
