@@ -28,7 +28,7 @@
 | --- | --- | --- | --- | --- |
 | `chunk_recall_weight` | 0 | `search_ops.py` 向量通道 | 不开长文档分片这条通道 | **保持 0**。12-13 直接写夹具库 policy 复核：0 → @1 60/82、0.3 → 60/82，**一样**。0.6.19 当时写的"0.3 掉 3 题"是测量误判，见下面第 4 条 |
 | `channel_gate` | off | `search_ops.py` | `recent` / `important` 通道不要求被语义通道命中也能投票 | 保持 off。`consensus` 会压掉"铁律条在任意查询上占位"，但那属于另一条调优，要先量 |
-| `title_rare_boost` | 0 | `search_ops.py` | 不开"稀词标题"通道，问具体东西时可能被长规矩条压住 | 未量。开着是专治压制的，但要先在题库上量 62/82 两口径再动 |
+| `title_rare_boost` | 0 | `search_ops.py` | 不开"稀词标题"通道，问具体东西时可能被长规矩条压住 | **保持 0**。0.6.21 先修了"打开就 500"（引用了尚未定义的 `_like_terms`）；修好后直接写夹具库 policy 量：`0 → @1 60/82、@3 77、@5 81`；`1.0 → 57/82、76、80`，**掉 3 题**。修好只是让它"能用"，不是"该开" |
 | `owner_in_important` | false | `search_ops.py` | `important` 通道排除 `scope=owner` | 保持 false：防 owner 长条在任何查询上占位 |
 | `owner_in_recent` | false | `search_ops.py` | `recent` 通道排除 `scope=owner` | 同上 |
 | `tune_auto_apply` | false | `growth.py` | 反馈驱动的权重调整只记账、不自动写回 policy | 保持 false：自动改权重等于让噪声自己调参 |

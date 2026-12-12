@@ -275,7 +275,11 @@ class SearchMixin:
         # 规矩条该在「问规矩」时赢，不该在「问某个具体东西」时赢。
         _trw = float(policy.get("title_rare_boost", 1.0) or 0.0)
         if _trw > 0:
-            _ids_title = self._chan_title_rare(q, where, params, scope, scopes, policy, _like_terms)
+            # 2026-12-13（0.6.21）：这里原来传的是 `_like_terms`，那是**在下面 like 通道里才算出来的局部
+            # 变量**（本函数 L558 一带），此处尚未定义 → 只要把 title_rare_boost 打开就 NameError，
+            # 整个 /v1/search 500。线上一直把这键关在 0，所以两年没人发现；开源用户一打开就崩。
+            # 传 None 是函数自己支持的路子：`_chan_title_rare` 里 `like_terms or segment_terms(q, ...)`。
+            _ids_title = self._chan_title_rare(q, where, params, scope, scopes, policy, None)
             if _ids_title:
                 channels["title"] = _ids_title
         rk = float(policy.get("rrf_k") or self.s.rrf_k)

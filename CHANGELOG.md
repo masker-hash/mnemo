@@ -8,6 +8,35 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.21 — 2026-12-13（标题稀词通道：打开就 500 的 bug 修掉）
+
+**发现过程**：查 `docs/policy-switches.md` 里标"未量"的 `title_rare_boost`，按规矩直接写夹具库 policy 设成
+1.0 再跑题 —— 不是分数变化，而是**整个跑分崩掉、结果文件都没生成**。进容器复现得到：
+
+```
+File "/app/mnemo/search_ops.py", line 278, in search
+    _ids_title = self._chan_title_rare(q, where, params, scope, scopes, policy, _like_terms)
+NameError: name '_like_terms' is not defined
+```
+
+**根因**：`_like_terms` 是在同一个 `search()` 里、**后面 like 通道那一段**才被算出来的局部变量（约 L558），
+而稀词通道的判断在这之前（L276）。所以只要 `title_rare_boost > 0`，检索必 500。
+
+线上这键一直是 0（默认也 0），两年没人打开，于是这条通道**从上线起就没真正跑通过**。
+代码里 `_chan_title_rare` 的注释还写着"实测近 24 小时这条通道报警 8 次，一次也没真正生效过"——
+T-292 修的是它内部 `_w` 的坑，漏了外层这个 NameError。
+
+**改法**：调用时传 `None`。函数本来就支持这条路 —— 它内部是
+`for _t in (like_terms or segment_terms(q, minlen=2, stop=LIKE_STOP))`，传空会自己切词。
+
+**验证**：`verify_title_rare.py` PASS —— 造一条标题含稀词「千问」正文不提的记忆 + 一条长规矩条，
+`title_rare_boost=0` 与 `1.0` 两次请求都返回 200（修前 1.0 必 500），且稀词条进前三。
+单测 21/21；四组比对以 0.6.20 为基线一致（search 934 / mem 629 / client 266 / health 147；
+mem 侧第一次出现已知的 507 抖动形态，同侧第二次与旧侧都是 629）。
+
+**行为变化（明写）**：默认值**没有改**，仍为 0。这一版只是让这个开关"打开时不崩"，
+开不开、开了分数如何，用夹具量完再定（量完写进 docs/policy-switches.md）。
+
 ## 0.6.20 — 2026-12-13（更正 0.6.19 的测量误判）
 
 **这条是给上一版纠错，不是新功能。**
