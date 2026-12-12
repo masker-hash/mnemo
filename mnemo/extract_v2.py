@@ -858,11 +858,17 @@ def _judge_votes(store) -> int:
 
 
 def _window_turns(store) -> int:
+    """分窗轮数。默认 12（与 nightly 的 NIGHTLY_WINDOW 同一个值）。
+
+    2026-12-13 起默认表里 `extract.window_turns` 就是 12；这里的 fallback 也改成
+    12，免得"表里没这个键"的老库退回"只取最近 10 轮"——同一份代码两种窗口大小
+    是最难查的那种差异。
+    """
     try:
         pol = store.db.policy() or {}
-        return max(0, int(pol.get("extract.window_turns", 0) or 0))
+        return max(0, int(pol.get("extract.window_turns", 12) or 12))
     except Exception:
-        return 0
+        return 12
 
 
 # ── 晋升：把 extract_candidate 里的 ADD 真正写成记忆（2026-12-12 加） ─────────
@@ -1427,10 +1433,12 @@ def nightly(store, *, sessions: int = 5, out_dir: str = "", cap: int = 200,
             use_cursor = True
     if window is None:
         try:
-            window = int(float(store.db.policy().get("extract.window_turns", 0) or 0))
+            window = int(float(store.db.policy().get("extract.window_turns", 12) or 12))
         except Exception:
             window = 0
     if window <= 0:
+        # 兜底：日任务**不能**退成"只取最近 10 轮"，否则长会话大半内容没人见过。
+        # 2026-12-13 起默认表已是 12，这条只在有人显式设 0 时生效。
         window = NIGHTLY_WINDOW
 
     sids = _recent_sessions(store.db, sessions)
@@ -1623,7 +1631,7 @@ def consume_queue_once(store, *, limit: int = 3, quiet_sec: float = 45.0,
         return res
     if window is None:
         try:
-            window = int(float(db.policy().get("extract.window_turns", 0) or 0))
+            window = int(float(db.policy().get("extract.window_turns", 12) or 12))
         except Exception:
             window = 0
     if window <= 0:

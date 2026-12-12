@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.27"
+VERSION = "0.6.28"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "检索一族从 3410 行拆成 6 个 mixin：改一路通道只看一个文件，行为未改"
+STAGE = "同一个配置键不再一分为二：extract.window_turns 默认统一为 12（夜跑与手动路径同义），抽取侧三开关全部有实测裁决"
 
 
 
