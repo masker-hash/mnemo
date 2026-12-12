@@ -101,6 +101,11 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
     tokenize = 'trigram'
 );
 
+-- 【名字对照】下面 oplog / state_audit / state_seen 是"三本审计"，都是日志，都不是记忆：
+--   oplog      写操作流水（谁在什么时候写了什么），30 天
+--   state_audit 状态变更审计（active→cold→archive 等），30 天
+--   state_seen  已见去重缓存（按天），90 天
+-- 它们不参与检索、不进备份语义，删了不影响记忆本身。详见 docs/naming-map.md。
 CREATE TABLE IF NOT EXISTS oplog (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     ts        TEXT NOT NULL,
@@ -712,6 +717,9 @@ class Database:
                 version = self.conn.execute("select vec_version()").fetchone()[0]
             except Exception:
                 pass
+            # 【名字对照】vec_memory 是 sqlite-vec 的**热索引**，不是数据本身：
+            # 真源是 memory.embedding（BLOB 列）。删了这张表数据一点不少，只是检索变慢，
+            # 用 vec_reset 可从 embedding 重建。同名不同义的完整对照见 docs/naming-map.md。
             self.conn.execute(
                 "CREATE VIRTUAL TABLE IF NOT EXISTS vec_memory USING vec0("
                 "memory_id TEXT PRIMARY KEY, embedding float[%d])" % (self.embed_dim,)
