@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.8"
+VERSION = "0.6.9"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "全文通道摘成方法：fts + 口头日子直查搬出 search()，1,207→1,138 行"
+STAGE = "模糊通道摘成方法 + 补回从未通电的索引开关，search() 1,138→855 行"
 
 
 

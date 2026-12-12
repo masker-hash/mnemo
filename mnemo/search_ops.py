@@ -212,290 +212,7 @@ class SearchMixin:
         # --- 全文通道
         if mode in ("hybrid", "keyword"):
             channels.update(self._chan_fts(q, where, scope, scopes, params, limit, policy, t0))
-            # --- 模糊通道（trigram 只有 2 字以内的短词查不到，靠切词后逐词 LIKE 补）
-            # 改造（2026-11-28）：原来拿 normalize(q) 整句做 LIKE '%整句%'，中文问句
-            # 不可能在正文里原样出现 → 60 题里只有 4 题有返回、期望条 0 命中。
-            # 改成 jieba 切词后逐词 OR，2 字实词也能捞（实测 60 题全有返回、14 题捞到期望条）。
-            # 2026-12-07（T-283）：先纠正口语错字，再切词。
-            # 实测问「备分策略」：切出来是 ['备分','策略']，「备分」全库一条都不中，
-            # 「策略」把「Everything 索引策略」顶到第 1，真正的备份总纲排第 2。
-            # 错字要**替换**不是补词（补了「备份」两条各中一个词，比分仍打平）。
-            _QT_FIX = {"备分": "备份", "打呼鲁": "打呼噜", "显村": "显存"}
-            _qt = q or ""
-            for _a, _b in _QT_FIX.items():
-                if _a in _qt:
-                    _qt = _qt.replace(_a, _b)
-            _like_terms = segment_terms(_qt, minlen=2, stop=LIKE_STOP)
-            # 2026-12-07（T-283）：补口语/错别字的同义词（见 QUERY_SYNONYMS 注释）。
-            # 只往模糊通道的词表里加词：原词留着不动，加的词参与同样的命中/计分/倒排。
-            try:
-                _qn_syn = normalize(q)
-                _syn_add = []
-                for _k, _alts in QUERY_SYNONYMS.items():
-                    if _k and _k in _qn_syn:
-                        for _a in _alts:
-                            if _a not in _like_terms and _a not in _syn_add:
-                                _syn_add.append(_a)
-                if _syn_add:
-                    _like_terms = (_like_terms + _syn_add)[:14]
-            except Exception as exc:  # noqa: BLE001
-                log.warning("query synonym expansion failed: %s", exc)
-            # 2026-12-07（T-284）：短问句里的生僻词被切词吞掉 → 字面通道整条空。
-            # 起因：问「助手是谁」，segment_terms 返回 []（jieba 不认「助手」，拆成单字，
-            # 全被 minlen=2 滤掉），这句只走了向量通道：向量把碎片条「现在我们想想办法让
-            # 助手更聪明 更像人」排第 1（sim 0.72），真答案「助手是谁｜…核心人设」sim 0.42
-            # 排到第 45，分只有 0.017。
-            # 兜底：切词结果不足 2 个词时，把问句里的连续汉字切成二字窗口，**只留库里真能
-            # LIKE 到的**（先计数，计数 0 直接丢），这样生僻名字也能进倒排和计分。
-            if len(_like_terms) < 2:
-                _bg = []
-                for _run in re.findall(r"[\u4e00-\u9fff]{2,}", _qt or ""):
-                    for _i in range(len(_run) - 1):
-                        _w2 = _run[_i:_i + 2]
-                        if _w2 in _like_terms or _w2 in _bg:
-                            continue
-                        _bg.append(_w2)
-                _bg_ok = []
-                for _w2 in _bg[:10]:
-                    try:
-                        # 同 T-285：只问「有没有」，LIMIT 1 命中就停，不数总数。
-                        _c2 = self.db.q(
-                            f"SELECT 1 AS c FROM memory m WHERE (m.title LIKE ? OR m.content LIKE ?) AND {where} LIMIT 1",
-                            ["%" + _w2 + "%", "%" + _w2 + "%"] + params,
-                        )
-                        if _c2:
-                            _bg_ok.append(_w2)
-                    except Exception:  # noqa: BLE001
-                        continue
-                if _bg_ok:
-                    _like_terms = (_like_terms + _bg_ok)[:12]
-            # 2026-12-07（T-281）：切词会把口语短语粘成一个长词，长词在标题里当然搜不到。
-            # 实测「千问通没通」被切成 ['千问通','没通']，而库里那条标题写的是「千问」，
-            # 于是整个 like 通道一个都命中不了。这里对 3 字以上、且标题里一条都搜不到的
-            # 长词补「头两字/尾两字」，让「千问通」也能命中「千问」。
-            # 2026-12-07 二次收紧：不加「标题里没有」这个条件会误伤——「备份成功」这种
-            # 正常组合词被拆成「备份/成功」洒出去，把「最近一次备份成功」那题的第 1 名顶掉。
-            if _like_terms:
-                _extra_terms = []
-                _longs = [_t for _t in _like_terms if len(_t) >= 3]
-                # 2026-12-07（T-336）：长词"标题里有没有"改成一条聚合查询问完。
-                # 病灶：原来每个长词单独跑一条 SELECT ... LIMIT 1。命中的词几毫秒就停，
-                # 可**不命中**的词必须扫完整张表（实测 80ms/次），一句里有两三个不命中的
-                # 长词，就是两三次全表扫堆在 like 通道上。这是检索 700ms 里最冤的一块。
-                # 改法：MAX(title LIKE ?) 一次聚合同一批长词，全表只扫一遍。
-                # 结论不变（有没有命中），只是把 N 次扫描并成 1 次。
-                _tflags: list[bool] = []
-                if _longs:
-                    try:
-                        _sel = ", ".join(
-                            ["MAX(m.title LIKE ?) AS h%d" % _i for _i in range(len(_longs))])
-                        _row = self.db.q(
-                            f"SELECT {_sel} FROM memory m WHERE {where}",
-                            ["%" + _t + "%" for _t in _longs] + params,
-                        )
-                        if _row:
-                            _tflags = [bool(_row[0]["h%d" % _i]) for _i in range(len(_longs))]
-                    except Exception as exc:  # noqa: BLE001
-                        log.warning("title probe batch failed, fallback to per-word: %s", exc)
-                        _tflags = []
-                    if not _tflags:
-                        # 兜底：聚合出错时才逐词探（老路，行为等价）
-                        for _t in _longs:
-                            try:
-                                _tc = self.db.q(
-                                    f"SELECT 1 AS c FROM memory m WHERE (m.title LIKE ?) AND {where} LIMIT 1",
-                                    ["%" + _t + "%"] + params,
-                                )
-                                _tflags.append(bool(_tc))
-                            except Exception:  # noqa: BLE001
-                                _tflags.append(False)
-                    for _t, _tn in zip(_longs, _tflags):
-                        if _tn:
-                            continue
-                        for _sub in (_t[:2], _t[-2:]):
-                            if _sub not in _like_terms and _sub not in _extra_terms:
-                                _extra_terms.append(_sub)
-                if _extra_terms:
-                    _like_terms = (_like_terms + _extra_terms)[:12]
-            if _like_terms:
-                # 2026-12-07（T-281）：模糊通道原来只扫正文，标题里的词完全搜不到。
-                # 为什么这是硬伤：FTS 是 trigram 分词，**2 字词它根本建不了索引**（「千问」「显卡」
-                # 「端口」这类全是 2 字），而逐词 LIKE 又只查 content_norm——于是一个词只写在标题里时，
-                # 两条路都走不通：问「千问通没通」，标题就是「别再说「千问只写不读」」的那条，
-                # 前 5 名里根本没有它。
-                # 改法：逐词 LIKE 同时扫 title，命中按 like.title_weight 计分（默认 0.8，1.0＝与正文同权）。
-                _tw = 1.0
-                try:
-                    _tw = float(policy.get("like.title_weight", 0.8))
-                except Exception:
-                    _tw = 0.8
-                _pat = " OR ".join(
-                    ["content_norm LIKE ?"] * len(_like_terms) + ["title LIKE ?"] * len(_like_terms))
-                # 按命中词数降序：命中越多越相关，避免虚词把长条目堆在前面。
-                # 2026-12-06（T-201）加稀有度加权：trigram 认不了 2 字词，「备份/恢复」
-                # 这类恰恰是 by-seat 最值钱的词，可「命中几个词」只数个数、不看词的宽窄——
-                # 「记忆库」命中 4520 条也算 1 分，「恢复演练」命中 3 条也算 1 分，
-                # 于是越泛的条目越占便宜。改成 Σ hit × (1 + rarity×idf)，
-                # idf = ln(1 + 活跃总数 / 该词命中条数)，rarity=0 时与旧口径逐字一致。
-                # idf 直接从 bg2 倒排的 n 列取（2 字词正好一个二元组），不额外扫表。
-                _rarity = 0.0
-                try:
-                    _rarity = float(policy.get("like.rarity", 0.0) or 0.0)
-                except Exception:
-                    _rarity = 0.0
-                _weights = [1.0] * len(_like_terms)
-                if _rarity > 0:
-                    _tot = 0
-                    try:
-                        _wr = self.db.q("SELECT v FROM bg2_meta WHERE k='watermark'")
-                        if _wr:
-                            _tot = int(json.loads(_wr[0]["v"])[0])
-                    except Exception:
-                        _tot = 0
-                    if _tot <= 0:
-                        _tot = 10000
-                    for _i, _t in enumerate(_like_terms):
-                        _tn = normalize(_t)
-                        if len(_tn) != 2:
-                            continue
-                        try:
-                            _r = self.db.q("SELECT n FROM bg2 WHERE bg = ?", [_tn])
-                        except Exception:
-                            _r = []
-                        _d = int(_r[0]["n"]) if _r else 0
-                        if _d > 0:
-                            _weights[_i] = 1.0 + _rarity * min(math.log(1.0 + _tot / _d), 6.0)
-                # S3-2026-12-10：型号/英文锚点加权（默认 0.0＝关闭，行为与改动前逐字一致）。
-                # 伤的题：Q64「跑 Win11 那台机器是什么配置」——期望条标题里就是 `Win11 26300`，
-                # 但「机器/配置」两个泛词各中一次，`Win11` 这个**全库少见**的词也只算一次，
-                # 于是 NAS 硬件规格（两条泛词都中）压在上面，期望条掉到第 21 名。
-                # 根因：稀有度（like.rarity）目前只对 2 字词生效（bg2 只有二元组，
-                # 长词没有现成的 df 来源），英文/型号词一律按权重 1.0 计，跟「配置」等价。
-                # 这里不新建 df 表（要额外写路径、额外失效面），只按"像型号/英文"这一条确定性
-                # 特征加固定倍率：含拉丁字母或数字的词（Win11 / i5-12490F / Qwen-Image）视作锚点。
-                try:
-                    _anchor_w = float(policy.get("like.anchor_weight", 0.0) or 0.0)
-                except Exception:
-                    _anchor_w = 0.0
-                if _anchor_w > 0.0:
-                    for _i, _t in enumerate(_like_terms):
-                        if re.search(r"[A-Za-z0-9]", _t or ""):
-                            _weights[_i] = _weights[_i] * _anchor_w
-                _hit_expr = " + ".join(
-                    ["(content_norm LIKE ?) * %.4f" % w for w in _weights]
-                    + ["(title LIKE ?) * %.4f" % (w * _tw) for w in _weights]
-                )
-                _vals = ["%" + normalize(t) + "%" for t in _like_terms]
-                like_rows = None
-                # 2026-12-05（W3 B-155）：二元组倒排先把候选缩到几百行，再跑**同一条 SQL**。
-                # 只多一个 rowid IN (候选)，SELECT / WHERE / ORDER BY 一字不改，
-                # 所以命中集合、命中词数、排序、并列顺序与改造前完全一致
-                # （生产库 80 条真实查询实测 80/80 一致，速度 303ms -> 103ms）。
-                # 索引缺失、过期（水印不一致）或候选过大时静默回退全表 LIKE，行为不变。
-                if _truthy(policy.get("like.index.enabled", False)):
-                    # S1-2026-12-10：`_ok` 原来只在 churn 分支里赋值，索引新鲜或
-                    # mode=vector（不跑 like 通道）时未定义，传到 finalize 直接
-                    # UnboundLocalError（HTTP 500）。默认可用，只有 churn 检查能降级。
-                    _like_idx_usable = True
-                    try:
-                        from . import bgindex as _bg
-                        # W3-2026-12-05：这两步原来是 with self.db.lock 里用主连接做的，
-                        # 一是串行化所有 like 通道，二是主连接挂事务时会读到旧 meta，
-                        # 误判"索引新鲜"而用旧候选（漏掉刚写入的记忆）。改成只读连接。
-                        try:
-                            _rc = self.db._ro_conn()
-                        except Exception:
-                            _rc = self.db.conn
-                        _age = int(policy.get("like.index.max_age_s", 900) or 900)
-                        _fresh = _bg.is_fresh(_rc, _age)
-                        _cand = _bg.candidates(_rc, _like_terms) if _fresh else None
-                        _like_stat("idx" if (_fresh and _cand) else ("cand_none" if _fresh else "stale"))
-                        if not _fresh:
-                            # W3-2026-12-05（B-165 轻量版）：写完记忆水印必然变，但通常
-                            # 只是尾巴多了几行。老行没动过就仍用旧索引，再把新行并进
-                            # 候选 —— 集合完备、速度不掉，不用整题退回全表 LIKE。
-                            # W3-2026-12-05（B-175）：老行没动过就不该因为「索引放了 15 分钟」
-                            # 退回全表。可用性靠水印 + updated_at 判定，不靠挂钟；
-                            # 长龄阈值单独一个开关，挂钟只用来兜底防无限陈旧。
-                            try:
-                                _hard = int(float(policy.get("like.index.max_age_hard", 604800) or 604800))
-                            except Exception:
-                                _hard = 604800
-                            try:
-                                _ccap = int(float(policy.get("like.index.churn_max", 300) or 300))
-                            except Exception:
-                                _ccap = 300
-                            # W3-2026-12-05（B-208）：is_usable 要求老行 updated_at 完全没变，
-                            # 实测改 1 条就把整条 like 通道打成全表 LIKE（fallback 4→106）。
-                            # 改成"变更行数 <= churn_max 仍可用"，把变更行并进候选（超集，SQL 重新验词）。
-                            _like_idx_usable, _old_max, _old_upd, _chg = _bg.is_usable_churn(_rc, _hard, _ccap)
-                            if _like_idx_usable:
-                                _c = _bg.candidates(_rc, _like_terms)
-                                if _c is not None:
-                                    try:
-                                        _tcap = int(float(policy.get("like.index.tail_max", 2000) or 2000))
-                                    except Exception:
-                                        _tcap = 2000
-                                    _tail = _bg.new_rows(_rc, _old_max, _tcap)
-                                    if len(_tail) + len(_chg) <= _tcap:
-                                        _cand = sorted(set(_c) | set(_tail) | set(_chg))
-                                        _like_stat("usable")
-                        if not _cand:
-                            # 2026-12-07（T-284）：候选集空必须退回全表 LIKE，不能静默空转。
-                            # 起因：问「助手是谁」，二元组倒排对「助手」给不出候选（_c=None），
-                            # 日志只写 stale=1 used=0 fallback=0——既不报错也不退全表，
-                            # 整句就只剩向量通道，答案条排到第 45 名。
-                            like_rows = None
-                        if _cand:
-                            _like_stat("used")
-                            # 2026-12-07（T-281）：二元组倒排只从正文建的，标题里才有的词
-                            # （「千问」「只读端口」）会被候选集直接筛掉，后面 SQL 再对也没用。
-                            # 这里补一次标题扫描把候选补齐——1500 来行的标题 LIKE 很便宜。
-                            # 2026-12-07（T-336）：补上 LIMIT。这条扫描没有排序，LIMIT 能让
-                            # SQLite 凑够行就停；不加上限时标题里常见的词（「记忆库」这类）
-                            # 会把几千个 rowid 全捞出来再在 Python 里做集合差，白付一遍传输。
-                            # 3000 行远高于正常补齐量（候选集本身上限 8000），漏不掉。
-                            try:
-                                _tph = " OR ".join(["title LIKE ?"] * len(_like_terms))
-                                _trows = self.db.q(
-                                    f"SELECT rowid AS rid FROM memory WHERE ({_tph}) AND {where} LIMIT 3000",
-                                    _vals + params,
-                                )
-                                _extra = [r["rid"] for r in _trows if r["rid"] not in set(_cand)]
-                                if _extra:
-                                    _cand = sorted(set(_cand) | set(_extra))
-                            except Exception as _te:  # noqa: BLE001
-                                log.warning("title-cand failed: %s", _te)
-                            _ph = ",".join("?" * len(_cand))
-                            like_rows = self.db.q(
-                                f"SELECT id FROM memory WHERE rowid IN ({_ph}) AND {where} AND ({_pat}) "
-                                f"ORDER BY ({_hit_expr}) DESC, importance DESC, rowid DESC LIMIT ?",
-                                _cand + params + _vals + _vals + _vals + _vals + [limit],
-                            )
-                    except Exception as exc:
-                        log.warning("like index unavailable, fallback to full scan: %s", exc)
-                        like_rows = None
-                if like_rows is None:
-                    _like_stat("fallback")
-                    like_rows = self.db.q(
-                        f"SELECT id FROM memory WHERE {where} AND ({_pat}) "
-                        f"ORDER BY ({_hit_expr}) DESC, importance DESC, rowid DESC LIMIT ?",
-                        params + _vals + _vals + _vals + _vals + [limit],
-                    )
-                    # 2026-12-07（T-285）：退回全表到底捞着没有。全表扫是这条通道最贵的一步，
-                    # 如果绝大多数退回都是空手而归，就说明候选集为空时其实"确实没有"，值得改成
-                    # 先探一条再决定扫不扫。
-                    _like_stat("fb_hit" if like_rows else "fb_empty")
-            else:
-                like_rows = self.db.q(
-                    f"SELECT id FROM memory WHERE {where} AND content_norm LIKE ? "
-                    "ORDER BY importance DESC, rowid DESC LIMIT ?",
-                    params + ["%" + normalize(q) + "%", limit],
-                )
-            if like_rows:
-                channels["like"] = [r["id"] for r in like_rows]
-                if str(policy.get("debug.timing") or "") == "on":
-                    log.warning("ch-mark like %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+            channels.update(self._chan_like(q, where, params, limit, policy, t0))
             # --- 2026-12-07（T-282）：整条标题原样问的直查通道
             # 起因：抽查 120 条在库记忆、拿每条自己的标题当问句去查，R@1 只有 58.3%，
             # 而且一半是「连前 10 都进不去」。翻明细发现主因是候选集被截断——「记忆库」
@@ -1355,6 +1072,309 @@ class SearchMixin:
             except Exception as exc:
                 log.warning("oral-date channel failed: %s", exc)
         return {"fts": _ids_fts} if _ids_fts else {}
+
+    def _chan_like(self, q: str, where: str, params: list[Any], limit: int,
+                   policy: dict, t0: float) -> dict:
+        """模糊通道：切词后逐词 LIKE（trigram 对 2 字词建不了索引，这条是必要的补位）。
+
+        从 search() 搬出 283 行，内部按顺序做四件事（全都不改语义）：
+          ① 先把口语错字替换掉（备分→备份 / 打呼鲁 / 显村），再切词；补同义词、
+             短问句二字窗口兜底（只留库里真 LIKE 得到的）、长词补头尾两字；
+          ② 长词的「标题里有没有」用一条 MAX(title LIKE ?) 聚合替代 N 次全表扫（T-336）；
+          ③ 计分权重：`like.rarity` 按 bg2 二元组 df 做 idf、`like.anchor_weight` 给型号/英文词
+             加倍（两个开关默认 0，即与旧口径逐字一致）；
+          ④ 取候选：二元组倒排（`like.index.enabled`）→ 新鲜度/变更行数/尾部新行三重判定，
+             补齐标题候选；任何一步不可用就静默退回全表 LIKE，并把命中情况记进 `_like_stat`
+             （idx / usable / used / fallback / fb_hit / fb_empty），供运维看这条通道到底走哪条路。
+
+        返回 `{"like": [...]}` 或 `{}`。
+        """
+        _ids_like: list[str] = []
+        # --- 模糊通道（trigram 只有 2 字以内的短词查不到，靠切词后逐词 LIKE 补）
+        # 改造（2026-11-28）：原来拿 normalize(q) 整句做 LIKE '%整句%'，中文问句
+        # 不可能在正文里原样出现 → 60 题里只有 4 题有返回、期望条 0 命中。
+        # 改成 jieba 切词后逐词 OR，2 字实词也能捞（实测 60 题全有返回、14 题捞到期望条）。
+        # 2026-12-07（T-283）：先纠正口语错字，再切词。
+        # 实测问「备分策略」：切出来是 ['备分','策略']，「备分」全库一条都不中，
+        # 「策略」把「Everything 索引策略」顶到第 1，真正的备份总纲排第 2。
+        # 错字要**替换**不是补词（补了「备份」两条各中一个词，比分仍打平）。
+        _QT_FIX = {"备分": "备份", "打呼鲁": "打呼噜", "显村": "显存"}
+        _qt = q or ""
+        for _a, _b in _QT_FIX.items():
+            if _a in _qt:
+                _qt = _qt.replace(_a, _b)
+        _like_terms = segment_terms(_qt, minlen=2, stop=LIKE_STOP)
+        # 2026-12-07（T-283）：补口语/错别字的同义词（见 QUERY_SYNONYMS 注释）。
+        # 只往模糊通道的词表里加词：原词留着不动，加的词参与同样的命中/计分/倒排。
+        try:
+            _qn_syn = normalize(q)
+            _syn_add = []
+            for _k, _alts in QUERY_SYNONYMS.items():
+                if _k and _k in _qn_syn:
+                    for _a in _alts:
+                        if _a not in _like_terms and _a not in _syn_add:
+                            _syn_add.append(_a)
+            if _syn_add:
+                _like_terms = (_like_terms + _syn_add)[:14]
+        except Exception as exc:  # noqa: BLE001
+            log.warning("query synonym expansion failed: %s", exc)
+        # 2026-12-07（T-284）：短问句里的生僻词被切词吞掉 → 字面通道整条空。
+        # 起因：问「助手是谁」，segment_terms 返回 []（jieba 不认「助手」，拆成单字，
+        # 全被 minlen=2 滤掉），这句只走了向量通道：向量把碎片条「现在我们想想办法让
+        # 助手更聪明 更像人」排第 1（sim 0.72），真答案「助手是谁｜…核心人设」sim 0.42
+        # 排到第 45，分只有 0.017。
+        # 兜底：切词结果不足 2 个词时，把问句里的连续汉字切成二字窗口，**只留库里真能
+        # LIKE 到的**（先计数，计数 0 直接丢），这样生僻名字也能进倒排和计分。
+        if len(_like_terms) < 2:
+            _bg = []
+            for _run in re.findall(r"[\u4e00-\u9fff]{2,}", _qt or ""):
+                for _i in range(len(_run) - 1):
+                    _w2 = _run[_i:_i + 2]
+                    if _w2 in _like_terms or _w2 in _bg:
+                        continue
+                    _bg.append(_w2)
+            _bg_ok = []
+            for _w2 in _bg[:10]:
+                try:
+                    # 同 T-285：只问「有没有」，LIMIT 1 命中就停，不数总数。
+                    _c2 = self.db.q(
+                        f"SELECT 1 AS c FROM memory m WHERE (m.title LIKE ? OR m.content LIKE ?) AND {where} LIMIT 1",
+                        ["%" + _w2 + "%", "%" + _w2 + "%"] + params,
+                    )
+                    if _c2:
+                        _bg_ok.append(_w2)
+                except Exception:  # noqa: BLE001
+                    continue
+            if _bg_ok:
+                _like_terms = (_like_terms + _bg_ok)[:12]
+        # 2026-12-07（T-281）：切词会把口语短语粘成一个长词，长词在标题里当然搜不到。
+        # 实测「千问通没通」被切成 ['千问通','没通']，而库里那条标题写的是「千问」，
+        # 于是整个 like 通道一个都命中不了。这里对 3 字以上、且标题里一条都搜不到的
+        # 长词补「头两字/尾两字」，让「千问通」也能命中「千问」。
+        # 2026-12-07 二次收紧：不加「标题里没有」这个条件会误伤——「备份成功」这种
+        # 正常组合词被拆成「备份/成功」洒出去，把「最近一次备份成功」那题的第 1 名顶掉。
+        if _like_terms:
+            _extra_terms = []
+            _longs = [_t for _t in _like_terms if len(_t) >= 3]
+            # 2026-12-07（T-336）：长词"标题里有没有"改成一条聚合查询问完。
+            # 病灶：原来每个长词单独跑一条 SELECT ... LIMIT 1。命中的词几毫秒就停，
+            # 可**不命中**的词必须扫完整张表（实测 80ms/次），一句里有两三个不命中的
+            # 长词，就是两三次全表扫堆在 like 通道上。这是检索 700ms 里最冤的一块。
+            # 改法：MAX(title LIKE ?) 一次聚合同一批长词，全表只扫一遍。
+            # 结论不变（有没有命中），只是把 N 次扫描并成 1 次。
+            _tflags: list[bool] = []
+            if _longs:
+                try:
+                    _sel = ", ".join(
+                        ["MAX(m.title LIKE ?) AS h%d" % _i for _i in range(len(_longs))])
+                    _row = self.db.q(
+                        f"SELECT {_sel} FROM memory m WHERE {where}",
+                        ["%" + _t + "%" for _t in _longs] + params,
+                    )
+                    if _row:
+                        _tflags = [bool(_row[0]["h%d" % _i]) for _i in range(len(_longs))]
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("title probe batch failed, fallback to per-word: %s", exc)
+                    _tflags = []
+                if not _tflags:
+                    # 兜底：聚合出错时才逐词探（老路，行为等价）
+                    for _t in _longs:
+                        try:
+                            _tc = self.db.q(
+                                f"SELECT 1 AS c FROM memory m WHERE (m.title LIKE ?) AND {where} LIMIT 1",
+                                ["%" + _t + "%"] + params,
+                            )
+                            _tflags.append(bool(_tc))
+                        except Exception:  # noqa: BLE001
+                            _tflags.append(False)
+                for _t, _tn in zip(_longs, _tflags):
+                    if _tn:
+                        continue
+                    for _sub in (_t[:2], _t[-2:]):
+                        if _sub not in _like_terms and _sub not in _extra_terms:
+                            _extra_terms.append(_sub)
+            if _extra_terms:
+                _like_terms = (_like_terms + _extra_terms)[:12]
+        if _like_terms:
+            # 2026-12-07（T-281）：模糊通道原来只扫正文，标题里的词完全搜不到。
+            # 为什么这是硬伤：FTS 是 trigram 分词，**2 字词它根本建不了索引**（「千问」「显卡」
+            # 「端口」这类全是 2 字），而逐词 LIKE 又只查 content_norm——于是一个词只写在标题里时，
+            # 两条路都走不通：问「千问通没通」，标题就是「别再说「千问只写不读」」的那条，
+            # 前 5 名里根本没有它。
+            # 改法：逐词 LIKE 同时扫 title，命中按 like.title_weight 计分（默认 0.8，1.0＝与正文同权）。
+            _tw = 1.0
+            try:
+                _tw = float(policy.get("like.title_weight", 0.8))
+            except Exception:
+                _tw = 0.8
+            _pat = " OR ".join(
+                ["content_norm LIKE ?"] * len(_like_terms) + ["title LIKE ?"] * len(_like_terms))
+            # 按命中词数降序：命中越多越相关，避免虚词把长条目堆在前面。
+            # 2026-12-06（T-201）加稀有度加权：trigram 认不了 2 字词，「备份/恢复」
+            # 这类恰恰是 by-seat 最值钱的词，可「命中几个词」只数个数、不看词的宽窄——
+            # 「记忆库」命中 4520 条也算 1 分，「恢复演练」命中 3 条也算 1 分，
+            # 于是越泛的条目越占便宜。改成 Σ hit × (1 + rarity×idf)，
+            # idf = ln(1 + 活跃总数 / 该词命中条数)，rarity=0 时与旧口径逐字一致。
+            # idf 直接从 bg2 倒排的 n 列取（2 字词正好一个二元组），不额外扫表。
+            _rarity = 0.0
+            try:
+                _rarity = float(policy.get("like.rarity", 0.0) or 0.0)
+            except Exception:
+                _rarity = 0.0
+            _weights = [1.0] * len(_like_terms)
+            if _rarity > 0:
+                _tot = 0
+                try:
+                    _wr = self.db.q("SELECT v FROM bg2_meta WHERE k='watermark'")
+                    if _wr:
+                        _tot = int(json.loads(_wr[0]["v"])[0])
+                except Exception:
+                    _tot = 0
+                if _tot <= 0:
+                    _tot = 10000
+                for _i, _t in enumerate(_like_terms):
+                    _tn = normalize(_t)
+                    if len(_tn) != 2:
+                        continue
+                    try:
+                        _r = self.db.q("SELECT n FROM bg2 WHERE bg = ?", [_tn])
+                    except Exception:
+                        _r = []
+                    _d = int(_r[0]["n"]) if _r else 0
+                    if _d > 0:
+                        _weights[_i] = 1.0 + _rarity * min(math.log(1.0 + _tot / _d), 6.0)
+            # S3-2026-12-10：型号/英文锚点加权（默认 0.0＝关闭，行为与改动前逐字一致）。
+            # 伤的题：Q64「跑 Win11 那台机器是什么配置」——期望条标题里就是 `Win11 26300`，
+            # 但「机器/配置」两个泛词各中一次，`Win11` 这个**全库少见**的词也只算一次，
+            # 于是 NAS 硬件规格（两条泛词都中）压在上面，期望条掉到第 21 名。
+            # 根因：稀有度（like.rarity）目前只对 2 字词生效（bg2 只有二元组，
+            # 长词没有现成的 df 来源），英文/型号词一律按权重 1.0 计，跟「配置」等价。
+            # 这里不新建 df 表（要额外写路径、额外失效面），只按"像型号/英文"这一条确定性
+            # 特征加固定倍率：含拉丁字母或数字的词（Win11 / i5-12490F / Qwen-Image）视作锚点。
+            try:
+                _anchor_w = float(policy.get("like.anchor_weight", 0.0) or 0.0)
+            except Exception:
+                _anchor_w = 0.0
+            if _anchor_w > 0.0:
+                for _i, _t in enumerate(_like_terms):
+                    if re.search(r"[A-Za-z0-9]", _t or ""):
+                        _weights[_i] = _weights[_i] * _anchor_w
+            _hit_expr = " + ".join(
+                ["(content_norm LIKE ?) * %.4f" % w for w in _weights]
+                + ["(title LIKE ?) * %.4f" % (w * _tw) for w in _weights]
+            )
+            _vals = ["%" + normalize(t) + "%" for t in _like_terms]
+            like_rows = None
+            # 2026-12-05（W3 B-155）：二元组倒排先把候选缩到几百行，再跑**同一条 SQL**。
+            # 只多一个 rowid IN (候选)，SELECT / WHERE / ORDER BY 一字不改，
+            # 所以命中集合、命中词数、排序、并列顺序与改造前完全一致
+            # （生产库 80 条真实查询实测 80/80 一致，速度 303ms -> 103ms）。
+            # 索引缺失、过期（水印不一致）或候选过大时静默回退全表 LIKE，行为不变。
+            if _truthy(policy.get("like.index.enabled", False)):
+                # S1-2026-12-10：`_ok` 原来只在 churn 分支里赋值，索引新鲜或
+                # mode=vector（不跑 like 通道）时未定义，传到 finalize 直接
+                # UnboundLocalError（HTTP 500）。默认可用，只有 churn 检查能降级。
+                _like_idx_usable = True
+                try:
+                    from . import bgindex as _bg
+                    # W3-2026-12-05：这两步原来是 with self.db.lock 里用主连接做的，
+                    # 一是串行化所有 like 通道，二是主连接挂事务时会读到旧 meta，
+                    # 误判"索引新鲜"而用旧候选（漏掉刚写入的记忆）。改成只读连接。
+                    try:
+                        _rc = self.db._ro_conn()
+                    except Exception:
+                        _rc = self.db.conn
+                    _age = int(policy.get("like.index.max_age_s", 900) or 900)
+                    _fresh = _bg.is_fresh(_rc, _age)
+                    _cand = _bg.candidates(_rc, _like_terms) if _fresh else None
+                    _like_stat("idx" if (_fresh and _cand) else ("cand_none" if _fresh else "stale"))
+                    if not _fresh:
+                        # W3-2026-12-05（B-165 轻量版）：写完记忆水印必然变，但通常
+                        # 只是尾巴多了几行。老行没动过就仍用旧索引，再把新行并进
+                        # 候选 —— 集合完备、速度不掉，不用整题退回全表 LIKE。
+                        # W3-2026-12-05（B-175）：老行没动过就不该因为「索引放了 15 分钟」
+                        # 退回全表。可用性靠水印 + updated_at 判定，不靠挂钟；
+                        # 长龄阈值单独一个开关，挂钟只用来兜底防无限陈旧。
+                        try:
+                            _hard = int(float(policy.get("like.index.max_age_hard", 604800) or 604800))
+                        except Exception:
+                            _hard = 604800
+                        try:
+                            _ccap = int(float(policy.get("like.index.churn_max", 300) or 300))
+                        except Exception:
+                            _ccap = 300
+                        # W3-2026-12-05（B-208）：is_usable 要求老行 updated_at 完全没变，
+                        # 实测改 1 条就把整条 like 通道打成全表 LIKE（fallback 4→106）。
+                        # 改成"变更行数 <= churn_max 仍可用"，把变更行并进候选（超集，SQL 重新验词）。
+                        _like_idx_usable, _old_max, _old_upd, _chg = _bg.is_usable_churn(_rc, _hard, _ccap)
+                        if _like_idx_usable:
+                            _c = _bg.candidates(_rc, _like_terms)
+                            if _c is not None:
+                                try:
+                                    _tcap = int(float(policy.get("like.index.tail_max", 2000) or 2000))
+                                except Exception:
+                                    _tcap = 2000
+                                _tail = _bg.new_rows(_rc, _old_max, _tcap)
+                                if len(_tail) + len(_chg) <= _tcap:
+                                    _cand = sorted(set(_c) | set(_tail) | set(_chg))
+                                    _like_stat("usable")
+                    if not _cand:
+                        # 2026-12-07（T-284）：候选集空必须退回全表 LIKE，不能静默空转。
+                        # 起因：问「助手是谁」，二元组倒排对「助手」给不出候选（_c=None），
+                        # 日志只写 stale=1 used=0 fallback=0——既不报错也不退全表，
+                        # 整句就只剩向量通道，答案条排到第 45 名。
+                        like_rows = None
+                    if _cand:
+                        _like_stat("used")
+                        # 2026-12-07（T-281）：二元组倒排只从正文建的，标题里才有的词
+                        # （「千问」「只读端口」）会被候选集直接筛掉，后面 SQL 再对也没用。
+                        # 这里补一次标题扫描把候选补齐——1500 来行的标题 LIKE 很便宜。
+                        # 2026-12-07（T-336）：补上 LIMIT。这条扫描没有排序，LIMIT 能让
+                        # SQLite 凑够行就停；不加上限时标题里常见的词（「记忆库」这类）
+                        # 会把几千个 rowid 全捞出来再在 Python 里做集合差，白付一遍传输。
+                        # 3000 行远高于正常补齐量（候选集本身上限 8000），漏不掉。
+                        try:
+                            _tph = " OR ".join(["title LIKE ?"] * len(_like_terms))
+                            _trows = self.db.q(
+                                f"SELECT rowid AS rid FROM memory WHERE ({_tph}) AND {where} LIMIT 3000",
+                                _vals + params,
+                            )
+                            _extra = [r["rid"] for r in _trows if r["rid"] not in set(_cand)]
+                            if _extra:
+                                _cand = sorted(set(_cand) | set(_extra))
+                        except Exception as _te:  # noqa: BLE001
+                            log.warning("title-cand failed: %s", _te)
+                        _ph = ",".join("?" * len(_cand))
+                        like_rows = self.db.q(
+                            f"SELECT id FROM memory WHERE rowid IN ({_ph}) AND {where} AND ({_pat}) "
+                            f"ORDER BY ({_hit_expr}) DESC, importance DESC, rowid DESC LIMIT ?",
+                            _cand + params + _vals + _vals + _vals + _vals + [limit],
+                        )
+                except Exception as exc:
+                    log.warning("like index unavailable, fallback to full scan: %s", exc)
+                    like_rows = None
+            if like_rows is None:
+                _like_stat("fallback")
+                like_rows = self.db.q(
+                    f"SELECT id FROM memory WHERE {where} AND ({_pat}) "
+                    f"ORDER BY ({_hit_expr}) DESC, importance DESC, rowid DESC LIMIT ?",
+                    params + _vals + _vals + _vals + _vals + [limit],
+                )
+                # 2026-12-07（T-285）：退回全表到底捞着没有。全表扫是这条通道最贵的一步，
+                # 如果绝大多数退回都是空手而归，就说明候选集为空时其实"确实没有"，值得改成
+                # 先探一条再决定扫不扫。
+                _like_stat("fb_hit" if like_rows else "fb_empty")
+        else:
+            like_rows = self.db.q(
+                f"SELECT id FROM memory WHERE {where} AND content_norm LIKE ? "
+                "ORDER BY importance DESC, rowid DESC LIMIT ?",
+                params + ["%" + normalize(q) + "%", limit],
+            )
+        if like_rows:
+            _ids_like = [r["id"] for r in like_rows]
+            if str(policy.get("debug.timing") or "") == "on":
+                log.warning("ch-mark like %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+        return {"like": _ids_like} if _ids_like else {}
 
     def _chan_chunk(self, q: str, qvec, direct_ids, limit: int, where: str,
                     params: list[Any], policy: dict[str, Any]) -> list[str]:

@@ -339,6 +339,16 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
             # 大于 0 时每个词乘 (1 + rarity×idf)，idf=ln(1+活跃总数/该词命中条数)，
             # 让「备份/恢复」这类 2 字窄词压过「记忆库」这类宽词。
             "like.rarity": 0.0,
+            # 2026-12-13（0.6.9）：二元组倒排（bgindex）这组的 5 个键。
+            # 病根：`search_ops` 与 `scheduler`/`bgindex` 都在读 `like.index.*`，但默认表里
+            # 一个都没有 → PUT /v1/policy 一律 400「键未定义」→ 这条索引分支在线上**从来没被
+            # 打开过**（实测 0.6.9 之前打开方式只有改库）。这里只补"能改"，默认值原封不动
+            # （enabled=False），行为与 0.6.8 逐字一致；真要不要开，等 A/B 实测再定。
+            "like.index.enabled": False,
+            "like.index.max_age_s": 900,      # 多新算"新鲜"（秒）
+            "like.index.max_age_hard": 604800,  # 长龄兜底：再老也不会因挂钟退全表（秒）
+            "like.index.tail_max": 2000,      # 尾部新行 + 变更行合起来的上限
+            "like.index.churn_max": 300,      # 变更行数超过它就退全表 LIKE
             # 2026-12-06（T-201）：标题命中 query 词的加成强度（0＝关闭）。
             "title_boost": 0.0,
             "title_exact_boost": 1.0,
