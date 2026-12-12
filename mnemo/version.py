@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.32"
+VERSION = "0.6.33"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "发布包有了第五把尺子：打包后自动用包自带 runtime 解压起服务，验条目/版本/health/write/search"
+STAGE = "统计聚合拆成六块：stats 371 行降到 60 行只留拼装，六段观测各自成方法，输出逐键零差异"
 
 
 

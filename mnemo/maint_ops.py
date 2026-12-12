@@ -20,6 +20,68 @@ class MaintMixin:
         for r in self.db.q("SELECT state, count(*) AS n FROM memory GROUP BY state"):
             counts[r["state"]] = r["n"]
         by_kind = {r["kind"]: r["n"] for r in self.db.q("SELECT kind, count(*) AS n FROM memory GROUP BY kind")}
+        kind_gap = self._stats_kind_gap()
+        by_scope = {r["scope"]: r["n"] for r in self.db.q("SELECT scope, count(*) AS n FROM memory GROUP BY scope")}
+        edges = {r["relation"]: r["n"] for r in self.db.q("SELECT relation, count(*) AS n FROM edge GROUP BY relation")}
+        db_size = self.s.db_path.stat().st_size if self.s.db_path.exists() else 0
+        avg_ret = self.db.q1("SELECT avg(retention) AS r FROM memory WHERE state!='deleted'")["r"] or 0
+        by_source = {
+            r["source"]: r["n"]
+            for r in self.db.q("SELECT source, count(*) AS n FROM memory WHERE state!='deleted' GROUP BY source")
+        }
+        by_client = self._stats_by_client()
+        trace_clients = self._stats_trace_clients()
+        since_24h = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 86400))
+        writes_24h = self.db.q1("SELECT count(*) AS n FROM memory WHERE created_at >= ?", (since_24h,))["n"]
+        cross_dup = self.db.q1(
+            "SELECT count(*) AS n FROM (SELECT content_hash FROM memory WHERE state!='deleted' "
+            "GROUP BY content_hash HAVING count(DISTINCT scope) >= 2)"
+        )["n"]
+        conflicts = {
+            r["status"]: r["n"]
+            for r in self.db.q("SELECT status, count(*) AS n FROM conflict GROUP BY status")
+        }
+        forgetting = self._stats_forgetting()
+        vis = self._stats_vis()
+        index_health = self._stats_index_health()
+        return {
+            "db_path": str(self.s.db_path),
+            "db_bytes": db_size,
+            "counts": counts,
+            "by_kind": by_kind,
+            "kind_gap": kind_gap,
+            "trace_clients": trace_clients,
+            "by_scope": by_scope,
+            "edges": edges,
+            "avg_retention": round(float(avg_ret), 3),
+            "embed_model": self.embedder.name,
+            "embed_quality": self.embedder.quality,
+            "embed_remote": getattr(self.s, "embed_backend", "") == "http",
+            # 自检页的"上传到 GitHub"要填哪个仓库：来自 data/report_repo.txt，
+            # 空着就是"只存本地"。前端只在点击那一刻读它，所以改文件不用重启。
+            "report_repo": getattr(self.s, "report_repo", "") or "",
+            "vector_backend": self.db.vec_backend,
+            "schema_version": self.db.get_meta("schema_version"),
+            "writes_since_grow": self.writes_since_grow,
+            "last_grow": self.db.get_meta("last_grow_at"),
+            "last_gc": self.db.get_meta("last_gc_at"),
+            "by_source": by_source,
+            "by_client": by_client,
+            "writes_24h": writes_24h,
+            "cross_scope_duplicates": cross_dup,
+            "conflicts": conflicts,
+            "merge_shadow": bool(self.s.merge_shadow),
+            "forgetting": forgetting,
+            "vis": vis,
+            "index_health": index_health,
+        }
+
+    def _stats_kind_gap(self) -> dict:
+        """活库里哪些 kind 没进 half_life_by_kind，只能按 half_life_days 兜底。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-11（待办四十五）：分档覆盖缺口。某类记忆的半衰期若没在
         # half_life_by_kind（或 decay.KIND_HALF_LIFE）里显式出现，就会按 half_life_days
         # 兜底 —— 而兜底值是可调的，容器 env 一度就是 21 天。这类「悄悄走兜底」的状态
@@ -40,14 +102,14 @@ class MaintMixin:
             }
         except Exception as exc:
             kind_gap = {"error": repr(exc)[:120]}
-        by_scope = {r["scope"]: r["n"] for r in self.db.q("SELECT scope, count(*) AS n FROM memory GROUP BY scope")}
-        edges = {r["relation"]: r["n"] for r in self.db.q("SELECT relation, count(*) AS n FROM edge GROUP BY relation")}
-        db_size = self.s.db_path.stat().st_size if self.s.db_path.exists() else 0
-        avg_ret = self.db.q1("SELECT avg(retention) AS r FROM memory WHERE state!='deleted'")["r"] or 0
-        by_source = {
-            r["source"]: r["n"]
-            for r in self.db.q("SELECT source, count(*) AS n FROM memory WHERE state!='deleted' GROUP BY source")
-        }
+        return kind_gap
+
+    def _stats_by_client(self) -> dict:
+        """近 7 天按端名计数（all / http），并把回放类端单列成一档。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-05（W4 T-1205-48）：按端名计数。by_source 数的是 source 列（来源类型），
         # 答不了「哪个端写的、有多少没带端名」。这里按 meta.client（端名）数近 7 天两份：
         # all = 全部写入（含库内后台进程），http = 其中走接口写入的。
@@ -89,6 +151,14 @@ class MaintMixin:
                 by_client[_k]["human_by_client"] = _human
         except Exception as exc:
             by_client = {"error": repr(exc)[:140]}
+        return by_client
+
+    def _stats_trace_clients(self) -> dict:
+        """recall_trace 近 7 天的端名构成：回放占了多大比例。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-11（待办四十六）：trace 侧的端名构成。只做一次 GROUP BY，
         # 不给 /health 加负担；scaffold_share 就是"这条 trace 表有多少被回放占着"。
         trace_clients: dict = {}
@@ -113,18 +183,14 @@ class MaintMixin:
             }
         except Exception as exc:
             trace_clients = {"error": repr(exc)[:140]}
-        except Exception:
-            by_client = {}
-        since_24h = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() - 86400))
-        writes_24h = self.db.q1("SELECT count(*) AS n FROM memory WHERE created_at >= ?", (since_24h,))["n"]
-        cross_dup = self.db.q1(
-            "SELECT count(*) AS n FROM (SELECT content_hash FROM memory WHERE state!='deleted' "
-            "GROUP BY content_hash HAVING count(DISTINCT scope) >= 2)"
-        )["n"]
-        conflicts = {
-            r["status"]: r["n"]
-            for r in self.db.q("SELECT status, count(*) AS n FROM conflict GROUP BY status")
-        }
+        return trace_clients
+
+    def _stats_forgetting(self) -> dict:
+        """遗忘侧观测：模式、阈值、容量占用、上次 gc 与下次到期。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-05（W1-#098）：遗忘侧观测。遗忘引擎会改 state 和 retention，
         # 而排序读 retention（W1-#097 实证：它刷一次就能让 98 题掉 1 题）。
         # 这块只读：模式、阈值、容量占用、上次 gc 摘要、到期时间，一眼能看全。
@@ -225,6 +291,14 @@ class MaintMixin:
             "next_due_at": next_due,
             "last_gc": last_gc,
         }
+        return forgetting
+
+    def _stats_vis(self) -> dict:
+        """隐私档位一致性：清单与标签双源的缺口，算完顺手补清单。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-05（W1-#101）：隐私档位一致性观测。
         # 档位由「清单 + 标签」双源共同生效（清单命中或标签命中都会挡，owner 优先），
         # 双源不一致时行为仍对，但排查会误判（W1-#099 已误判过一次）。
@@ -320,7 +394,14 @@ class MaintMixin:
             except Exception as exc:
                 if isinstance(vis, dict):
                     vis["healed_error"] = repr(exc)[:120]
+        return vis
 
+    def _stats_index_health(self) -> dict:
+        """fts/vec 的幽灵行与维度一致性；索引行数 ≫ 活记忆时一眼能看出。
+
+        2026-12-13（0.6.33）：从 stats() 整块搬出，方法体逐行未改；
+        目的只是让 stats 能一眼看出"一共观测哪几块"。
+        """
         # 2026-12-10（S21）：索引体检。fts/vec 的"幽灵行"（索引里有、记忆已删）
         # 一直是隐形的：2026-12-10 实测各 7123 条（占索引 65%），检索每次白扫，
         # 整库为此胖了 57MB，而面板一个字都不报。现在挂进 stats，一眼能看出
@@ -355,38 +436,7 @@ class MaintMixin:
             }
         except Exception as exc:
             index_health = {"error": repr(exc)[:140]}
-
-        return {
-            "db_path": str(self.s.db_path),
-            "db_bytes": db_size,
-            "counts": counts,
-            "by_kind": by_kind,
-            "kind_gap": kind_gap,
-            "trace_clients": trace_clients,
-            "by_scope": by_scope,
-            "edges": edges,
-            "avg_retention": round(float(avg_ret), 3),
-            "embed_model": self.embedder.name,
-            "embed_quality": self.embedder.quality,
-            "embed_remote": getattr(self.s, "embed_backend", "") == "http",
-            # 自检页的"上传到 GitHub"要填哪个仓库：来自 data/report_repo.txt，
-            # 空着就是"只存本地"。前端只在点击那一刻读它，所以改文件不用重启。
-            "report_repo": getattr(self.s, "report_repo", "") or "",
-            "vector_backend": self.db.vec_backend,
-            "schema_version": self.db.get_meta("schema_version"),
-            "writes_since_grow": self.writes_since_grow,
-            "last_grow": self.db.get_meta("last_grow_at"),
-            "last_gc": self.db.get_meta("last_gc_at"),
-            "by_source": by_source,
-            "by_client": by_client,
-            "writes_24h": writes_24h,
-            "cross_scope_duplicates": cross_dup,
-            "conflicts": conflicts,
-            "merge_shadow": bool(self.s.merge_shadow),
-            "forgetting": forgetting,
-            "vis": vis,
-            "index_health": index_health,
-        }
+        return index_health
     def backfill_doc_chunks(
         self,
         *,
