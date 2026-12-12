@@ -1,4 +1,4 @@
-﻿"""写入一族：落库、合并、反馈、分诊、索引维护（fts2/向量）。
+"""写入一族：落库、合并、反馈、分诊、索引维护（fts2/向量）。
 
 S5（T-429 P2-3）：从 store.py 的 MemoryStore 迁出，mixin 方式挂回主类。
 方法体一字未改（保留 4 空格缩进）。
@@ -1253,7 +1253,7 @@ class WriteMixin:
         try:
             qv = self.embedder.encode_one(text, is_query=True)
             rows = self.db.q(
-                "SELECT memory_id, distance FROM vec_memory "
+                "SELECT memory_id, distance FROM vec_index "
                 "WHERE embedding MATCH ? AND k = ? ORDER BY distance",
                 (json.dumps([float(x) for x in qv]), 1),
             )

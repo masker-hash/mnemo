@@ -330,9 +330,9 @@ class MaintMixin:
             fts_ghost = int(self.db.q1(
                 "SELECT count(*) AS c FROM fts_content f WHERE NOT EXISTS "
                 "(SELECT 1 FROM memory m WHERE m.rowid=f.id AND m.state!='deleted')")["c"])
-            vec_rows = int(self.db.q1("SELECT count(*) AS c FROM vec_memory_rowids")["c"])
+            vec_rows = int(self.db.q1("SELECT count(*) AS c FROM vec_index_rowids")["c"])
             vec_ghost = int(self.db.q1(
-                "SELECT count(*) AS c FROM vec_memory_rowids v WHERE NOT EXISTS "
+                "SELECT count(*) AS c FROM vec_index_rowids v WHERE NOT EXISTS "
                 "(SELECT 1 FROM memory m WHERE m.id=v.id AND m.state!='deleted')")["c"])
             idx_live = int(self.db.q1("SELECT count(*) AS c FROM memory WHERE state='active'")["c"])
             index_health = {

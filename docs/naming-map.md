@@ -14,17 +14,17 @@
 | 名字 | 是什么 | 能不能删 | 怎么认 |
 | --- | --- | --- | --- |
 | `memory` 表 | **唯一真源**，一条记忆一行 | 不能 | 备份就是复制 `mnemo.db` |
-| `vec_memory` | sqlite-vec 的**热索引**（虚拟表），从 `memory.embedding` 重建 | 能，重建即可 | 删了不影响数据，只影响速度 |
+| `vec_index` | sqlite-vec 的**热索引**（虚拟表），从 `memory.embedding` 重建；旧名 `vec_memory`（0.6.14 起改名，老库启动时自动迁移） | 能，重建即可 | 删了不影响数据，只影响速度 |
 | `bg2` / `bg2_meta` | block-group 加速结构（按块预取） | 能，重建即可 | 纯粹为少扫页 |
 
-**判据**：任何"数据好像丢了"的问题，先看 `memory` 表；`vec_memory`/`bg2` 缺了只会慢，不会丢。
+**判据**：任何"数据好像丢了"的问题，先看 `memory` 表；`vec_index`（旧名 `vec_memory`）/`bg2` 缺了只会慢，不会丢。
 
 ## 2. 三个"向量"名字
 
 | 名字 | 是什么 | 维度/用途 |
 | --- | --- | --- |
 | `memory.embedding` | **BLOB 列，向量真源（冷备）** | 换后端、重建索引都从它来 |
-| `vec_memory` | 索引（热），`sqlite-vec` 用 | 检索时真正扫的是它 |
+| `vec_index`（旧名 `vec_memory`） | 索引（热），`sqlite-vec` 用 | 检索时真正扫的是它 |
 | `memory.embedding_large` | 另一维度/另一模型的列（1024 维），**默认不启用** | 历史遗留，别当主索引 |
 
 2026-12-12 实测：`db.py` 注释写的是"向量只是索引，真源仍是 `memory.embedding` BLOB"，

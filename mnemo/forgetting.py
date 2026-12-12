@@ -370,7 +370,7 @@ class ForgettingEngine:
                 log.info("fts ghost prune skipped: %s", exc)
             try:
                 row = self.db.q1(
-                    "SELECT count(*) AS c FROM vec_memory_rowids v WHERE NOT EXISTS "
+                    "SELECT count(*) AS c FROM vec_index_rowids v WHERE NOT EXISTS "
                     "(SELECT 1 FROM memory m WHERE m.id=v.id AND m.state!='deleted')")
                 vec_ghost = int((row["c"] if row else 0) or 0)
                 if vec_ghost and self.store.db.vec_ready:

@@ -2948,7 +2948,7 @@ class SearchMixin:
             try:
                 q = json.dumps([float(x) for x in qvec])
                 rows = self.db.q(
-                    "SELECT memory_id, distance FROM vec_memory WHERE embedding MATCH ? AND k = ? ORDER BY distance",
+                    "SELECT memory_id, distance FROM vec_index WHERE embedding MATCH ? AND k = ? ORDER BY distance",
                     (q, limit * 4),
                 )
                 # 2026-11-29 换算修正：vec0 用欧氏距离、向量已归一化，d² = 2−2cos，

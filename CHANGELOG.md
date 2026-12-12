@@ -8,6 +8,35 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.14 — 2026-12-13（热索引改名 vec_memory -> vec_index）
+
+**改了什么**：sqlite-vec 的热索引表从 `vec_memory` 改名 `vec_index`。带一整套 shadow 表
+（`vec_index_chunks` / `_info` / `_rowids` / `_vector_chunks00`）一起换。
+
+**为什么**：原名里带 `memory`，看起来像"记忆本体"，实际只是"记忆上的一层索引"——
+真源是 `memory.embedding`，删了它数据一点不少。这正是评估报告第 ③ 条"同名不同义"里最误导人的一对。
+
+**老库怎么升**：`_init_vector()` 里先跑 `_migrate_vec_table()`：
+- 没有 `vec_memory` → 什么都不做；
+- 两个名字都在（上次迁移中断）→ 删旧名，不留两本账；
+- 只有旧名 → 按旧表定义里的维度建 `vec_index`，**逐行搬**旧表数据，删旧名，记一条 oplog。
+
+不用 `RENAME`：vec0 是虚表，改名要跟着改一串 shadow 表，逐行重建更稳。
+迁移失败不阻断启动：异常吞掉 + warning，旧名继续可用，下次启动再试。
+
+**验证**：
+- 编译过、单测 21/21；
+- `verify_vec_migrate.py`：旧包建 40 条的库 → 新包打开后只余 `vec_index` 与它自己的 shadow 表，
+  行数 40/40，6 条查询的 5 个近邻**逐条相同**；再打开一次幂等；
+- 四组同请求：search **854 行逐字节一致**；client/health 只差 `version` 字段（版本号自然变化）；
+  mem 只差 `write_empty`（0.6.13 的目标改动）。
+
+**踩的坑（记下来）**：首版用 `INSERT INTO vec_index ... SELECT ... FROM memory` +
+`WHERE length(embedding)=?` 回填，行数是 0；并且批量改名替换时把迁移里那句
+`DROP TABLE IF EXISTS vec_memory` 也替换成了 `vec_index`，等于**自己删掉刚建的新表**。
+后来改成逐行 insert、改回删旧名，才跑通。
+
+---
 ## 0.6.13 — 2026-12-13（空正文不再报 500）
 
 **改了什么**：`POST /v1/memories` 与 `/v1/memories/batch` 在进 store 之前检查正文：

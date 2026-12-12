@@ -717,11 +717,14 @@ class Database:
                 version = self.conn.execute("select vec_version()").fetchone()[0]
             except Exception:
                 pass
-            # 【名字对照】vec_memory 是 sqlite-vec 的**热索引**，不是数据本身：
+            # 【名字对照】vec_index 是 sqlite-vec 的**热索引**，不是数据本身：
             # 真源是 memory.embedding（BLOB 列）。删了这张表数据一点不少，只是检索变慢，
             # 用 vec_reset 可从 embedding 重建。同名不同义的完整对照见 docs/naming-map.md。
+            # 2026-12-13（0.6.14）：原名 vec_memory，"memory"这个词让人以为它就是记忆；
+            # 其实它只是"记忆上的一层索引"。改名 vec_index，老库启动时自动迁移。
+            self._migrate_vec_table()
             self.conn.execute(
-                "CREATE VIRTUAL TABLE IF NOT EXISTS vec_memory USING vec0("
+                "CREATE VIRTUAL TABLE IF NOT EXISTS vec_index USING vec0("
                 "memory_id TEXT PRIMARY KEY, embedding float[%d])" % (self.embed_dim,)
             )
             self.conn.commit()
@@ -731,7 +734,7 @@ class Database:
             # 由 modelops 的 vec_reset 显式触发）。
             try:
                 row = self.conn.execute(
-                    "SELECT sql FROM sqlite_master WHERE name='vec_memory'").fetchone()
+                    "SELECT sql FROM sqlite_master WHERE name='vec_index'").fetchone()
                 m = re.search(r"float\[(\d+)\]", (row[0] if row else "") or "")
                 self.vec_dim_actual = int(m.group(1)) if m else int(self.embed_dim)
             except Exception:
@@ -749,6 +752,82 @@ class Database:
             log.warning("sqlite-vec unavailable (%s); fallback to numpy exact kNN", exc)
             self._vec_ready = False
             self.vec_backend = "numpy"
+
+    def _migrate_vec_table(self) -> None:
+        """0.6.14：vec_memory -> vec_index，老库启动时一次性迁移。
+
+        为什么不用 RENAME：sqlite-vec 的 vec0 是虚表，`ALTER TABLE ... RENAME` 不保证可用，
+        且它带一整套 shadow 表（`vec_memory_rowids` 等），改一个名字要跟着改一串。
+        所以走"建新名 → 从真源回填 → 删旧名"，真源就是 memory.embedding，回填不丢数据。
+
+        幂等：没有 vec_memory 就直接返回；两个名字都在（迁移中断）就把旧的删掉，不留两本账。
+        失败不阻断启动：异常一律吞掉并 warning，旧名还能用，下次启动再迁。
+        """
+        try:
+            names = {r[0] for r in self.conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+        except Exception as exc:
+            log.warning("0.6.14 迁移跳过（读表名失败）：%s", exc)
+            return
+        if "vec_memory" not in names:
+            return
+        if "vec_index" in names:
+            try:
+                self.conn.execute("DROP TABLE IF EXISTS vec_index")
+                self.conn.commit()
+                log.info("0.6.14: vec_index 已在，删掉遗留的 vec_memory")
+            except Exception as exc:
+                log.warning("0.6.14 删遗留 vec_memory 失败：%s", exc)
+            return
+        try:
+            # 维度沿用旧表定义，避免旧向量（比如换过模型留下的 768 维）塞不进新表
+            old_dim = int(self.embed_dim)
+            row = self.conn.execute(
+                "SELECT sql FROM sqlite_master WHERE name='vec_memory'").fetchone()
+            m = re.search(r"float\[(\d+)\]", (row[0] if row else "") or "")
+            if m:
+                old_dim = int(m.group(1))
+            old_rows = int(self.conn.execute(
+                "SELECT count(*) FROM vec_memory").fetchone()[0])
+            self.conn.execute(
+                "CREATE VIRTUAL TABLE vec_index USING vec0("
+                "memory_id TEXT PRIMARY KEY, embedding float[%d])" % old_dim)
+            # 逐行搬：vec0 对 INSERT...SELECT 的兼容性不稳（0.6.14 首版就吃了这个亏），
+            # 逐行插即使某行失败也只丢那一行，其余照搬。
+            moved = 0
+            try:
+                old = self.conn.execute(
+                    "SELECT memory_id, embedding FROM vec_memory").fetchall()
+            except Exception as exc:
+                log.warning("0.6.14 读旧表失败：%s", exc)
+                old = []
+            for r in old:
+                try:
+                    self.conn.execute(
+                        "INSERT INTO vec_index(memory_id, embedding) VALUES(?, ?)",
+                        (r["memory_id"], r["embedding"]))
+                    moved += 1
+                except Exception:
+                    pass
+            self.conn.execute("DROP TABLE IF EXISTS vec_memory")
+            self.conn.commit()
+            log.info("0.6.14: vec_memory -> vec_index 迁移完成（旧 %d 行，搬入 %d 行，%d 维）",
+                     old_rows, moved, old_dim)
+            if old_rows and moved < old_rows:
+                log.warning("0.6.14: 搬入 %d 行少于旧表 %d 行（可跑 vec_rebuild 从 embedding 补齐）",
+                            moved, old_rows)
+            try:
+                self.conn.execute(
+                    "INSERT INTO oplog(ts, actor, op, target, detail) VALUES(?,?,?,?,?)",
+                    (now_iso(), "system", "migrate", "vec_index",
+                     json.dumps({"from": "vec_memory", "old_rows": old_rows,
+                                 "moved": moved, "dim": old_dim})),
+                )
+                self.conn.commit()
+            except Exception:
+                pass
+        except Exception as exc:
+            log.warning("0.6.14: vec_memory -> vec_index 迁移失败（旧名继续可用）：%s", exc)
 
     def _init_large_col(self) -> None:
         """大模型第二路向量（2026-11-27）。
@@ -788,8 +867,8 @@ class Database:
         # 2026-11-24 修：这里原来不提交。最坏的情况是 DELETE 成功、INSERT 失败被
         # except 吞掉 —— 索引丢了、事务还开着，正是“锁死但 CPU 不动”的成因之一。
         # 现在失败一起回滚，成功自己提交。
-        del_sql = "DELETE FROM vec_memory WHERE memory_id = ?"
-        ins_sql = "INSERT INTO vec_memory(memory_id, embedding) VALUES(?, ?)"
+        del_sql = "DELETE FROM vec_index WHERE memory_id = ?"
+        ins_sql = "INSERT INTO vec_index(memory_id, embedding) VALUES(?, ?)"
         try:
             with self._settle_scope("vec_upsert"):
                 self._conn.execute(del_sql, (memory_id,))
@@ -802,7 +881,7 @@ class Database:
     def vec_delete(self, memory_id: str) -> None:
         if not self._vec_ready:
             return
-        del_sql = "DELETE FROM vec_memory WHERE memory_id = ?"
+        del_sql = "DELETE FROM vec_index WHERE memory_id = ?"
         try:
             with self._settle_scope("vec_delete"):
                 self._conn.execute(del_sql, (memory_id,))
@@ -815,7 +894,7 @@ class Database:
         if not self._vec_ready:
             return 0
         with self.lock:
-            self.conn.execute("DELETE FROM vec_memory")
+            self.conn.execute("DELETE FROM vec_index")
         n = 0
         rows = self.conn.execute(
             "SELECT id, embedding FROM memory WHERE embedding IS NOT NULL AND state != 'deleted'"
@@ -842,10 +921,10 @@ class Database:
             return 0
         with self.lock:
             try:
-                self.conn.execute("DROP TABLE IF EXISTS vec_memory")
+                self.conn.execute("DROP TABLE IF EXISTS vec_index")
                 self.conn.commit()
             except Exception as exc:
-                log.warning("drop vec_memory failed: %s", exc)
+                log.warning("drop vec_index failed: %s", exc)
         self.embed_dim = int(new_dim)
         cleared = 0
         try:

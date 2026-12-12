@@ -56,7 +56,7 @@ def case_dim_mismatch(tmp: str) -> bool:
     rec = st.remember("向量层单测：维度不一致时，写入必须被跳过并留下痕迹", embed=False)
     mid = rec["id"]
     st.db.vec_upsert(mid, pack([0.1] * 8))
-    before = st.db.q1("SELECT count(*) c FROM vec_memory")["c"]
+    before = st.db.q1("SELECT count(*) c FROM vec_index")["c"]
     st.close()
 
     st2 = build(12, tmp)
@@ -64,7 +64,7 @@ def case_dim_mismatch(tmp: str) -> bool:
     actual = int(st2.db.vec_dim_actual)
     sk = int(st2.db.vec_skipped)
     st2.db.vec_upsert(mid, pack([0.1] * 12))       # 应被跳过，不抛异常
-    after = st2.db.q1("SELECT count(*) c FROM vec_memory")["c"]
+    after = st2.db.q1("SELECT count(*) c FROM vec_index")["c"]
     stats = st2.stats()
     flags = stats.get("index_health", {})
     ok = (mismatch and actual == 8 and st2.db.vec_skipped == sk + 1
