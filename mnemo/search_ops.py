@@ -211,75 +211,7 @@ class SearchMixin:
                 log.warning("vector channel failed: %s", exc)
         # --- 全文通道
         if mode in ("hybrid", "keyword"):
-            # 2026-12-10（S4-6）：这里原有「fts2 第二套词法」补招分支，已删。
-            # 删的理由不是"不好用"，是**它从来没通过电**：迁移 14 在 2026-12-08 记了已应用
-            # （oplog migrate target=14），但 sqlite_master 里没有 fts2 表；于是这条分支
-            # 每次查询抛 `no such table: fts2` 被 except 吞掉，纯死码。词法整体要换（S5），
-            # 别先给一条死路通电。表与迁移的历史记录留在 db.py，不再被运行时碰。
-            _w = where
-            if scope or scopes:
-                _w = _w.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
-            fq = None
-            fq = fts_query(q)
-            # T-271：口头日子补进 fts 查询（只加日期写法，不加别的词）
-            _dv = oral_date_variants(q)
-            if _dv:
-                _extra = " OR ".join('"%s"' % v for v in _dv)
-                fq = (_extra + " OR " + fq) if fq else _extra
-            if fq:
-                # 问句列加权（P2.16）：fts 若已升级为 (content, questions) 两列，
-                # 可给 questions 列更高 bm25 权重——"这条记忆能被怎么问"比正文更容易命中口语查询。
-                # 单列老库上传权重会报列数不符，自动回退 rank，行为与改造前一致。
-                qs_w = float(policy.get("fts_questions_weight", 1.0) or 1.0)
-                # 表和别名的替换要覆盖两种写法：单域 scope = ? / 白名单 scope IN (
-                _w = where
-                if scope or scopes:
-                    _w = _w.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
-                base_sql = (
-                    "SELECT m.id FROM fts JOIN memory m ON m.rowid = fts.rowid "
-                    f"WHERE fts MATCH ? AND {_w} "
-                )
-                try:
-                    if qs_w == 1.0:
-                        rows = self.db.q(base_sql + "ORDER BY rank LIMIT ?", [fq] + params + [limit])
-                    else:
-                        try:
-                            rows = self.db.q(base_sql + "ORDER BY bm25(fts, 1.0, ?) LIMIT ?",
-                                             [fq] + params + [qs_w, limit])
-                        except Exception:
-                            rows = self.db.q(base_sql + "ORDER BY rank LIMIT ?", [fq] + params + [limit])
-                    channels["fts"] = [r["id"] for r in rows]
-                    if str(policy.get("debug.timing") or "") == "on":
-                        log.warning("ch-mark fts %dms q=%s", int((time.time() - t0) * 1000), q[:14])
-                except Exception as exc:
-                    log.warning("fts channel failed: %s", exc)
-
-            # （fts2 补招分支已删，见本条前面注释）
-            # --- 2026-12-07（T-271）：口头日子直查通道
-            # 起因：问「12 月 5 号那天的日记」，fts 里那条正文是「2026 12 05 日记 …」，
-            # 拼进 OR 后 bm25 被 4168 字的长正文压住，进不了前 150，等于没查。
-            # 做法：日期字面命中（原文带 2026-12-05 或归一化后带 2026 12 05）的条目直接排到 fts 通道最前，
-            # 只对问句里真说了日子的情况生效，别的问法一点不影响。
-            if _dv:
-                try:
-                    _ph = " OR ".join(["m.title LIKE ? OR m.content LIKE ?"] * len(_dv))
-                    # 2026-12-07（T-393）：原来是 _pp，跟上面「后处理回捞用的过滤参数」撞名——
-                    # 只要问句带日子（今天/昨天/12月5号），_pp 就会被这里覆盖成日期通配符，
-                    # 到 _chunk_parent_promote/_profile_prepend 那一层就成了"3 个问号配 11 个参数"，
-                    # 整条检索降级走 ro fallback（实测「今天花了多少钱」「12 月 5 号的日记」都中）。
-                    _dvp: list[Any] = []
-                    for _v in _dv:
-                        _dvp += ["%" + _v + "%", "%" + _v + "%"]
-                    _rows_d = self.db.q(
-                        "SELECT m.id FROM memory m WHERE (" + _ph + ") AND " + _w + " LIMIT 40",
-                        _dvp + params,
-                    )
-                    _ids_d = [r["id"] for r in _rows_d]
-                    if _ids_d:
-                        _seen_d = set(_ids_d)
-                        channels["fts"] = _ids_d + [i for i in (channels.get("fts") or []) if i not in _seen_d]
-                except Exception as exc:
-                    log.warning("oral-date channel failed: %s", exc)
+            channels.update(self._chan_fts(q, where, scope, scopes, params, limit, policy, t0))
             # --- 模糊通道（trigram 只有 2 字以内的短词查不到，靠切词后逐词 LIKE 补）
             # 改造（2026-11-28）：原来拿 normalize(q) 整句做 LIKE '%整句%'，中文问句
             # 不可能在正文里原样出现 → 60 题里只有 4 题有返回、期望条 0 命中。
@@ -1338,6 +1270,91 @@ class SearchMixin:
     # 为什么要摘：search() 本身还有 1,300 行，11 路通道挤在一个函数里，"改一处排序要
     # 心里同时装着整段"。这里只做形参搬家——每段的 SQL、阈值、日志文案全部照抄，
     # 验证口径是"17 项检索响应归一后逐字节一致"（`_pclab/tools/search_cmp.py`）。
+
+    def _chan_fts(self, q: str, where: str, scope: str | None, scopes: list[str] | None,
+                  params: list[Any], limit: int, policy: dict, t0: float) -> dict:
+        """全文通道（FTS5 trigram 子串/型号精确）+ 口头日子直查。
+
+        两块原来都写在 search() 里，共 64 行：
+          ① fts MATCH + scope 解域 + `fts_questions_weight` 两列 bm25；
+          ② T-271 口头日子直查——问句带「12 月 5 号」这类写法时，日期字面命中的条排到 fts 通道最前
+             （原因：拼进 OR 后被长正文的 bm25 压住，进不了前 150，等于没查）。
+
+        `_w` 是本方法私有的 SQL 条件（旧的 title_exact / title_rare 两个通道曾错借这个变量，
+        已在 T-289 / T-292 各自改成私有名，看 `docs/naming-map.md` 的「同名不同义」一节）。
+        返回 `{"fts": [...]}` 或 `{}`，由调用方 `channels.update(...)` 合并。
+        """
+        _ids_fts: list[str] = []
+        # 2026-12-10（S4-6）：这里原有「fts2 第二套词法」补招分支，已删。
+        # 删的理由不是"不好用"，是**它从来没通过电**：迁移 14 在 2026-12-08 记了已应用
+        # （oplog migrate target=14），但 sqlite_master 里没有 fts2 表；于是这条分支
+        # 每次查询抛 `no such table: fts2` 被 except 吞掉，纯死码。词法整体要换（S5），
+        # 别先给一条死路通电。表与迁移的历史记录留在 db.py，不再被运行时碰。
+        _w = where
+        if scope or scopes:
+            _w = _w.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
+        fq = None
+        fq = fts_query(q)
+        # T-271：口头日子补进 fts 查询（只加日期写法，不加别的词）
+        _dv = oral_date_variants(q)
+        if _dv:
+            _extra = " OR ".join('"%s"' % v for v in _dv)
+            fq = (_extra + " OR " + fq) if fq else _extra
+        if fq:
+            # 问句列加权（P2.16）：fts 若已升级为 (content, questions) 两列，
+            # 可给 questions 列更高 bm25 权重——"这条记忆能被怎么问"比正文更容易命中口语查询。
+            # 单列老库上传权重会报列数不符，自动回退 rank，行为与改造前一致。
+            qs_w = float(policy.get("fts_questions_weight", 1.0) or 1.0)
+            # 表和别名的替换要覆盖两种写法：单域 scope = ? / 白名单 scope IN (
+            _w = where
+            if scope or scopes:
+                _w = _w.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
+            base_sql = (
+                "SELECT m.id FROM fts JOIN memory m ON m.rowid = fts.rowid "
+                f"WHERE fts MATCH ? AND {_w} "
+            )
+            try:
+                if qs_w == 1.0:
+                    rows = self.db.q(base_sql + "ORDER BY rank LIMIT ?", [fq] + params + [limit])
+                else:
+                    try:
+                        rows = self.db.q(base_sql + "ORDER BY bm25(fts, 1.0, ?) LIMIT ?",
+                                         [fq] + params + [qs_w, limit])
+                    except Exception:
+                        rows = self.db.q(base_sql + "ORDER BY rank LIMIT ?", [fq] + params + [limit])
+                _ids_fts = [r['id'] for r in rows]
+                if str(policy.get("debug.timing") or "") == "on":
+                    log.warning("ch-mark fts %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+            except Exception as exc:
+                log.warning("fts channel failed: %s", exc)
+
+        # （fts2 补招分支已删，见本条前面注释）
+        # --- 2026-12-07（T-271）：口头日子直查通道
+        # 起因：问「12 月 5 号那天的日记」，fts 里那条正文是「2026 12 05 日记 …」，
+        # 拼进 OR 后 bm25 被 4168 字的长正文压住，进不了前 150，等于没查。
+        # 做法：日期字面命中（原文带 2026-12-05 或归一化后带 2026 12 05）的条目直接排到 fts 通道最前，
+        # 只对问句里真说了日子的情况生效，别的问法一点不影响。
+        if _dv:
+            try:
+                _ph = " OR ".join(["m.title LIKE ? OR m.content LIKE ?"] * len(_dv))
+                # 2026-12-07（T-393）：原来是 _pp，跟上面「后处理回捞用的过滤参数」撞名——
+                # 只要问句带日子（今天/昨天/12月5号），_pp 就会被这里覆盖成日期通配符，
+                # 到 _chunk_parent_promote/_profile_prepend 那一层就成了"3 个问号配 11 个参数"，
+                # 整条检索降级走 ro fallback（实测「今天花了多少钱」「12 月 5 号的日记」都中）。
+                _dvp: list[Any] = []
+                for _v in _dv:
+                    _dvp += ["%" + _v + "%", "%" + _v + "%"]
+                _rows_d = self.db.q(
+                    "SELECT m.id FROM memory m WHERE (" + _ph + ") AND " + _w + " LIMIT 40",
+                    _dvp + params,
+                )
+                _ids_d = [r["id"] for r in _rows_d]
+                if _ids_d:
+                    _seen_d = set(_ids_d)
+                    _ids_fts = _ids_d + [i for i in _ids_fts if i not in _seen_d]
+            except Exception as exc:
+                log.warning("oral-date channel failed: %s", exc)
+        return {"fts": _ids_fts} if _ids_fts else {}
 
     def _chan_chunk(self, q: str, qvec, direct_ids, limit: int, where: str,
                     params: list[Any], policy: dict[str, Any]) -> list[str]:
