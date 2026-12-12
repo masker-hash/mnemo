@@ -213,102 +213,13 @@ class SearchMixin:
         if mode in ("hybrid", "keyword"):
             channels.update(self._chan_fts(q, where, scope, scopes, params, limit, policy, t0))
             channels.update(self._chan_like(q, where, params, limit, policy, t0))
-            # --- 2026-12-07（T-282）：整条标题原样问的直查通道
-            # 起因：抽查 120 条在库记忆、拿每条自己的标题当问句去查，R@1 只有 58.3%，
-            # 而且一半是「连前 10 都进不去」。翻明细发现主因是候选集被截断——「记忆库」
-            # 「台账」这种高频词命中上千行，LIKE 通道按命中数和重要度截前 150，
-            # 低重要度的老台账条在候选阶段就被丢掉，后面标题对不对根本没机会算。
-            # 做法：问句 ≥6 字时另开一条通道，标题原样等于或包含整句问句的条直接进候选，
-            # 按「完全相等 > 包含」再按重要度排，交给 RRF 投票。太短的问句不开，避免炸。
             _tx_w = float(policy.get("title_exact_channel", 1.0) or 0.0)
-            _qn = (normalize(q) or "").strip()
-            if _tx_w > 0 and len(_qn) >= 6:
-                # 2026-12-07（T-289）：这里原先借用 fts 分支里定义的 _w，而 _w 只在
-                # `if fq:`（问句能切出检索词）里赋值。问句切不出词时（纯符号、纯停用词、
-                # 太短），这条通道会抛 NameError 被 except 吞掉，日志只留一句
-                # "title exact channel failed: cannot access local variable '_w'"，
-                # 通道静默失效——而「标题原样问」恰恰是这条通道存在的理由。
-                # 自己算一份别名改好的条件，不再依赖别的分支。
-                _tx_where = where
-                if scope or scopes:
-                    _tx_where = _tx_where.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
-                try:
-                    tx_rows = self.db.q(
-                        f"SELECT m.id, m.title FROM memory m "
-                        f"WHERE (m.title = ? OR m.title LIKE ?) AND {_tx_where} "
-                        f"ORDER BY (m.title = ?) DESC, m.importance DESC LIMIT 20",
-                        [q, "%" + q + "%", q] + params,
-                    )
-                    if tx_rows:
-                        channels["title_x"] = [r["id"] for r in tx_rows]
-                except Exception as exc:  # noqa: BLE001
-                    log.warning("title exact channel failed: %s", exc)
-            # --- 标识符直查通道（2026-12-04 / W1-#051，独立通道）
-            # 只认英文标识符（nightly_grow / personas.json / ComfyUI 这类），
-            # 且只在"全库命中条数落在 [1, term.max_hits]"时启用 —— 命中太多的
-            # （nas/dsh/excel 几百条）没有区分度，宁可不加。
-            # 排序口径与 like 一致：先按命中几个标识符，再按 importance。
-            # 这是加法通道：查询里没有标识符时整段跳过，零开销、零影响。
-            if _truthy(policy.get("term.enabled", True)) and mode in ("hybrid", "keyword"):
-                _tc = ident_terms(q)
-                if _tc:
-                    _tmax = int(policy.get("term.max_hits", 40) or 40)
-                    # 一次查询同时判断区分度并取候选：取 tmax+1 条，
-                    # 超过 tmax 就说明这个词太常见（nas/dsh/excel），整词丢弃。
-                    # 语义与"先 count 再取"完全等价，但查询数减半、且 LIMIT 能提前终止扫描。
-                    _bags: dict[str, list[tuple[str, int]]] = {}
-                    for _t in _tc:
-                        _rs = self.db.q(
-                            f"SELECT id, rowid AS rid FROM memory WHERE {where} AND content_norm LIKE ? "
-                            "ORDER BY importance DESC, rowid DESC LIMIT ?",
-                            params + ["%" + normalize(_t) + "%", _tmax + 1],
-                        )
-                        if 0 < len(_rs) <= _tmax:
-                            _bags[_t] = [(r["id"], int(r["rid"])) for r in _rs]
-                    if _bags:
-                        # 按稀有度加权：每个标识符贡献 1/命中条数。
-                        # 第一版按"命中几个标识符"排序，实测被 wide 词压死——
-                        # persona-growth 全库 ~30 条，nightly_grow 只有 8 条，
-                        # 混排后 8 条稀有命中全被挤出名额。稀有才是这类词的价值。
-                        _per = int(policy.get("term.per_rows", 8) or 8)
-                        _seen: dict[str, tuple[float, int]] = {}
-                        for _t, _rows_t in _bags.items():
-                            # 2026-12-07（T-292）：这个变量原来叫 _w，和 fts 分支里的
-                            # SQL 条件 _w 同名，跑过一次就把 _w 变成浮点，后面任何借用
-                            # _w 的通道（标题稀词）都会拼出 "AND 0.25"。改名止损。
-                            _tw = 1.0 / max(1, len(_rows_t))
-                            for _mid, _rid in _rows_t[:_per]:
-                                _old = _seen.get(_mid)
-                                _new_score = (_old[0] if _old else 0.0) + _tw
-                                _seen[_mid] = (_new_score, _rid if _old is None else min(_rid, _old[1]))
-                        if _seen:
-                            _mrows = min(limit, int(policy.get("term.max_rows", 12) or 12))
-                            # 2026-12-12（第 50 层）：兜底从 mem_id 换成 rowid。
-                            # 理由：mem_id 是随机 uuid，同一份语料重建库后 id 全变，
-                            # 同分的两条顺序跟着翻（`search_cmp` 新版自比都过不了，
-                            # 只能靠"旧版自比也抖"来解释）。rowid 在同一份语料上是
-                            # 插入顺序，重建后不变 —— 生产顺序不变，测试才可比。
-                            channels["term"] = sorted(
-                                _seen, key=lambda m: (-_seen[m][0], _seen[m][1])
-                            )[:_mrows]
-            # --- 同义扩展通道（独立通道、低权重）：把"密码管理器/Keepass""备份/同步"对上
-            if _truthy(policy.get("expand.enabled", True)):
-                xp = qexpand.expand_synonyms(
-                    q, str(self.s.data_dir),
-                    int(policy.get("expand.max_tokens", 12) or 12),
-                    int(policy.get("expand.per_group", 3) or 3),
-                )
-                if xp:
-                    exp_limit = min(limit, int(policy.get("expand.max_rows", 8) or 8))
-                    pattern = " OR ".join(["content_norm LIKE ?"] * len(xp))
-                    xp_rows = self.db.q(
-                        f"SELECT id FROM memory WHERE {where} AND ({pattern}) "
-                        "ORDER BY length(content) ASC LIMIT ?",
-                        params + ["%" + normalize(t) + "%" for t in xp] + [exp_limit],
-                    )
-                    if xp_rows:
-                        channels["exp"] = [r["id"] for r in xp_rows]
-                        expanded_ids = set(channels["exp"])
+            channels.update(self._chan_title_x(q, _tx_w, where, scope, scopes, params))
+            channels.update(self._chan_term(q, where, params, limit, policy, mode))
+            _exp = self._chan_exp(q, where, params, limit, policy)
+            if _exp:
+                channels.update(_exp)
+                expanded_ids = set(_exp["exp"])
         # --- 时近 / 推进语 / 重要度通道（2026-12-12 摘成 _chan_recent_important，逻辑未改）
         channels.update(self._chan_recent_important(q, policy, where, params, low_info_q, t0))
 
@@ -1375,6 +1286,144 @@ class SearchMixin:
             if str(policy.get("debug.timing") or "") == "on":
                 log.warning("ch-mark like %dms q=%s", int((time.time() - t0) * 1000), q[:14])
         return {"like": _ids_like} if _ids_like else {}
+
+    def _chan_title_x(self, q: str, tx_w: float, where: str, scope: str | None,
+                       scopes: list[str] | None, params: list[Any]) -> dict:
+        """整条标题原样问的直查通道（T-282）。
+
+        起因：抽查 120 条在库记忆、拿每条自己的标题当问句去查，R@1 只有 58.3%，一半连前 10 都进不去。
+        主因是候选被截断——「记忆库」「台账」这种高频词命中上千行，like 通道按命中数和重要度截前 150，
+        低重要度的老台账条在候选阶段就被丢掉。
+        做法：问句 ≥6 字时另开一条通道，标题等于或包含整句问句的条直接进候选，
+        按「完全相等 > 包含」再按重要度排，交给 RRF 投票；太短的问句不开，避免炸。
+
+        权重 `tx_w` 由调用方计算并保留在本地（评分阶段 `w *= tx_w` 还要用它），
+        这里只负责「权重>0 且问句够长时查一把」。T-289 的老坑：这里曾错借 fts 分支的 `_w`，
+        问句切不出词时整条通道 NameError 被吞掉、静默失效；现在条件自己算，不再借任何人的变量。
+        """
+        _ids_titlex: list[str] = []
+        # --- 2026-12-07（T-282）：整条标题原样问的直查通道
+        # 起因：抽查 120 条在库记忆、拿每条自己的标题当问句去查，R@1 只有 58.3%，
+        # 而且一半是「连前 10 都进不去」。翻明细发现主因是候选集被截断——「记忆库」
+        # 「台账」这种高频词命中上千行，LIKE 通道按命中数和重要度截前 150，
+        # 低重要度的老台账条在候选阶段就被丢掉，后面标题对不对根本没机会算。
+        # 做法：问句 ≥6 字时另开一条通道，标题原样等于或包含整句问句的条直接进候选，
+        # 按「完全相等 > 包含」再按重要度排，交给 RRF 投票。太短的问句不开，避免炸。
+        # 权重由调用方算出并保留（评分阶段 `w *= _tx_w` 还要用），这里只接过来判断开不开。
+        _tx_w = tx_w
+        _qn = (normalize(q) or "").strip()
+        if _tx_w > 0 and len(_qn) >= 6:
+            # 2026-12-07（T-289）：这里原先借用 fts 分支里定义的 _w，而 _w 只在
+            # `if fq:`（问句能切出检索词）里赋值。问句切不出词时（纯符号、纯停用词、
+            # 太短），这条通道会抛 NameError 被 except 吞掉，日志只留一句
+            # "title exact channel failed: cannot access local variable '_w'"，
+            # 通道静默失效——而「标题原样问」恰恰是这条通道存在的理由。
+            # 自己算一份别名改好的条件，不再依赖别的分支。
+            _tx_where = where
+            if scope or scopes:
+                _tx_where = _tx_where.replace("scope = ?", "m.scope = ?").replace("scope IN (", "m.scope IN (")
+            try:
+                tx_rows = self.db.q(
+                    f"SELECT m.id, m.title FROM memory m "
+                    f"WHERE (m.title = ? OR m.title LIKE ?) AND {_tx_where} "
+                    f"ORDER BY (m.title = ?) DESC, m.importance DESC LIMIT 20",
+                    [q, "%" + q + "%", q] + params,
+                )
+                if tx_rows:
+                    _ids_titlex = [r["id"] for r in tx_rows]
+            except Exception as exc:  # noqa: BLE001
+                log.warning("title exact channel failed: %s", exc)
+        return {"title_x": _ids_titlex} if _ids_titlex else {}
+
+    def _chan_term(self, q: str, where: str, params: list[Any], limit: int,
+                   policy: dict, mode: str) -> dict:
+        """英文标识符直查通道（W1-#051）。
+
+        只认英文标识符（nightly_grow / personas.json / ComfyUI 这类），且只在「全库命中条数落在
+        [1, term.max_hits]」时启用——命中太多的（nas/dsh/excel 几百条）没有区分度，宁可不加。
+        排序口径与 like 一致：先按命中几个标识符，再按 importance；每个标识符贡献 1/命中条数
+        （第一版按「命中几个」排，实测被 wide 词压死：persona-growth 全库 ~30 条，nightly_grow 只有 8 条）。
+        同分兜底用 rowid 不用 mem_id（mem_id 是随机 uuid，重建库后同分的两条顺序会翻）。
+
+        这是加法通道：查询里没有标识符时整段跳过，零开销、零影响。
+        """
+        _ids_term: list[str] = []
+        # --- 标识符直查通道（2026-12-04 / W1-#051，独立通道）
+        # 只认英文标识符（nightly_grow / personas.json / ComfyUI 这类），
+        # 且只在"全库命中条数落在 [1, term.max_hits]"时启用 —— 命中太多的
+        # （nas/dsh/excel 几百条）没有区分度，宁可不加。
+        # 排序口径与 like 一致：先按命中几个标识符，再按 importance。
+        # 这是加法通道：查询里没有标识符时整段跳过，零开销、零影响。
+        if _truthy(policy.get("term.enabled", True)) and mode in ("hybrid", "keyword"):
+            _tc = ident_terms(q)
+            if _tc:
+                _tmax = int(policy.get("term.max_hits", 40) or 40)
+                # 一次查询同时判断区分度并取候选：取 tmax+1 条，
+                # 超过 tmax 就说明这个词太常见（nas/dsh/excel），整词丢弃。
+                # 语义与"先 count 再取"完全等价，但查询数减半、且 LIMIT 能提前终止扫描。
+                _bags: dict[str, list[tuple[str, int]]] = {}
+                for _t in _tc:
+                    _rs = self.db.q(
+                        f"SELECT id, rowid AS rid FROM memory WHERE {where} AND content_norm LIKE ? "
+                        "ORDER BY importance DESC, rowid DESC LIMIT ?",
+                        params + ["%" + normalize(_t) + "%", _tmax + 1],
+                    )
+                    if 0 < len(_rs) <= _tmax:
+                        _bags[_t] = [(r["id"], int(r["rid"])) for r in _rs]
+                if _bags:
+                    # 按稀有度加权：每个标识符贡献 1/命中条数。
+                    # 第一版按"命中几个标识符"排序，实测被 wide 词压死——
+                    # persona-growth 全库 ~30 条，nightly_grow 只有 8 条，
+                    # 混排后 8 条稀有命中全被挤出名额。稀有才是这类词的价值。
+                    _per = int(policy.get("term.per_rows", 8) or 8)
+                    _seen: dict[str, tuple[float, int]] = {}
+                    for _t, _rows_t in _bags.items():
+                        # 2026-12-07（T-292）：这个变量原来叫 _w，和 fts 分支里的
+                        # SQL 条件 _w 同名，跑过一次就把 _w 变成浮点，后面任何借用
+                        # _w 的通道（标题稀词）都会拼出 "AND 0.25"。改名止损。
+                        _tw = 1.0 / max(1, len(_rows_t))
+                        for _mid, _rid in _rows_t[:_per]:
+                            _old = _seen.get(_mid)
+                            _new_score = (_old[0] if _old else 0.0) + _tw
+                            _seen[_mid] = (_new_score, _rid if _old is None else min(_rid, _old[1]))
+                    if _seen:
+                        _mrows = min(limit, int(policy.get("term.max_rows", 12) or 12))
+                        # 2026-12-12（第 50 层）：兜底从 mem_id 换成 rowid。
+                        # 理由：mem_id 是随机 uuid，同一份语料重建库后 id 全变，
+                        # 同分的两条顺序跟着翻（`search_cmp` 新版自比都过不了，
+                        # 只能靠"旧版自比也抖"来解释）。rowid 在同一份语料上是
+                        # 插入顺序，重建后不变 —— 生产顺序不变，测试才可比。
+                        _ids_term = sorted(
+                            _seen, key=lambda m: (-_seen[m][0], _seen[m][1])
+                        )[:_mrows]
+        return {"term": _ids_term} if _ids_term else {}
+
+    def _chan_exp(self, q: str, where: str, params: list[Any], limit: int,
+                  policy: dict) -> dict:
+        """同义扩展通道（独立通道、低权重）：把「密码管理器 / Keepass」「备份 / 同步」对上。
+
+        扩出来的词只在这里查一把，按正文长度升序取（短条更像答案），限量 `expand.max_rows`。
+        命中的 id 由调用方一并记成 `expanded_ids`，评分阶段对「扩出来的条」另有一档处置。
+        """
+        _ids_exp: list[str] = []
+        # --- 同义扩展通道（独立通道、低权重）：把"密码管理器/Keepass""备份/同步"对上
+        if _truthy(policy.get("expand.enabled", True)):
+            xp = qexpand.expand_synonyms(
+                q, str(self.s.data_dir),
+                int(policy.get("expand.max_tokens", 12) or 12),
+                int(policy.get("expand.per_group", 3) or 3),
+            )
+            if xp:
+                exp_limit = min(limit, int(policy.get("expand.max_rows", 8) or 8))
+                pattern = " OR ".join(["content_norm LIKE ?"] * len(xp))
+                xp_rows = self.db.q(
+                    f"SELECT id FROM memory WHERE {where} AND ({pattern}) "
+                    "ORDER BY length(content) ASC LIMIT ?",
+                    params + ["%" + normalize(t) + "%" for t in xp] + [exp_limit],
+                )
+                if xp_rows:
+                    _ids_exp = [r["id"] for r in xp_rows]
+        return {"exp": _ids_exp} if _ids_exp else {}
 
     def _chan_chunk(self, q: str, qvec, direct_ids, limit: int, where: str,
                     params: list[Any], policy: dict[str, Any]) -> list[str]:
