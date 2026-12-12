@@ -16,6 +16,46 @@
 """
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
+# ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
+# 共 212 键、138 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+#   extract                 28 键   extract.utility_judge … extract.promote_kinds
+#   profile                 13 键   profile.mode … profile.extract_min_chars
+#   like                     8 键   like.title_weight … like.anchor_weight
+#   distill                  5 键   distill.enabled … distill.lookback_days
+#   expand                   5 键   expand.enabled … expand.max_rows
+#   sim                      5 键   sim.rule_complement … sim.triage_dup
+#   term                     5 键   term.enabled … term.weight
+#   inject                   4 键   inject.alias_aug … inject.table_cap
+#   gate                     3 键   gate.mode … gate.min_chars
+#   ingest                   3 键   ingest.enabled … ingest.chunk_max
+#   short                    3 键   short.archive_days … short.capacity
+#   dedupe                   2 键   dedupe.exact_always … dedupe.num_guard
+#   judge                    2 键   judge.model … judge.timeout_ms
+#   trace                    2 键   trace.keep_days … trace.keep_rows
+#   ---- 只有一个键的前缀（124 个）----
+#   autocap_weight, ban_q_title_boost, channel_gate, channel_limit, channel_weights, channels
+#   chunk_parent_cap, chunk_recall_top, chunk_recall_weight, chunk_weight, core_risk_alert_n, core_risk_days
+#   coverage_boost, date_title_boost, debug, diary_cap, diary_date_scope, diary_intent_boost
+#   diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w, eval_meta_penalty, event_short_penalty, evict_batch
+#   explog_weight, ext_auto_gate, ext_titleless_penalty, ext_want_terms, fixhow_q_title_boost, forget
+#   fragment_penalty, fts_only_long_penalty, fts_only_long_title_cov, fts_only_short_len, fts_only_short_penalty, fts_questions_weight
+#   graph_bonus, graph_cap_ratio, graph_min_weight, graph_seeds, grow_auto_consolidate, grow_cluster_max
+#   grow_exclude_kinds, grow_min_chars, half_life_by_kind, hit_bump_scale, identity_head_boost, identity_rule_penalty
+#   idle_full_days, idle_immune_imp, idle_penalty, immunity_access_min_imp, important_casual_weight, inbox_ttl_days
+#   incident_title_penalty, inject_body_ratio, inject_fallback_cap, inject_port_aug, inject_rel_floor, inject_rule_ask_wide
+#   inject_rule_rescue, inject_typo_aug, kind_weight, large_pool, large_weight, length_penalty
+#   lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty, old_gen_w
+#   oplog, ops_gate_terms, opsd_rows, opsd_weight, owner_demote_w, owner_in_important
+#   owner_in_recent, path_q_title_boost, prewarm, proper_noun_boost, query, raw_echo
+#   raw_echo_n, raw_event_penalty, recency_discount, recency_enabled, recency_no_decay_kinds, recency_unseen_factor
+#   recover_intent_penalty, redact, rrf_k, rrf_score_weight, rule_core_weight, rule_value_q_penalty
+#   scene_open_w, scope_weight, short_vague_cov, short_vague_len, short_vague_penalty, source_weight
+#   stale_weight, state_audit, state_seen, title_boost, title_cover_boost, title_exact_boost
+#   title_exact_channel, title_rare_boost, title_rare_df_max, touch_on_inject, touch_skip_clients, tune_auto_apply
+#   uncertain_mean_sim, uncertain_sim, value_q_meta_penalty, vec, verbatim_meta_penalty, verbatim_query_penalty
+#   weak_match_mean_sim, weak_match_sim, weak_match_sim_cap, when_q_title_boost
+# ---- 域索引结束 ----
+
 DEFAULT_POLICY: dict[str, object] = {
     # 2026-12-10（题库线体检 21s）：recent / important 两路默认归零。
     # 证据（118 条池、62 道真题、同一套模型）：开箱默认 0.3/0.4 时，换三个
@@ -420,85 +460,85 @@ DEFAULT_POLICY: dict[str, object] = {
     # 「微信号 zzgg008」——用户点名要那一条，卡片却答了另一件事。点名要条目时，
     # 条目本身才是答案，卡片不该插在中间。
     "profile.card_skip_title_exact": 1.0,
-# ---- 0.6.15：以下 63 个键代码里一直在用，但历史上从没进过默认表。
-# 后果很具体：新装出来的库缺这些键 → PUT /v1/policy/<key> 报「键未定义」返回 400，
-# 只能手改数据库；线上则因为当年直接改库，值一直留着，于是新装库与线上行为不一致。
-# 现在按线上现值补齐（三处例外见 patch_defaults.py 的口径说明）。
-# 这些键**不会**覆盖老库已有值：调用方只在「k not in existing」时才写入。
-"autocap_weight": 0.8,
-"channel_gate": "off",  # 不用线上值：本轮裁决保持关闭
-"channel_limit": 100,
-"channels.skip": "",
-"chunk_recall_top": 20,
-# 2026-12-13（0.6.19 定值，0.6.20 更正理由）：保持 0.0，与线上一致。
-# 0.6.15 补默认表时这里写成 0.3，理由是"新装库让长文档能召回"——没有量就下了判断；
-# 0.6.19 又用 跑题.ps1 的 -PolicyJson 量出"0.3 掉 3 题"，那个结论**是错的**（见下）。
-#
-# 真相（2026-12-13 复核，夹具 118 条语料 / 82 道真题 / 指纹 6d0223bcbb976c93）：
-#   直接写夹具库 policy（绕开 跑题.ps1 的 patch）：
-#     0.0 → @1 60/82、@3 77、@5 81
-#     0.3 → @1 60/82、@3 77、@5 81   ← 一模一样
-#   用 跑题.ps1 -PolicyJson 传任何参数（连 {"channel_limit":100} 这种无害值）：
-#     一律变成 @1 57/82 —— 那是 **patch 机制本身的副作用**，不是开关的效果。
-#
-# 所以这里保持 0.0 的理由只有两条实的：跟线上值一致、少开一条通道少一份延迟；
-# "掉 3 题"不再作为理由。要动这个值，必须用直接写库的方法量，不能用 -PolicyJson。
-"chunk_recall_weight": 0.0,
-"core_risk_alert_n": 3,
-"core_risk_days": 90,
-"coverage_boost": 0.2,
-"debug.timing": "off",
-"dedupe.num_guard": "on",
-"evict_batch": 500,
-"explog_weight": 0.2,
-"ext_auto_gate": 1,
-"ext_want_terms": ["方案", "笔记", "台账", "验收单", "验收命令", "草案", "周报", "复盘", "设计稿", "施工图", "报价单", "清单", "文档", "资料", "那篇", "这篇", "写的", "整理", "记录里", "报告里", "以前记", "之前记"],
-"extract.pending_ttl_days": 14,
-"extract.promote_kinds": "rule,decision",
-"forget.mode": "decay",
-"fts_only_long_penalty": 0.65,
-"fts_only_long_title_cov": 0.3,
-"fts_only_short_len": 120,
-"fts_only_short_penalty": 0.7,
-"fts_questions_weight": "0.5",
-"grow_min_chars": 100,
-"immunity_access_min_imp": 0.4,
-"important_casual_weight": 0.35,
-"judge.model": "",  # 不用线上值：开源不带内部模型端点
-"judge.timeout_ms": 20000,
-"large_pool": 60,
-"large_weight": 1.0,
-"length_penalty": 0.12,
-"like.anchor_weight": 0.0,
-"opsd_rows": 2,
-"opsd_weight": 1.0,
-"owner_in_important": False,
-"owner_in_recent": False,
-"profile.extract_min_chars": "16",
-"raw_echo": True,
-"raw_echo_n": 3,
-"rrf_k": "5",
-"rrf_score_weight": 0.6,
-"rule_core_weight": 1.0,
-"scope_weight": {"sys": 0.8},
-"short.archive_days": 90,
-"short.cap_pct": 95,
-"short.capacity": 70000,
-"short_vague_cov": "0.4",
-"short_vague_len": "40",
-"short_vague_penalty": "0.85",
-"sim.rule_complement": 0.6,
-"sim.rule_conflict": 0.9,
-"sim.rule_duplicate": 0.92,
-"sim.short_dedup_minutes": 10,
-"sim.triage_dup": 0.82,
-"stale_weight": 0.55,
-"term.enabled": "True",
-"term.max_hits": "40",
-"term.max_rows": "12",
-"term.per_rows": "8",
-"term.weight": "0.9",
-"trace.keep_days": 14,
-"trace.keep_rows": 3000,
-"vec.engine": "auto",
+    # ---- 0.6.15：以下 63 个键代码里一直在用，但历史上从没进过默认表。
+    # 后果很具体：新装出来的库缺这些键 → PUT /v1/policy/<key> 报「键未定义」返回 400，
+    # 只能手改数据库；线上则因为当年直接改库，值一直留着，于是新装库与线上行为不一致。
+    # 现在按线上现值补齐（三处例外见 patch_defaults.py 的口径说明）。
+    # 这些键**不会**覆盖老库已有值：调用方只在「k not in existing」时才写入。
+    "autocap_weight": 0.8,
+    "channel_gate": "off",  # 不用线上值：本轮裁决保持关闭
+    "channel_limit": 100,
+    "channels.skip": "",
+    "chunk_recall_top": 20,
+    # 2026-12-13（0.6.19 定值，0.6.20 更正理由）：保持 0.0，与线上一致。
+    # 0.6.15 补默认表时这里写成 0.3，理由是"新装库让长文档能召回"——没有量就下了判断；
+    # 0.6.19 又用 跑题.ps1 的 -PolicyJson 量出"0.3 掉 3 题"，那个结论**是错的**（见下）。
+    #
+    # 真相（2026-12-13 复核，夹具 118 条语料 / 82 道真题 / 指纹 6d0223bcbb976c93）：
+    #   直接写夹具库 policy（绕开 跑题.ps1 的 patch）：
+    #     0.0 → @1 60/82、@3 77、@5 81
+    #     0.3 → @1 60/82、@3 77、@5 81   ← 一模一样
+    #   用 跑题.ps1 -PolicyJson 传任何参数（连 {"channel_limit":100} 这种无害值）：
+    #     一律变成 @1 57/82 —— 那是 **patch 机制本身的副作用**，不是开关的效果。
+    #
+    # 所以这里保持 0.0 的理由只有两条实的：跟线上值一致、少开一条通道少一份延迟；
+    # "掉 3 题"不再作为理由。要动这个值，必须用直接写库的方法量，不能用 -PolicyJson。
+    "chunk_recall_weight": 0.0,
+    "core_risk_alert_n": 3,
+    "core_risk_days": 90,
+    "coverage_boost": 0.2,
+    "debug.timing": "off",
+    "dedupe.num_guard": "on",
+    "evict_batch": 500,
+    "explog_weight": 0.2,
+    "ext_auto_gate": 1,
+    "ext_want_terms": ["方案", "笔记", "台账", "验收单", "验收命令", "草案", "周报", "复盘", "设计稿", "施工图", "报价单", "清单", "文档", "资料", "那篇", "这篇", "写的", "整理", "记录里", "报告里", "以前记", "之前记"],
+    "extract.pending_ttl_days": 14,
+    "extract.promote_kinds": "rule,decision",
+    "forget.mode": "decay",
+    "fts_only_long_penalty": 0.65,
+    "fts_only_long_title_cov": 0.3,
+    "fts_only_short_len": 120,
+    "fts_only_short_penalty": 0.7,
+    "fts_questions_weight": "0.5",
+    "grow_min_chars": 100,
+    "immunity_access_min_imp": 0.4,
+    "important_casual_weight": 0.35,
+    "judge.model": "",  # 不用线上值：开源不带内部模型端点
+    "judge.timeout_ms": 20000,
+    "large_pool": 60,
+    "large_weight": 1.0,
+    "length_penalty": 0.12,
+    "like.anchor_weight": 0.0,
+    "opsd_rows": 2,
+    "opsd_weight": 1.0,
+    "owner_in_important": False,
+    "owner_in_recent": False,
+    "profile.extract_min_chars": "16",
+    "raw_echo": True,
+    "raw_echo_n": 3,
+    "rrf_k": "5",
+    "rrf_score_weight": 0.6,
+    "rule_core_weight": 1.0,
+    "scope_weight": {"sys": 0.8},
+    "short.archive_days": 90,
+    "short.cap_pct": 95,
+    "short.capacity": 70000,
+    "short_vague_cov": "0.4",
+    "short_vague_len": "40",
+    "short_vague_penalty": "0.85",
+    "sim.rule_complement": 0.6,
+    "sim.rule_conflict": 0.9,
+    "sim.rule_duplicate": 0.92,
+    "sim.short_dedup_minutes": 10,
+    "sim.triage_dup": 0.82,
+    "stale_weight": 0.55,
+    "term.enabled": "True",
+    "term.max_hits": "40",
+    "term.max_rows": "12",
+    "term.per_rows": "8",
+    "term.weight": "0.9",
+    "trace.keep_days": 14,
+    "trace.keep_rows": 3000,
+    "vec.engine": "auto",
 }

@@ -80,6 +80,19 @@ def main() -> int:
     check("policy_defaults.py 里只有一张表（没有第二份字面量字典）",
           DEFAULTS_PY.read_text(encoding="utf-8").count("DEFAULT_POLICY: dict") == 1)
 
+    # 0.6.31：文件头那张"域索引"是生成的注释，键数必须与真表一致——表改了不同步刷新，
+    # 索引就会开始骗人（"共 200 键"而实际 212），比没有索引更糟。
+    import re
+    txt = DEFAULTS_PY.read_text(encoding="utf-8")
+    m = re.search(r"# 共 (\d+) 键、(\d+) 个前缀", txt)
+    check("域索引存在", bool(m))
+    if m:
+        check("域索引的键数与真表一致", int(m.group(1)) == len(d),
+              "索引 %s / 实际 %d" % (m.group(1), len(d)))
+        prefixes = {k.split(".")[0] for k in d}
+        check("域索引的前缀数与真表一致", int(m.group(2)) == len(prefixes),
+              "索引 %s / 实际 %d" % (m.group(2), len(prefixes)))
+
     src = read_occurrences()
     for k, want in REQUIRED.items():
         got = d.get(k, "<缺失>")
