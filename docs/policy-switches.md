@@ -1,0 +1,46 @@
+# 开关台账：哪些是真旋钮，哪些是没接线的占位
+
+2026-12-13 逐条核过线上 210 个 policy 键里**值为 0 / false / off / 空**的 17 个。
+
+评估报告里写过一句"至少 5 个死配置、13 个长期关着的开关"，实际核完是分两类的：
+**8 个根本没接线**（代码里搜不到读取点），**9 个是活的但有意关着**。
+混在一起看，就会以为"关着 13 个功能"，其实有 8 个功能压根不存在。
+
+## 一、没接线的 8 个（写进了默认表，代码里没人读）
+
+| 键 | 现状 | 建议 |
+| --- | --- | --- |
+| `debug.timing` | 代码 0 处引用 | 删，或改成一个真读取它的实现 |
+| `channels.skip` | 代码 0 处引用（通道跳过走的是代码内常量 `_SKIP_CH`） | 删 |
+| `like.anchor_weight` | 代码 0 处引用（like 通道权重在 `channel_weights` 里） | 删 |
+| `extract.utility_judge` | 代码 0 处引用 | 删；历史上量过"砍掉 5/7 条真决定"，本来就不该开 |
+| `extract.window_turns` | 代码 0 处引用（取窗口用的是 `extract.window`） | 删 |
+| `extract.semantic_dedupe` | 代码 0 处引用（去重走 `extract.promote_dedupe` 与批次去重） | 删 |
+| `inject.owner_boost` | 代码 0 处引用 | 删 |
+| `inject.snip_lines` | 代码 0 处引用（注入条数上限是 `inject.max_items`） | 删 |
+
+**为什么先不删**：`PUT /v1/policy/<key>` 对没登记在默认表里的键会报 400（0.6.15 踩过）。
+删和加是同一件事的两面，要删就得同时确认没有脚本在写这几个键。这一步等拍板。
+
+## 二、活的但关着的 9 个
+
+| 键 | 线上值 | 读点 | 关着是什么行为 | 该不该开 |
+| --- | --- | --- | --- | --- |
+| `chunk_recall_weight` | 0 | `search_ops.py` 向量通道 | 不开长文档分片这条通道 | **保持 0**。12-13 实测同一夹具：0 → @1 60/82、@3 77、@5 81；0.3 → 57/82、74、79。开这条掉 3 题 |
+| `channel_gate` | off | `search_ops.py` | `recent` / `important` 通道不要求被语义通道命中也能投票 | 保持 off。`consensus` 会压掉"铁律条在任意查询上占位"，但那属于另一条调优，要先量 |
+| `title_rare_boost` | 0 | `search_ops.py` | 不开"稀词标题"通道，问具体东西时可能被长规矩条压住 | 未量。开着是专治压制的，但要先在题库上量 62/82 两口径再动 |
+| `owner_in_important` | false | `search_ops.py` | `important` 通道排除 `scope=owner` | 保持 false：防 owner 长条在任何查询上占位 |
+| `owner_in_recent` | false | `search_ops.py` | `recent` 通道排除 `scope=owner` | 同上 |
+| `tune_auto_apply` | false | `growth.py` | 反馈驱动的权重调整只记账、不自动写回 policy | 保持 false：自动改权重等于让噪声自己调参 |
+| `grow_auto_consolidate` | false | `growth.py` | 相似条只写成候选组（`grow_preview`），不合并入库 | 保持 false：历史上合并灌进 497 条冗余 insight |
+| `retention_purge` | false | `forgetting.py` | 到期只归档，不真删 | 保持 false：真删不可恢复 |
+| `source_weight` | 空 | `growth.py` / `search_ops.py` | 不按来源加权；由反馈自调在记账时填写 | 空是正确初值，`tune_auto_apply=false` 时不会被偷偷改写 |
+
+## 三、这轮学到的规矩（下一刀照着做）
+
+1. **补默认表只能照抄线上值，不要"顺手改好"。** 0.6.15 补 63 个键时，`chunk_recall_weight` 被"觉得应该开"改成 0.3，
+   `judge.model` 被清空、`channel_gate` 保持 off。其中 `chunk_recall_weight` 这一改让新装库掉 3 题。
+   没有量过的"更好"，就是退化的另一个名字。
+2. **每个默认关的开关，都要能回答"关着损失什么、开着要付什么"。** 答不上来的，先从默认表里拿掉，别让它装作存在。
+3. **量口径要写进注释。** 上面那条 60/82 与 57/82 的比较，夹具指纹 `6d0223bcbb976c93` 必须一起写，
+   否则半年后没人知道这两个数是不是同一套题跑出来的。

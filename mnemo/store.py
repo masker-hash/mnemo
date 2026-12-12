@@ -451,7 +451,12 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
         "channel_limit": 100,
         "channels.skip": "",
         "chunk_recall_top": 20,
-        "chunk_recall_weight": 0.3,  # 不用线上值：历史默认，新装库让长文档能召回
+        # 2026-12-13（0.6.19）：从 0.3 改回 0.0，照线上值。
+        # 0.6.15 补默认表时这里写成 0.3，理由是"新装库让长文档能召回"——没有量就下了判断。
+        # 现在量了：同一份夹具（118 条语料、82 道真题、指纹 6d0223bcbb976c93），
+        #   0.0 → @1 60/82、@3 77、@5 81；0.3 → @1 57/82、@3 74、@5 79。
+        # 开这条通道掉 3 题。它不是"调优旋钮"，是负收益通道，默认就该关。
+        "chunk_recall_weight": 0.0,
         "core_risk_alert_n": 3,
         "core_risk_days": 90,
         "coverage_boost": 0.2,
