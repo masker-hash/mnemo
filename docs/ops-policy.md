@@ -1,6 +1,6 @@
-# 策略键全景（2026-12-12 实测）
+# 策略键全景（2026-12-12 实测，2026-12-13 补登 13 键）
 
-**这份文档解决什么**：`/v1/policy` 现在有 **206 个键**，其中一部分代码根本不读、一部分长期是 0/off。
+**这份文档解决什么**：`/v1/policy` 有 **210 → 223 个键**（0.6.26 补登后），其中一部分代码根本不读、一部分长期是 0/off。
 "手段堆叠、目标不收敛"的具体形态就在这张表里。以后新加键，必须能在这张表里说清"
 谁读它、默认值为什么是这个、什么条件下会变"。
 
@@ -27,6 +27,44 @@
 | **活** | 键名在代码里出现，被 `policy.get(...)` 读 | 保留 |
 | **死** | 键名在 42 个 `.py` 里 0 次出现，且不是拼接产物 | 下次发版窗口从 DB 删掉 |
 | **0/off** | 值本身是 0 / False / off / 空 | 逐键写"为什么关、开的条件"，不许留白 |
+| **未登记** | 代码 `policy.get("x", 默认)` 在读，但 `store._init_policy` 默认表里没有 | 补进默认表（0.6.26 已补 13 个） |
+
+---
+
+## 一½、未登记键（0.6.26 补齐，13 个）
+
+**这类键比死键更隐蔽**：死键是"没人读"，未登记键是"读了但不让你调"。
+`PUT /v1/policy/<key>` 对未登记键直接回 `400 unknown policy key`，
+而它仍靠 fallback 在参与打分 —— 于是"代码里有开关"这句话，在接口上是假的。
+
+**怎么找出来的**（2026-12-13）：
+
+1. 用 `ast` 扫 `mnemo/*.py` 里 `policy.get(...)` / `policy[...]` 的**字符串字面量**参数，
+   得到"真·直接读者"；
+2. 拉线上 `/v1/policy` 全量键；
+3. 求差集。差集里再用"源码是否原样出现该串"分成两类：
+   **真死键**（源码 0 次出现）与**间接读者**（走 `_days(key)` / `cfg(key)` 这种变量传参）。
+
+结果：真死键 **0 个**（与 12-12 的清零结论一致，这次用 ast 复核更硬）；
+间接读者 50 个（都活着）；**未登记但代码在读 13 个**，全部补进默认表，值等于代码里的 fallback：
+
+| 键 | 值 | 读它的地方 | 作用 |
+| --- | --- | --- | --- |
+| `scene_open_w` | 0.6 | `search_ops._search_finalize` | 「（场景开场）常驻助手」条降权 |
+| `like.title_weight` | 0.8 | `search_ops._chan_like` | like 通道标题命中的折算权重 |
+| `lowinfo_vector_w` | 0.35 | `search_ops.search` | 低信息问句时 vector 乘数 |
+| `lowinfo_like_w` | 0.5 | 同上 | 低信息问句时 like 乘数 |
+| `lowinfo_fts_w` | 1.4 | 同上 | 低信息问句时 fts 乘数 |
+| `lowinfo_cont_w` | 1.3 | 同上（`cont` 通道） | 推进语问句时「最近待办」乘数 |
+| `profile.prepend_min_conf_strong` | 0.70 | `search_ops._profile_prepend` | 主体强度 ≥5.5 时的置顶门槛 |
+| `profile.head_subject_gate` | 1.0 | 同上 | 事实行主体须在问句出现 |
+| `profile.howto_demote` | "on" | 同上 | 操作类问句把档案条压低 |
+| `profile.direct_min_score_asked` | 3.0 | `search_ops._search_finalize` | 问句带「我」时查档案事实的最低分 |
+| `dedupe.exact_always` | "on" | `write_ops.remember` | 正文精确重复一律合并 |
+| `extract.promote_min_chars` | 8 | `extract_v2._promote_cfg` | 晋升最短正文 |
+| `grow_cluster_max` | 10 | `growth.run` | 成长聚簇成员上限 |
+
+守护测试：`scripts/test_policy_registered.py`（27 项：键在默认表里 + 值对 + 源码真在读）。
 
 ---
 

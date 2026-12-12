@@ -251,6 +251,25 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
             "profile.mode": "off",         # off | prepend（命中事实时把来源记忆顶到头部）
             "profile.extract": "off",      # on 时写入旁路抽事实（后台线程，失败不影响写入）
             "profile.prepend_min_conf": 0.85,  # 置顶只认手工或高置信事实（自动抽取默认 0.75）
+            # 2026-12-13（0.6.26）：补登 13 个"代码一直在读、默认表里却没登记"的键。
+            # 起因：用 ast 扫 policy.get 的字符串字面量，再跟线上 /v1/policy 求差集，
+            # 发现这批键全靠 fallback 默认值在跑 —— 线上 PUT 会回 400「unknown policy key」，
+            # 也就是"代码里明明有开关，手上却开不了/关不掉"。这正是"上线了但等于没上"的一种。
+            # 值一律等于代码里的 fallback，所以行为零变化（四把尺子只做回归验证，不期待变化）。
+            # 扫描脚本与完整清单见 docs/ops-policy.md「未登记键」一节。
+            "profile.prepend_min_conf_strong": 0.70,   # 主体强度 ≥5.5 时的置顶置信门槛
+            "profile.head_subject_gate": 1.0,          # 1=事实行主体须在问句里出现；0=关
+            "profile.howto_demote": "on",              # 操作类问句把档案条压到常检索冠军之下
+            "profile.direct_min_score_asked": 3.0,     # 问句里带「我」时查档案事实的最低分
+            "scene_open_w": 0.6,                       # 「（场景开场）常驻助手」条的降权乘数
+            "like.title_weight": 0.8,                  # like 通道里标题命中的折算权重
+            "lowinfo_vector_w": 0.35,                  # 低信息问句时 vector 通道乘数
+            "lowinfo_like_w": 0.5,                     # 低信息问句时 like 通道乘数
+            "lowinfo_fts_w": 1.4,                      # 低信息问句时 fts 通道乘数
+            "lowinfo_cont_w": 1.3,                     # 推进语问句时 cont 通道乘数
+            "dedupe.exact_always": "on",               # 正文精确重复一律合并（与 dedupe 参数无关）
+            "extract.promote_min_chars": 8,            # 晋升时最短正文（太短的候选不升）
+            "grow_cluster_max": 10,                    # 成长聚簇的成员上限，超过整簇跳过
             "ingest.enabled": False,
             "ingest.chunk_min": 240,
             "ingest.chunk_max": 400,

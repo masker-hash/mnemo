@@ -8,6 +8,34 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 20）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.26 — 2026-12-13（13 个"代码在读、却调不动"的策略键补进默认表）
+
+**问题形态**：代码里 `policy.get("scene_open_w", 0.6)` 一直在读，但
+`store._init_policy` 的默认表里没有这个键。于是两条后果同时成立：
+打分**照旧用 fallback 在跑**，而 `PUT /v1/policy/scene_open_w` 回
+`400 unknown policy key` —— "代码里有开关"这句话在接口上是假的。
+
+**怎么找的**（不是 grep，是 ast）：
+
+1. 扫 `mnemo/*.py` 里 `policy.get(...)` / `policy[...]` 的**字符串字面量**参数 → 真·直接读者；
+2. 拉线上 `/v1/policy` 全量（210 键）求差集；
+3. 差集里按"源码是否原样出现该串"再分：真死键 / 间接读者（走 `_days(key)` 这类变量传参）。
+
+**结果**：真死键 **0 个**（12-12 的清零结论经 ast 复核成立）；间接读者 50 个都活着；
+**未登记但代码在读 13 个**，全部补登，值一律等于代码里的 fallback，**行为零变化**。
+
+补的 13 个（作用见 `docs/ops-policy.md` 一½节）：
+`scene_open_w`、`like.title_weight`、`lowinfo_vector_w` / `lowinfo_like_w` / `lowinfo_fts_w` /
+`lowinfo_cont_w`、`profile.prepend_min_conf_strong` / `profile.head_subject_gate` /
+`profile.howto_demote` / `profile.direct_min_score_asked`、`dedupe.exact_always`、
+`extract.promote_min_chars`、`grow_cluster_max`。
+
+默认表键数 210 → **223**。守护测试 `scripts/test_policy_registered.py`（27 项：
+键在表里 + 值对 + 源码真在读）。
+
+**为什么值得单独一版**：这不是加功能，是把"名义上的开关"变成"真的开关"。
+`scene_open_w` 这种直接乘分的键，以前只能靠改代码调——这正是排障时"改了没反应"的来源之一。
+
 ## 0.6.25 — 2026-12-13（体检一条命令；查清"日志清理没生效"其实是库龄不够）
 
 - 新增 `scripts/ops/checkup.py`：**只读**，一条命令给出文件体积、前十张表/索引占用、
