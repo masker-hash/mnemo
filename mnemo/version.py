@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.21"
+VERSION = "0.6.24"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "标题稀词通道打开就 500 的 bug 修掉（引用未定义变量），默认值仍为关"
+STAGE = "gc 每次跑到最后一步就崩（漏了 import os），修掉后审计日志清理才开始真跑"
 
 
 

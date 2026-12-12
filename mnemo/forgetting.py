@@ -38,6 +38,7 @@ from __future__ import annotations
 import json
 import logging
 import math
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -112,6 +113,31 @@ def is_keep_archived(row: dict[str, Any]) -> bool:
     except Exception:
         return False
     return isinstance(m, dict) and m.get("keep_archived") is True
+
+
+def is_keep_cold(row: dict[str, Any]) -> bool:
+    """人工冷层标记：meta.keep_cold=True 的条目，gc 不得把它捞回 active。
+
+    2026-12-13：病灶与 keep_archived 同源 —— imp_cap 模式写死"cold/archived 存量一律回
+    active"，意图是把历史上按分数自动降级的存量捞回来。但它没区分**人工冷掉的**：
+    运维脚本 `scripts/ops/freeze_cold.py` 把 1,109 条（一年多没被召回过的外部资料）
+    转成 cold 之后，forgetting 每 30 分钟跑一次就把它们全部捞回 active。
+    实测：19:02 转完（active 3,249 → 2,140），19:05 的下一轮 gc 就把 1,109 条原样写回
+    （active 2,140 → 3,250），updated_at 正是 gc 那一秒。也就是说 `cold` 这个状态
+    在 imp_cap 模式下**根本存不住**，人工冷层等于无效。
+
+    判据沿用 keep_archived 的做法：认 meta 里的显式标记，由写入方负责打上。
+    meta 解析失败一律按"非人工冷层"处理（保守：宁可让它照旧回 active，
+    也不让一条真该回来的被永久卡在 cold 里）。
+    """
+    raw = row.get("meta")
+    if not raw:
+        return False
+    try:
+        m = json.loads(raw) if isinstance(raw, str) else raw
+    except Exception:
+        return False
+    return isinstance(m, dict) and m.get("keep_cold") is True
 
 
 def is_immune(
@@ -215,7 +241,8 @@ class ForgettingEngine:
                 # cold/archived 存量回 active；superseded 保持不动（替代抑制不变）。
                 # 2026-12-01：人工归档（meta.keep_archived）不捞回。原逻辑一刀切，
                 # 实测人工清掉的 57 条干跑时 recovered=57，等于清理成果白做。
-                if st in ("cold", "archived") and not is_keep_archived(d):
+                if (st in ("cold", "archived") and not is_keep_archived(d)
+                        and not is_keep_cold(d)):
                     st = "active"
             else:
                 if immune[mid]:
@@ -225,6 +252,7 @@ class ForgettingEngine:
                     # 全是人工归档掉的用户原话碎片（"怎么调用桌面版豆包的额度""路由决策模型还有别的推荐吗"）。
                     # 人工归档的意图不该因为换了个遗忘模式就被推翻。
                     if (st in ("cold", "archived") and not is_keep_archived(d)
+                            and not is_keep_cold(d)
                             and not str(d.get("scope") or "").startswith("bench:")):
                         st = "active"
                 elif st == "active" and r_val < cold_th:
@@ -233,7 +261,9 @@ class ForgettingEngine:
                     # 2026-12-05（W1-#097）：评测域冷存不自动回灌。这批 bench 冷存是旧容量口径
                     # 误降的（W1-#096 已修口径），一 apply 就被捞回，评测语料 4324→5882，
                     # 98 题 cat1 实测掉 1 题。评测语料的状态属于标定资产，不让遗忘引擎左右。
-                    if not str(d.get("scope") or "").startswith("bench:"):
+                    # 2026-12-13：人工冷层（meta.keep_cold）同样不自动回灌，理由见 is_keep_cold。
+                    if (not str(d.get("scope") or "").startswith("bench:")
+                            and not is_keep_cold(d)):
                         st = "active"
                 if st in ("active", "cold") and r_val < arch_th and not immune[mid]:
                     if (retention_purge and r_val < purge_th

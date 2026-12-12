@@ -8,6 +8,113 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.24 — 2026-12-13（gc 每次跑到最后一步就崩：忘了 import os）
+
+**怎么发现的**：0.6.23 上线后想手动跑一轮 gc 验证 `keep_cold` 生效，调 `POST /v1/gc?apply=true`
+直接 500。翻容器日志：
+
+```
+File "/app/mnemo/forgetting.py", line 624, in prune_admin_logs
+    arch_dir = os.path.join(data_root(), "_archive")
+NameError: name 'os' is not defined
+```
+
+`forgetting.py` 一直在用 `os.path.join`，但文件头只 import 了 `json / logging / math / time`，**没有 `import os`**。
+
+**后果有多大**：gc 的顺序是「算分 → 改 state 并落库 → 刷 retention → **清理审计日志/轨迹/死边**」。
+崩在最后一段，所以：
+- 状态迁移**每次都生效**（所以冷层被捞回 active 时看得见）；
+- 但审计日志、`recall_trace`、死边的清理**从来没真正跑过**——每一轮都在末尾抛异常收场。
+
+这也是为什么 `oplog` 能长到 8 万多行、`state_seen` 15 万行没人收：负责收的那一步一直在崩。
+
+**改法**：`import os`。一行。
+
+**验证**：
+- `scripts/test_keep_cold.py` 加了一条"gc 全程跑完不抛错"，5/5 通过；
+- 前端 500 变 200：`POST /v1/gc?apply=true` 正常返回 `{cold, archived, recovered, purged}`；
+- 线上跑完这一轮后 `active` 仍稳定在 2,141、`cold` 1,112（1,109 条人工冷层没被捞回）；
+- 四把尺子：题库 60/77/81、假题硬答 14/14、留出 43/58、注入 89/90 与 38/40、冒烟 11/11。
+
+**行为变化（明写）**：这一版之后，gc 末尾的清理会真正执行——审计日志/轨迹会开始按 policy 的保留期被裁剪，
+这是"本来设计如此、一直没跑到"的那部分。第一次跑会有明显行数下降，属预期。
+
+## 0.6.23 — 2026-12-13（`cold` 这个状态在线上根本存不住，修掉）
+
+**怎么发现的**：0.6.22 那版刚把"冷层"做成运维命令，线上按 7 天阈值把 1,109 条转成 `cold`，
+`active 3,249 → 2,140`，四把尺子全过。可三分钟后再看，`active` 又回到 3,250、`cold` 只剩 3。
+
+**追下去**：`memory.updated_at` 显示那 1,109 条是在 19:05:08–19:05:11 被改回 `active` 的，
+而那一秒正是 `forgetting` 的下一轮节拍。翻 `forgetting.py` 的 `imp_cap` 分支，第一句就是：
+
+```python
+if mode == "imp_cap":
+    # cold/archived 存量回 active
+    if st in ("cold", "archived") and not is_keep_archived(d):
+        st = "active"
+```
+
+这是 2026-11-29 定的"遗忘=纯重要度+容量"：时间衰减不驱动迁移，于是历史上按分数降级的存量
+每次 gc 都被无条件捞回来。它对**人工归档**已经开过一次例外（`meta.keep_archived`，12-01），
+但**人工冷层**这个新用法没有对应例外。
+
+结论：`cold` 在 `imp_cap` 模式下不是"冷却"，是"下一轮就复活"。人工冷层等于无效。
+
+**改法**（照抄 `keep_archived` 的成功做法）：
+
+- `forgetting.py` 新增 `is_keep_cold(row)`，认 `meta.keep_cold is True`；
+- `imp_cap` 分支、`decay` 分支的"cold/archived → active"、以及"cold 因 retention 回升 → active"
+  三处都加上这个豁免；
+- `scripts/ops/freeze_cold.py` 转 cold 时**同时**把 `meta.keep_cold` 打上（原来只改 `state`）。
+
+元数据解析失败一律按"没标记"处理——宁可让它照旧回 active，也不让一条真该回来的被永久卡在 cold 里。
+
+**验证**：
+
+- 新增 `scripts/test_keep_cold.py`，4 项全过：打了标记仍是 cold、没打标记照旧回 active、
+  坏 meta 按没标记处理、`is_keep_cold` 只认布尔 `true`（`"yes"` 不算）；
+- 单测 22/22；
+- 线上重跑一次 freeze（N=7，1,109 条），**等过了两轮 gc 节拍再查**，`active` 稳定在 2,140；
+- 四把尺子：题库 60/77/81、假题硬答 14/14、留出 43/58、注入 89/90 与 38/40、冒烟 11/11。
+
+**行为变化（明写）**：只有带 `meta.keep_cold` 的条不再被 gc 捞回。没有任何一条现网数据带这个标记
+（线上 `cold` 原本只有 3 条自动降级的），所以对存量零影响。
+
+## 0.6.22 — 2026-12-13（把"忘"这件事做成一个可跑的命令）
+
+这一版**不改检索行为**，加的是运维工具、文档和一处 README 更正。版本号往前走是为了让绿色包与文档对得上。
+
+### 新增：冷层（`scripts/ops/`）
+
+库会越长越大，但"删"这一步用户一直不肯给权限——删了不可恢复，而且"半年没被问过"不等于"没用"。
+所以中间加一层可逆的 `cold`：`active`（参与召回）→`cold`（不参与，但仍可查）→`archived`→`deleted`。
+
+- `freeze_cold.py`：判据是「活跃 + 从没被召回过 + 建于 N 天前 + **默认只碰外部资料**」。
+  不加 `--apply` 只试算。
+- `dump_state.py`：动手前导全表 `(id, state)` 快照。
+- `restore_state.py`：按快照逐行还原，只改 `state`，不碰内容、不删行。
+
+线上实测（2026-12-13，N=7 天）：候选 1,109 条（`doc` 432 / `insight` 410 / `doc_chunk` 267），
+转后 `active 3,249 → 2,140`。题库 `60/77/81`、假题硬答 `14/14`、留出 `43/58` **全部不变**；
+注入那两组第一次跑出 85/36，同侧补跑一次回到 89/38 —— 是这套尺子的已知抖动，不是冷层造成的。
+
+### 新增文档 `docs/forgetting.md`
+
+写清三条：为什么不做自动删除、判据四条、以及**为什么不接定时任务**（一接上就变成没人看的隐形默认值，
+新装库第一次跑就可能把用户的资料批量冷掉）。附带回滚命令。
+
+### README 更正
+
+原文写着"从没装过 Python 的裸机双击还没验"。现在补上了能补的部分：在只留 `C:\Windows\System32`
+的受限会话里（清空 `PYTHONHOME` / `PYTHONPATH` / `CONDA_PREFIX`）——`where python` 找不到系统 Python，
+包内运行时导入 `onnxruntime/fastapi/uvicorn/tokenizers` 全过，生成令牌、起服务、`/health` 报版本、
+写入并检索回来全对。**风险已从"依赖缺失"降为"环境差异"**（没管理员权限、杀软拦、中文路径、端口全占）。
+
+### 关于 0.6.16 没单独发 Release
+
+那一版只改注释与 `docs/naming-map.md`，当时判为不必重打包，其内容已随 0.6.17 的包一起发出。
+不再单独补发——补发等于造一个"当时的包"，而代码早往前走了。
+
 ## 0.6.21 — 2026-12-13（标题稀词通道：打开就 500 的 bug 修掉）
 
 **发现过程**：查 `docs/policy-switches.md` 里标"未量"的 `title_rare_boost`，按规矩直接写夹具库 policy 设成

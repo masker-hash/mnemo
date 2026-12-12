@@ -15,6 +15,7 @@
   python freeze_cold.py /data/mnemo.db --apply         # 真转（会打印每一条）
 """
 import argparse
+import json
 import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
@@ -59,13 +60,25 @@ if not ns.apply:
 
 ids = [r[0] for r in con.execute("SELECT id FROM memory WHERE " + sql_where, params)]
 print("\n=== 开始转 cold，共 %d 条 ===" % len(ids))
+stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 done = 0
 for i in ids:
-    con.execute("UPDATE memory SET state='cold', updated_at=? WHERE id=? AND state='active'",
-                (datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), i))
+    # 必须一起打 keep_cold 标记：forgetting 的 imp_cap 分支"
+    # 会把所有 cold 无条件捞回 active（每 30 分钟一轮），不打标记这一步等于白做。
+    # 实测：不打标记时 3 分钟就被 gc 写回（active 3249→2140→3250）。
+    row = con.execute("SELECT meta FROM memory WHERE id=?", (i,)).fetchone()
+    try:
+        meta = json.loads(row[0]) if (row and row[0]) else {}
+        if not isinstance(meta, dict):
+            meta = {}
+    except Exception:
+        meta = {}
+    meta["keep_cold"] = True
+    con.execute("UPDATE memory SET state='cold', meta=?, updated_at=? WHERE id=? AND state='active'",
+                (json.dumps(meta, ensure_ascii=False), stamp, i))
     done += 1
 con.commit()
-print("已转 %d 条" % done)
+print("已转 %d 条（meta 带 keep_cold 标记）" % done)
 print("转后 active = %d，cold = %d" % (
     con.execute("SELECT COUNT(*) FROM memory WHERE state='active'").fetchone()[0],
     con.execute("SELECT COUNT(*) FROM memory WHERE state='cold'").fetchone()[0]))

@@ -22,7 +22,12 @@
 3. 双击 `启动.bat`
 4. 浏览器开 `http://127.0.0.1:7788/health`，看到 `"ok": true` 就成功了
 
-> 解压与启动这两步在开发机上验过；**"从没装过 Python 的裸机双击"还没验**。碰到缺 DLL 或闪退，请开 issue 并把 `logs\` 里最后几行贴上。
+> 这一条到底验到哪一步，说清楚：包内的 Python 是嵌装运行时（`runtime\python.exe`），
+> 已经在**只留 `C:\Windows\System32` 的受限会话**里验过（清空 `PYTHONHOME` / `PYTHONPATH` / `CONDA_PREFIX`，
+> `where python` 找不到系统 Python）：导入 `onnxruntime / fastapi / uvicorn / tokenizers` 全过，
+> 生成令牌、起服务、`/health` 报出版本、写入一条再检索回来，都对。
+> **还没验的是"真·裸机"**——没管理员权限、杀软拦截、中文路径、端口全占这类环境差异。
+> 碰到缺 DLL 或闪退，请开 issue 并把 `logs\` 里最后几行贴上。
 
 **B. 源码（Windows / macOS / Linux）**
 
