@@ -41,6 +41,11 @@ def register_mem(app, *, store, auth, scoped, guard_write, guard_read,
         cid = client_of(request)
         throttle(cid)
         _guard_encoding(body, cid, request, body.kind)
+        # 2026-12-13（0.6.13）：空正文原来会一路走到 store.remember 里抛异常 → HTTP 500。
+        # 500 的意思是"服务端出错"，可这明明是调用方写错了，得给 422 + 一句看得懂的话。
+        if not (body.content or "").strip():
+            raise HTTPException(422, "content 不能为空：一条记忆至少要有正文（纯空白也算空）。"
+                                "只想记标题，就把标题也写进 content。")
         body.scope = guard_write(info, body.scope)
         src = _clean_source(body.source if "source" in body.model_fields_set else cid, cid)
         meta = dict(body.meta or {})
@@ -100,6 +105,10 @@ def register_mem(app, *, store, auth, scoped, guard_write, guard_read,
             _guard_encoding(item, cid, request, item.kind)
             try:
                 item.scope = guard_write(info, item.scope)
+                # 2026-12-13（0.6.13）：空正文先在 API 层挡掉，别让它变成 500。
+                # 批量里单条挡：只把这一条记成 error，其余照常写（与时间写错的处理一致）。
+                if not (item.content or "").strip():
+                    raise HTTPException(422, "content 不能为空：一条记忆至少要有正文（纯空白也算空）。")
                 src = _clean_source(item.source if "source" in item.model_fields_set else cid, cid)
                 meta = dict(item.meta or {})
                 meta.setdefault("client", cid)
