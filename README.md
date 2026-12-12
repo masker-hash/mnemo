@@ -314,10 +314,10 @@ NAS 上那组数是 1GiB 内存、机械盘的保守值；PC 上是 SSD + 8 核�
 ```
 启动.bat          Windows 双击一键起（找 Python → 建 venv → 装依赖 → 生成令牌 → 起服务 → 开浏览器）
 mnemo/            服务本体（REST + MCP + 调度器 + 检索/写入/遗忘/事实层）
-scripts/          fetch_model.py / quantize_model.py / gen_token.py / smoke_test.py / run_local.py
+scripts/          fetch_model.py / quantize_model.py / gen_token.py / smoke_test.py / run_local.py；`scripts/ops/` 是运维四件套（体检 / 拍快照 / 还原 / 冷层），怎么跑见 `docs/ops-tools.md`
 examples/         Claude Desktop / Cursor / Cherry Studio 的现成配置，以及分端令牌模板
 .github/workflows/ci.yml   CI：3.10 / 3.12 两档从零装依赖、起服务、跑冒烟五连
-docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）
+docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）、forgetting.md（冷层与为什么不删）、ops-tools.md（运维脚本怎么用）、ops-policy.md（策略键全景）、naming-map.md（同名不同义的对照）
 data/             运行时生成：mnemo.db + 配置小文件（不进 git）
 models/           向量模型（不进 git）
 logs/             日志（不进 git）

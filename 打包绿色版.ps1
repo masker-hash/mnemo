@@ -184,6 +184,9 @@ New-Item -ItemType Directory -Force -Path $pkg | Out-Null
 CopyTree $cache (Join-Path $pkg "runtime")
 CopyTree (Join-Path $Repo "mnemo") (Join-Path $pkg "mnemo")
 CopyTree (Join-Path $Repo "scripts") (Join-Path $pkg "scripts")
+# 2026-12-13：docs 原来不进包，于是"scripts\ops 怎么跑"这类说明在解压后根本看不到。
+# docs 合计约 1 MB（4 张图 0.9 MB），值得放进去：包自带的说明比线上文档更容易被翻到。
+CopyTree (Join-Path $Repo "docs") (Join-Path $pkg "docs")
 foreach ($f in @("README.md", "LICENSE", "CHANGELOG.md")) {
     $src = Join-Path $Repo $f
     if (Test-Path $src) { Copy-Item $src $pkg -Force }
