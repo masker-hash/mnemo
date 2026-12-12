@@ -13,6 +13,9 @@
 2. 它们在源码里必须真的被读（防止登记了却没人用，变成新的死键）。
 
 跑法：python scripts/test_policy_registered.py
+0.6.28 起默认表搬到 `mnemo/policy_defaults.py`（store.py 从 1209 行降到 728 行），
+本测试随之改成从那张表导入，而不是去解析 `store._init_policy` 的源码；另外加一项
+"store 必须真的在用 DEFAULT_POLICY"，防止有人把表又抄回去变成两份。
 """
 import ast
 import sys
@@ -22,6 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 STORE = ROOT / "mnemo" / "store.py"
+DEFAULTS_PY = ROOT / "mnemo" / "policy_defaults.py"
+
+from mnemo.policy_defaults import DEFAULT_POLICY  # noqa: E402
 
 # 键 -> 期望默认值（必须与代码里的 fallback 一致；改了 fallback 要同步改这里）
 REQUIRED = {
@@ -42,22 +48,8 @@ REQUIRED = {
 
 
 def policy_dict_keys() -> dict:
-    """从 store._init_policy 里取出字面量键（dict(...) 这类非字面量跳过）。"""
-    tree = ast.parse(STORE.read_text(encoding="utf-8"))
-    found = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name == "_init_policy":
-            for sub in ast.walk(node):
-                if isinstance(sub, ast.Assign) and any(
-                        isinstance(t, ast.Name) and t.id == "defaults" for t in sub.targets):
-                    if isinstance(sub.value, ast.Dict):
-                        for k, v in zip(sub.value.keys, sub.value.values):
-                            if isinstance(k, ast.Constant) and isinstance(k.value, str):
-                                try:
-                                    found[k.value] = ast.literal_eval(v)
-                                except Exception:
-                                    found[k.value] = "<非字面量>"
-    return found
+    """默认表以 `policy_defaults.py` 为准（非字面量值标成占位符，不参与比对）。"""
+    return dict(DEFAULT_POLICY)
 
 
 def read_occurrences() -> str:
@@ -79,7 +71,14 @@ def main() -> int:
     def check(name, ok, detail=""):
         res.append((name, ok, detail))
 
-    check("默认表能被解析出来（>100 个键）", len(d) > 100, "解析到 %d 个键" % len(d))
+    check("默认表能被解析出来（>200 个键）", len(d) > 200, "解析到 %d 个键" % len(d))
+    # 防止默认表被抄回 store.py 变成两份：store 必须 import 那张表
+    src_store = STORE.read_text(encoding="utf-8")
+    check("store.py 用的是 policy_defaults.DEFAULT_POLICY",
+          "from .policy_defaults import DEFAULT_POLICY" in src_store
+          and "defaults = dict(DEFAULT_POLICY)" in src_store)
+    check("policy_defaults.py 里只有一张表（没有第二份字面量字典）",
+          DEFAULTS_PY.read_text(encoding="utf-8").count("DEFAULT_POLICY: dict") == 1)
 
     src = read_occurrences()
     for k, want in REQUIRED.items():
