@@ -8,6 +8,37 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.11 — 2026-12-13（评分参数区收进 _score_params）
+
+**改了什么**：`search()` 里 101 行「评分参数区」（从 `kind_w/src_w/scope_w` 到 `_utc_now`，含 42 个
+一次算好、逐条复用的开关与词表）整块搬进
+`_score_params(self, q, policy, channels) -> SimpleNamespace`；调用点两行（`results = []` + `_sp = ...`）。
+**`search()`：766 → 666 行**（累计 1,258→666，-592）。
+
+评分循环体里对这批参数的引用改成 `_sp.xxx`（脚本按 42 个名字逐个替换，跳过 `xxx=name` 这种关键字参数
+写法，避免把调用参数名改坏）。**判分逻辑一行未改**。
+
+为什么用 `SimpleNamespace` 而不是 dict：调用处读起来仍像局部变量；拼错名字直接 `AttributeError`，
+不会像 `dict.get` 那样静默拿到默认值把分算歪。
+
+**两处事故，如实记**：
+1. 第一版脚本把 `results = []` 也算进"评分参数"搬走了 —— 它其实是 `search()` 的输出容器，不属于参数。
+   一跑就撞出 `expression cannot contain assignment`（关键字参数被替换成 `results=_sp.results`）。
+   `git checkout` 回滚后改脚本：把它剔出 body、在调用点重建，并在替换时跳过 `name=` 形式。
+2. 脚本往 import 区插 `from types import SimpleNamespace` 时，锚点匹配到了
+   `from dataclasses import dataclass, field`，把 `field` 带到了 types 那行，19 个单测当场 import 失败。
+   改成 `from dataclasses import dataclass, field` + `from types import SimpleNamespace` 两行后 21/21。
+
+**验证**：`compileall` 过、单测 **21/21**；
+- search 17 / client 8 / health 6 与旧包（`e9a8345`）逐字节一致；
+- mem 21 出现一次 122 行差异，**追查到是旧包自己抖**：旧包连跑两次，第一次 505 行、第二次 627 行；
+  新包两次都是 627 行且自比一致，且与旧包的 627 版逐字节一致。结论：无回归，且新包比旧包稳定。
+  （此前的经验是"旧包会抖 3 条 edge"，这次量级大到 122 行，已记进回归集：判回归必须做旧包自比。）
+
+**没做的**：评分循环本身（约 370 行）仍留在 `search()`。它读 `_sp` 之后还要写 `fused/chan_trace`、
+拼 `item` 字段，搬它得先把这些输出也收成结构，属下一刀。
+
+---
 ## 0.6.10 — 2026-12-13（三个小通道一次摘干净）
 
 **改了什么**：`search()` 里三块（共 96 行）各摘成一个方法，调用点 7 行：

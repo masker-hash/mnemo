@@ -49,6 +49,7 @@ from .storekit import RULE_INTENT_Q_RE  # noqa: F401
 # 这一刀**只搬形参，不碰逻辑**：函数体开头把字段解包回同名局部变量，后面一行不改，
 # 返回类型仍是 list。要改行为是下一刀的事（分组、只读化、把 channels 与 trace 收成结构体）。
 from dataclasses import dataclass, field
+from types import SimpleNamespace
 
 
 @dataclass
@@ -341,108 +342,8 @@ class SearchMixin:
         # --- 取行 + 重排
         ids = list(fused.keys())
         rows = self._fetch_rows(ids, where, params)
-        kind_w: dict[str, float] = policy.get("kind_weight") or {}
-        src_w: dict[str, float] = policy.get("source_weight") or {}
-        scope_w: dict[str, float] = policy.get("scope_weight") or {}
-        vec_set = set(channels.get("vector") or [])
-        # 2026-12-05（T-1205-66）：覆盖率加成的问句词表整个查询只切一次，
-        # 不能放进下面的逐条循环（实测那样会把 p50 抬 50ms、p95 抬 200ms）。
-        _cb_w = float(policy.get("coverage_boost", 0.0) or 0.0)
-        _cb_terms: list[str] = term_terms(q) if _cb_w > 0 else []
-        _tb_w = float(policy.get("title_boost", 0.0) or 0.0)
-        _tb_terms: list[str] = term_terms(q) if _tb_w > 0 else []
-        # 2026-12-07（T-281）：标题覆盖率也要认「长词拆出来的两字词」。
-        # 起因：问「外部几端接进来了，千问通没通」，切词给的是「千问通」，而那条真答案
-        # 标题写的是「千问」——原词一个都不沾标题，title_boost 白给不了分。
-        # 把 3 字以上词的头两字/尾两字也加进来，标题沾一个就算沾。
-        if _tb_terms:
-            _tb_extra = []
-            for _t in _tb_terms:
-                if len(_t) >= 3:
-                    for _sub in (_t[:2], _t[-2:]):
-                        if _sub not in _tb_terms and _sub not in _tb_extra:
-                            _tb_extra.append(_sub)
-            if _tb_extra:
-                _tb_terms = (_tb_terms + _tb_extra)[:12]
-        # 2026-12-06（T-202）：整句抄问句的条目折价（policy.verbatim_query_penalty，默认 0＝关）。
-        # 起因：Q56「以后 NAS 出问题优先用什么方式处理」前 4 名全是本库自己的分析笔记
-        # （档案直查闸、Q56 追到底、改进方案、60 题短板），它们把问句原样抄进了正文，
-        # 字面通道 5/5 全中；真答案「【铁律·NAS 优先 SSH】」importance 0.6、向量排 2477 名，
-        # 被压在 8 名外。这类「讨论这个问题的笔记」不是答案，靠字面完全对得上反而最像。
-        _vq_w = float(policy.get("verbatim_query_penalty", 0.0) or 0.0)
-        _vq_norm = normalize(q) if _vq_w > 0 else ""
-        if len(_vq_norm) < 8:
-            _vq_norm = ""
-        # 导入长文「标题不沾词」折价（T-202）：1.0 = 关
-        _xt_w = float(policy.get("ext_titleless_penalty", 1.0) or 1.0)
-        _xt_terms: list[str] = [] if _xt_w >= 1.0 else term_terms(q)
-        # 2026-12-07（T-297）：问句实词在「标题」里的覆盖率加成（0 = 关）。
-        # 起因：42 题真人卷子上 8 条未中，多数是「标题对得很齐的答案条，被标题更宽泛的运维/汇总条压一名」。
-        # 例：问日志留多久，答案条标题就有「日志」「保留」，却排在「记忆库运维现状」后面。
-        # 只认标题，不看正文——T-202 已经量过：正文前 400 字会把多跳题的 gold 带走。
-        _tc_w = float(policy.get("title_cover_boost", 0.0) or 0.0)
-        _tc_terms: list[str] = term_terms(q) if _tc_w > 0 else []
-        # 2026-12-07（T-271）：一字不差标题命中（1.0 = 关）。整个查询只归一化一次。
-        _te_w = float(policy.get("title_exact_boost", 1.0) or 1.0)
-        _q_norm_full = normalize(q) if _te_w > 1.0 else ""
-        # 2026-12-07（T-271）：口头日子的标题命中加成（1.0 = 关）
-        _dtb_w = float(policy.get("date_title_boost", 1.0) or 1.0)
-        _dv_set: set[str] = set(oral_date_variants(q)) if _dtb_w > 1.0 else set()
-        # 2026-12-07（T-271）：问句里明说要「日记」，就把 diary 类抬上来（1.0 = 关）。
-        # 起因：问「12 月 5 号的日记」，前几名是运维现状、审计报警——它们的标题也带 2026-12-05，
-        # 但用户要的是那天记的日记本身。只有当问句里真出现「日记」才生效。
-        _dyb_w = float(policy.get("diary_intent_boost", 1.0) or 1.0)
-        _want_diary = _dyb_w > 1.0 and ("日记" in (q or ""))
-        # 2026-12-07（T-279）：「问的是个值」（哪个/哪款/多少/多久）时，压一压讲同一件事的
-        # 坑/结论条。起因：问「只读门是哪个端口」，第 1 名是「只读门的健康探针探错了端口
-        # （已修）」——标题里每个词都占，字面比真事实更贴问句，但它是复盘不是答案。
-        # 1.0 = 关。
-        _vqm_w = float(policy.get("value_q_meta_penalty", 1.0) or 1.0)
-        _is_value_q = bool(VALUE_Q_RE.search(q or "")) if _vqm_w < 1.0 else False
-        # 2026-12-07（T-279 b）：问值的时候，「已修/已解决」这类结案记录的标题让位给现状条。
-        # 起因：问「只读门是哪个端口」，第 1 名是「只读门的健康探针探错了端口（已修）」——
-        # 它 kind=rule，上面那条按 kind 打折的规则抓不到它。1.0 = 关。
-        _itp_w = float(policy.get("incident_title_penalty", 1.0) or 1.0)
-        _is_value_q2 = bool(VALUE_Q_RE.search(q or "")) if _itp_w < 1.0 else False
-        # 2026-12-07（T-288）：问「怎么办/怎么修」→ 标题写着修法的条抬一档（1.0＝关）。
-        _fx_w = float(policy.get("fixhow_q_title_boost", 1.0) or 1.0)
-        _fx_q = bool(FIX_Q_RE.search(q or "")) if _fx_w > 1.0 else False
-        # 2026-12-07（T-288）：问「许不许/有没有例外」→ 标题带禁令词的条抬一档（1.0＝关）。
-        _ban_w = float(policy.get("ban_q_title_boost", 1.0) or 1.0)
-        _ban_q = bool(BAN_Q_RE.search(q or "")) if _ban_w > 1.0 else False
-        # 2026-12-07（T-280）：问法线索——问时间/问路径，各给相关标题加成。1.0 = 关。
-        _when_w = float(policy.get("when_q_title_boost", 1.0) or 1.0)
-        _when_q = bool(WHEN_Q_RE.search(q or "")) if _when_w > 1.0 else False
-        _path_w = float(policy.get("path_q_title_boost", 1.0) or 1.0)
-        _path_q = (("目录" in (q or "")) or ("路径" in (q or "")) or ("放哪" in (q or ""))) if _path_w > 1.0 else False
-        # 2026-12-07（T-288）：「报告在哪/结果存哪/脚本在哪个文件」也是问位置，但说的是「在哪」。
-        # 只认「在哪 + 文件类词」的组合，避免「孩子在哪上学」这种问法也去吃路径加成。
-        if (not _path_q) and _path_w > 1.0 and ("在哪" in (q or "") or "在哪个" in (q or "") or "存哪" in (q or "")):
-            if any(_k in (q or "") for _k in ("文件", "报告", "存", "放", "目录", "路径", "表", "脚本", "日志", "位置", "地方")):
-                _path_q = True
-        # 2026-12-07（T-284）：碎片条折价 + 定义型问句的标题开头加成（两个开关都在 policy 里）。
-        # 碎片条：标题＝正文、又短，是全自动抓来的一句话，不是知识。
-        # 定义型：「X 是谁」时，标题以 X 开头的条才是「讲它的那条」，主题埋在句子中间只是顺带提。
-        _frag_w = float(policy.get("fragment_penalty", 1.0) or 1.0)
-        _idw = float(policy.get("identity_head_boost", 1.0) or 1.0)
-        _id_topic = identity_topic(q) if _idw > 1.0 else ""
-        # 2026-12-07（T-286）：问「怎么恢复」时，讲「怎么验/演练」的条压一档（1.0＝关）。
-        _rec_w = float(policy.get("recover_intent_penalty", 1.0) or 1.0)
-        # 2026-12-07（T-286）：问「具体值」时元认知类条让一档；问法不涉值时这刀不落下。
-        _meta_w = float(policy.get("meta_note_value_penalty", 1.0) or 1.0)
-        _fact_q = bool(_meta_w < 1.0 and FACT_VALUE_Q_RE.search(q or ""))
-        # 2026-12-07（T-286）：原话留档条只有被问「原话」时才从严降权（1.0＝关）。
-        _raw_w = float(policy.get("raw_event_penalty", 1.0) or 1.0)
-        _raw_quote_q = bool(RAW_QUOTE_Q_RE.search(q or ""))
-        # 2026-12-07（T-275）：问的是日记，日期加成只给日记标题；否则审计报警/运维现状这类
-        # 标题里带同一天的条目会跟着吃 2.5 倍加成，把真日记挤下去。
-        _ddw_scope = float(policy.get("diary_date_scope", 0.0) or 0.0) > 0.0
         results = []
-        # 2026-12-07（T-336）：这个「现在」整轮只需一个值。
-        # 原本闲置降权在每个候选行里各调一次 datetime.utcnow()，150 个候选 ×
-        # 10 句 = 1400 多次系统取时（实测 0.12s 纯花在这上面），而这批行的时间差
-        # 只按「天」比，同一轮里差几毫秒没有任何意义。提到循环外一次算好。
-        _utc_now = datetime.utcnow()
+        _sp = self._score_params(q, policy, channels)
         for row in rows:
             mid = row["id"]
             r = float(row["retention"] or 1.0)
@@ -478,103 +379,103 @@ class SearchMixin:
             # Q64「Win11 配置」2→4→6、Q15「孩子数学作业」pass@3 丢、Q65「管理型AI提示词」1→3。
             # 原因：日记条虽然是噪音，但每天的硬件/作业/进度都记在里面，一刀切等于把真信息一起压了。
             # 别再试。真要治，只能"同族只留最新"，不能整体降权。
-            mult *= float(kind_w.get(row["kind"], 1.0))
-            mult *= float(src_w.get(row["source"], 1.0))
+            mult *= float(_sp.kind_w.get(row["kind"], 1.0))
+            mult *= float(_sp.src_w.get(row["source"], 1.0))
             # 2026-12-05（T-1205-66）：词级覆盖率加成（policy.coverage_boost，默认 0 关闭）。
             # 目的不是提高命中数（现在 63/63 已经满），而是把"第一名和第二名只差 0.003"
             # 这种摇摇欲坠的排序拉开——下一步任何调参都不至于把它晃掉。
-            if _cb_w > 0 and _cb_terms:
-                _cov = term_coverage_of(_cb_terms, row["title"], row["content"])
+            if _sp._cb_w > 0 and _sp._cb_terms:
+                _cov = term_coverage_of(_sp._cb_terms, row["title"], row["content"])
                 if _cov > 0:
-                    mult *= 1.0 + _cb_w * _cov
+                    mult *= 1.0 + _sp._cb_w * _cov
             # 2026-12-06（T-201）：标题命中加成（policy.title_boost，默认 0 关闭）。
             # 起因：闸里四道未中首位的题，有三道第一名是「讲检索系统的笔记」而不是答案——
             # Q56「NAS 出问题优先怎么处理」第 1 是「档案直查加问句类型闸，只拦优先和要不要」，
             # 真答案「【铁律·NAS 优先 SSH】」标题里 query 词一个不缺却排不上。
             # 正文里塞满关键词的长笔记能蹭分，标题是作者亲手贴的标签，信噪比更高。
             # 只在标题里出现 query 词才给加成，按命中词占比线性加，不改变没命中的条目。
-            if _tb_w > 0 and _tb_terms:
+            if _sp._tb_w > 0 and _sp._tb_terms:
                 _tt = normalize(row["title"] or "")
                 if _tt:
-                    _th = sum(1 for _t in _tb_terms if _t in _tt)
+                    _th = sum(1 for _t in _sp._tb_terms if _t in _tt)
                     if _th:
-                        mult *= 1.0 + _tb_w * (_th / len(_tb_terms))
+                        mult *= 1.0 + _sp._tb_w * (_th / len(_sp._tb_terms))
             # 2026-12-07（T-271）：一字不差的标题命中加成（policy.title_exact_boost，默认 0 关闭）。
             # 起因：主人把标题整条打出来问「豆包每日记忆 2026-12-05」，第 1 名却是 12-04 那条——
             # 因为 12-05 那条 4168 字，被 length_penalty 按长度折了分；字数多的标题条永远打不过字数少的同族条。
             # 判断：用户能把标题一字不差敲出来，说明他要的就是这一条，这时「字数」不该参与比较。
-            if _te_w > 1.0:
+            if _sp._te_w > 1.0:
                 _tt2 = normalize(row["title"] or "")
-                if _tt2 and _q_norm_full:
-                    if _tt2 == _q_norm_full or _tt2.replace(" ", "") == _q_norm_full.replace(" ", ""):
-                        mult *= _te_w
+                if _tt2 and _sp._q_norm_full:
+                    if _tt2 == _sp._q_norm_full or _tt2.replace(" ", "") == _sp._q_norm_full.replace(" ", ""):
+                        mult *= _sp._te_w
             # 2026-12-07（T-271）：问句点了日子（「12 月 5 号的日记」），标题里写着那天的条目优先。
             # 起因：12-05 那条日记标题就是「豆包每日记忆 2026-12-05」，正文 4168 字，
             # 长正文被 length_penalty 折分，永远打不过标题同族但更短的 12-04 那条。
             # 只对问句里真有「N 月 N 号」的情况生效，别的问法不动。
-            if _dtb_w > 1.0 and _dv_set:
+            if _sp._dtb_w > 1.0 and _sp._dv_set:
                 _tit = str(row["title"] or "")
-                if any(_v in _tit for _v in _dv_set):
+                if any(_v in _tit for _v in _sp._dv_set):
                     _tit_is_diary = ("每日记忆" in _tit) or ("日记" in _tit) or (str(row["kind"] or "") == "diary")
-                    if (not _want_diary) or (not _ddw_scope) or _tit_is_diary:
-                        mult *= _dtb_w
+                    if (not _sp._want_diary) or (not _sp._ddw_scope) or _tit_is_diary:
+                        mult *= _sp._dtb_w
             # 问句明说要日记，就把 diary 类抬上来（T-271）
-            if _want_diary and str(row["kind"] or "") == "diary":
-                mult *= _dyb_w
+            if _sp._want_diary and str(row["kind"] or "") == "diary":
+                mult *= _sp._dyb_w
             # 2026-12-07（T-279）：没在问日记，就别让日记条占答案位。
             # 日记正文里天天写着备份、容器、端口这些词，主题词全覆盖，很容易把
             # 「最近一次备份成功是什么时候」这种具体问句的真答案压下去。
-            if (not _want_diary) and str(row["kind"] or "") == "diary":
+            if (not _sp._want_diary) and str(row["kind"] or "") == "diary":
                 mult *= float(policy.get("diary_offtopic_penalty", 1.0) or 1.0)
             # 2026-12-07（T-279）：问值的时候，复盘的坑/结论条让位给事实条。
-            if _is_value_q and str(row["kind"] or "") in ("pitfall", "lesson", "conclusion"):
-                mult *= _vqm_w
+            if _sp._is_value_q and str(row["kind"] or "") in ("pitfall", "lesson", "conclusion"):
+                mult *= _sp._vqm_w
             # 2026-12-07（T-279 b）：问值时，标题挂「（已修）」的病例条让位给现状条。
-            if _is_value_q2 and INCIDENT_TITLE_RE.search(str(row["title"] or "")):
-                mult *= _itp_w
+            if _sp._is_value_q2 and INCIDENT_TITLE_RE.search(str(row["title"] or "")):
+                mult *= _sp._itp_w
             # 2026-12-07（T-288）：问「怎么办」时，标题自己写着修法的条抬一档。
             # 调参类条（标题讲「加成/杠杆/权重」）不许吃这个加成，否则它自己也能凑上「怎么修」。
-            if _fx_q:
+            if _sp._fx_q:
                 _tit_fx = str(row["title"] or "")
                 if FIX_TITLE_RE.search(_tit_fx) and not _TUNE_META_RE.search(_tit_fx):
-                    mult *= _fx_w
+                    mult *= _sp._fx_w
             # 2026-12-07（T-288）：问「许不许/有没有例外」时，标题带禁令词的条抬一档。
-            if _ban_q and BAN_TITLE_RE.search(str(row["title"] or "")):
-                mult *= _ban_w
+            if _sp._ban_q and BAN_TITLE_RE.search(str(row["title"] or "")):
+                mult *= _sp._ban_w
             # 2026-12-07（T-280）：问时间/问路径，标题里对应写着这些的条往前提。
-            if _when_q and WHEN_TITLE_RE.search(str(row["title"] or "")) and not _TUNE_META_RE.search(str(row["title"] or "")):
+            if _sp._when_q and WHEN_TITLE_RE.search(str(row["title"] or "")) and not _TUNE_META_RE.search(str(row["title"] or "")):
                 # 2026-12-07（T-281）：调参类条（标题讲「加成/杠杆/权重」）不许吃这个加成。
                 # 实测「问时间/问路径的标题加成」这条自己标题里就带「时间」，问「备份成功是什么
                 # 时候」时它靠 1.2 倍把真答案（备份心跳）顶到第 2——尺子里唯一退步的那题。
                 # 2026-12-07（T-285）：分两档——标题写「最近一次/心跳/上次」的是直接记着那个时间，
                 # 吃满额；只写「时间/多久/周期」的只是话题相关，吃开方后的折中力度。
                 if WHEN_TITLE_STRONG_RE.search(str(row["title"] or "")):
-                    mult *= _when_w
+                    mult *= _sp._when_w
                 else:
-                    mult *= _when_w ** 0.5
-            if _path_q and PATH_TITLE_RE.search(str(row["title"] or "")):
-                mult *= _path_w
+                    mult *= _sp._when_w ** 0.5
+            if _sp._path_q and PATH_TITLE_RE.search(str(row["title"] or "")):
+                mult *= _sp._path_w
             # 2026-12-07（T-284）：碎片条折价——标题和正文一字不差、又不到 30 字。
-            if _frag_w < 1.0:
+            if _sp._frag_w < 1.0:
                 _ft = normalize(row["title"] or "")
                 if _ft and len(_ft) < 30 and _ft == normalize(row["content"] or ""):
-                    mult *= _frag_w
+                    mult *= _sp._frag_w
             # 2026-12-07（T-284）：定义型问句「X 是谁」——标题开头就是「X 是/｜」的条优先。
             # 只认「主题词紧跟着是/｜」（「助手是谁｜…」「助手｜…是…」），
             # 不然「助手发的视频配音用女声」这种也叫「以助手开头」，会跟着吃加成排到第 1。
-            if _idw > 1.0 and _id_topic:
+            if _sp._idw > 1.0 and _sp._id_topic:
                 _idt = normalize(row["title"] or "")
-                if _idt and _idt.startswith(_id_topic):
-                    _rest = _idt[len(_id_topic):len(_id_topic) + 2]
+                if _idt and _idt.startswith(_sp._id_topic):
+                    _rest = _idt[len(_sp._id_topic):len(_sp._id_topic) + 2]
                     if _rest[:1] in ("是", "｜", "（", "(", ":", "："):
-                        mult *= _idw
+                        mult *= _sp._idw
             # 2026-12-07（T-286）：问「怎么恢复」不是问「怎么验」。
             # 实测「备份怎么恢复」第 1 名一直是「恢复演练怎么验备份能用」——两条标题都写「恢复」，
             # 字面打平，而演练条正文更细、分更高。判据很窄：问句里出现「怎么恢复/如何恢复/
             # 恢复步骤/怎么还原」且**没提**验/演练/测试，就把标题讲「验/演练」的条压一档。
-            if _rec_w < 1.0 and (not RECOVER_VERIFY_CUE_RE.search(q or "")) and RECOVER_Q_RE.search(q or ""):
+            if _sp._rec_w < 1.0 and (not RECOVER_VERIFY_CUE_RE.search(q or "")) and RECOVER_Q_RE.search(q or ""):
                 if RECOVER_VERIFY_TITLE_RE.search(str(row["title"] or "")):
-                    mult *= _rec_w
+                    mult *= _sp._rec_w
             # 2026-12-07（T-284）：同上，定义型问句里「规矩/指令」类条让位给「讲它是什么」的条。
             # 只压「正文或标题里真提到这个主题」的规矩条——不然全库所有规矩条一起打折，
             # 会把一批本来正常的候选压到相关度地板以下（实测「助手是谁」返回条数从 46 掉到 6）。
@@ -585,19 +486,19 @@ class SearchMixin:
             # 结果被「持续优化某人，让它更像人」（sim 0.717）和「登录「某人」抖音号」压到第 2、第 3；
             # 换个说法「某人是谁呀」甚至掉到第 4。
             # 这条折价的本意是压「顺带提到主角的规矩条」，标题以主题开头的条是"讲它的那条"，不是顺带。
-            if _idw > 1.0 and _id_topic and str(row["kind"] or "") in ("rule", "pitfall"):
+            if _sp._idw > 1.0 and _sp._id_topic and str(row["kind"] or "") in ("rule", "pitfall"):
                 _irt = normalize(row["title"] or "")
-                if not _irt.startswith(_id_topic):
-                    if _id_topic in _irt or _id_topic in (row["content_norm"] or ""):
+                if not _irt.startswith(_sp._id_topic):
+                    if _sp._id_topic in _irt or _sp._id_topic in (row["content_norm"] or ""):
                         mult *= float(policy.get("identity_rule_penalty", 1.0) or 1.0)
             # 2026-12-07（T-286）：问「具体值」时，谈本库自身的元认知条让一档（1.0＝关）。
             # 同上那题的教训：光靠「整句抄了问句」还不够——这类条只要沾上几个词就能挤进前列，
             # 而它一个字都答不出「最近一次是几点」。判据只看**标题**里的自指词：
             # 第二版查了正文前 400 字，把「减重周期怎么算」也带走了（正文提到记忆库），
             # 多跳推理题 gold 从第 1 掉到第 4。标题才是「这条在讲什么」的可靠信号。
-            if _meta_w < 1.0 and _fact_q and str(row["kind"] or "") in ("insight", "conclusion", "reflection", "plan"):
+            if _sp._meta_w < 1.0 and _sp._fact_q and str(row["kind"] or "") in ("insight", "conclusion", "reflection", "plan"):
                 if SELF_REF_CUE_RE.search(str(row["title"] or "")):
-                    mult *= _meta_w            # 2026-12-07（T-286）：自动留档的「原话条」不是答案，是证据。
+                    mult *= _sp._meta_w            # 2026-12-07（T-286）：自动留档的「原话条」不是答案，是证据。
             # 2026-12-11（S21c）：问「具体值」时，规矩/纪律/口径条（kind=rule/pitfall）让一档
             # （policy.rule_value_q_penalty，1.0＝关）。起因：40 题「房子多大面积」第 1、第 2 名
             # 是两条 kind=rule —— 一条讲「工具报大面积故障先修工具」，一条正文抄着「我住的房子
@@ -606,7 +507,7 @@ class SearchMixin:
             # 两道闸：①问句确实在问值（FACT_VALUE_Q_RE，与 meta_note_value_penalty 同一把尺）；
             # ②问句没在问「规矩/纪律/口径/怎么办」——问规矩时规矩条就是答案，不折。
             _rulev = float(policy.get("rule_value_q_penalty", 1.0) or 1.0)
-            if _rulev < 1.0 and _fact_q \
+            if _rulev < 1.0 and _sp._fact_q \
                     and str(row["kind"] or "") in ("rule", "pitfall") \
                     and not RULE_INTENT_Q_RE.search(q or ""):
                 mult *= _rulev
@@ -615,18 +516,18 @@ class SearchMixin:
             # 不差（trace 里 title_x=1）只有 0.174。这类条是 auto-capture 的原话留档，
             # 字面长、词全，天然吃满倒排；它答不出「怎么算」。只有问句明说「原话/我说过」
             # 时才当答案用。
-            if _raw_w < 1.0 and str(row["kind"] or "") == "event" and not _raw_quote_q:
+            if _sp._raw_w < 1.0 and str(row["kind"] or "") == "event" and not _sp._raw_quote_q:
                 try:
                     _tg = str(row["tags"] or "")
                     _sc = str(row["scope"] or "")
                 except Exception:  # noqa: BLE001
                     _tg, _sc = "", ""
                 if "auto-capture" in _tg or _sc == "bank":
-                    mult *= _raw_w
+                    mult *= _sp._raw_w
 
             # 整句抄问句的条目折价（T-202）：notes about the query ≠ the answer
-            if _vq_norm and _vq_norm in (row["content_norm"] or ""):
-                mult *= _vq_w
+            if _sp._vq_norm and _sp._vq_norm in (row["content_norm"] or ""):
+                mult *= _sp._vq_w
                 # 2026-12-07（T-286）：元认知类条（insight/conclusion/reflection/plan）整句抄了问句，
                 # 再压一档。实测我写的教训条「问时间的题：源条按 top×1.05 抬顶…」正文第一句就是
                 # 「记忆库最近一次备份成功是什么时候」，0.85 折完还剩 0.761，把真心跳条（0.29）
@@ -641,10 +542,10 @@ class SearchMixin:
             # 起因：EdgeEver 导入的分析/复盘长文（scope=ext:edgeever）常因正文里顺带提到某个词
             # 挤进真人问题的前几名；但用户真去问「某篇笔记讲了什么」时，标题一定沾词。
             # 所以只折「标题一个问句词都不沾」的那种，标题沾词的照原价——两头都保。
-            if _xt_w < 1.0 and str(row["scope"] or "") == "ext:edgeever" and _xt_terms:
+            if _sp._xt_w < 1.0 and str(row["scope"] or "") == "ext:edgeever" and _sp._xt_terms:
                 _xtt = normalize(row["title"] or "")
-                if not any(_t in _xtt for _t in _xt_terms):
-                    mult *= _xt_w
+                if not any(_t in _xtt for _t in _sp._xt_terms):
+                    mult *= _sp._xt_w
             # 2026-12-07（T-281）：问的不是「考卷/尺子」时，别让评测台自己的条抢答。
             # 起因：问「外部几端接进来了，千问通没通」，第 1 名永远是「考卷不能进检索池」
             # ——它正文长、术语密，向量和字面都排第 1，把真正写着「千问」的那条压到第 3。
@@ -656,12 +557,12 @@ class SearchMixin:
                     mult *= _emp
             # 2026-12-07（T-297）：问句实词在标题里的覆盖率（只认标题，不认正文）。
             # 命中 1 个词给 1+_tc_w/n，全中的话乘 1+_tc_w。例：3 个词中 2 个 → 1+_tc_w*0.667。
-            if _tc_w > 0 and _tc_terms:
+            if _sp._tc_w > 0 and _sp._tc_terms:
                 _ttl = normalize(row["title"] or "")
                 if _ttl:
-                    _tc_hit = sum(1 for _t in _tc_terms if _t in _ttl)
+                    _tc_hit = sum(1 for _t in _sp._tc_terms if _t in _ttl)
                     if _tc_hit:
-                        mult *= 1.0 + _tc_w * ((_tc_hit / float(len(_tc_terms))) ** 2)
+                        mult *= 1.0 + _sp._tc_w * ((_tc_hit / float(len(_sp._tc_terms))) ** 2)
             # 专有名词加权（2026-12-03，默认关）。
             # 起因：Q41 改写里明写「ComfyUI」，期望条标题就是「【铁律·ComfyUI 串行】」，
             # 却召不回前 8；单独用「ComfyUI」查也只排第 4。中文分词把英文串切碎、
@@ -680,7 +581,7 @@ class SearchMixin:
             if row["kind"] == "rule" or "rule-core" in (row["tags"] or ""):
                 mult *= float(policy.get("rule_core_weight", 1.0))
             else:
-                mult *= float(scope_w.get(row["scope"], 1.0))
+                mult *= float(_sp.scope_w.get(row["scope"], 1.0))
             # 分块只是"进入长文内部的入口"，同分下不该和整条事实/结论平起平坐
             if row["kind"] == "doc_chunk":
                 mult *= float(policy.get("chunk_weight", 0.65))
@@ -714,7 +615,7 @@ class SearchMixin:
             # 只在「语义完全不沾」+「短」两个条件同时成立时打折，lexical 正解打不到
             # （正解正文长，或语义也能命中）。
             fsp = float(policy.get("fts_only_short_penalty", 1.0) or 1.0)
-            if mid not in vec_set:
+            if mid not in _sp.vec_set:
                 fsl = int(policy.get("fts_only_short_len", 120) or 120)
                 _clen = len(row["content"] or "")
                 if fsp < 1.0 and _clen < fsl:
@@ -747,7 +648,7 @@ class SearchMixin:
                     _la = (row["last_access_at"] or row["created_at"] or "")[:19]
                     try:
                         _t = datetime.strptime(_la, "%Y-%m-%dT%H:%M:%S")
-                        if (_utc_now - _t).days > idle_full_days:
+                        if (_sp._utc_now - _t).days > idle_full_days:
                             mult *= max(0.5, 1.0 - idle_penalty)
                     except Exception:
                         pass
@@ -853,7 +754,7 @@ class SearchMixin:
             include_raw=include_raw, touch=touch, trace=trace, with_profile=with_profile,
             client=client, typo_applied=typo_applied, expanded_ids=expanded_ids,
             include_ops=include_ops, prefetch_where=prefetch_where, params_promote=params_promote,
-            _id_topic=_id_topic, t0=t0, _t_ch=_t_ch, chan_trace=chan_trace,
+            _id_topic=_sp._id_topic, t0=t0, _t_ch=_t_ch, chan_trace=chan_trace,
         ))
 
     def _graph_expand(self, fused: dict[str, float], chan_trace: dict[str, dict],
@@ -1424,6 +1325,163 @@ class SearchMixin:
                 if xp_rows:
                     _ids_exp = [r["id"] for r in xp_rows]
         return {"exp": _ids_exp} if _ids_exp else {}
+
+    def _score_params(self, q: str, policy: dict, channels: dict) -> SimpleNamespace:
+        """评分参数区：把 40 多个「一次算好、逐条候选复用」的开关集中构造一次。
+
+        为什么要单独一个方法：这段原来散在 `search()` 里 100 行，夹在「取行」和「评分循环」之间，
+        每个 `_xxx_w` 的注释都写着它治的是哪道题、为什么默认关。散着的时候，读者要判断
+        「某个开关到底影响哪一步」得来回翻；收进来以后，评分用到的所有输入一次看全。
+
+        注意这里只做「读取 policy + 预计算词表」，不做任何判分；判分仍在 `search()` 的循环里，
+        引用的形式是 `_sp.xxx`。返回 `SimpleNamespace` 而不是 dict，是为了让调用处写起来
+        仍像局部变量，且拼错名字会直接 AttributeError、不会静默取到默认值。
+        """
+        kind_w: dict[str, float] = policy.get("kind_weight") or {}
+        src_w: dict[str, float] = policy.get("source_weight") or {}
+        scope_w: dict[str, float] = policy.get("scope_weight") or {}
+        vec_set = set(channels.get("vector") or [])
+        # 2026-12-05（T-1205-66）：覆盖率加成的问句词表整个查询只切一次，
+        # 不能放进下面的逐条循环（实测那样会把 p50 抬 50ms、p95 抬 200ms）。
+        _cb_w = float(policy.get("coverage_boost", 0.0) or 0.0)
+        _cb_terms: list[str] = term_terms(q) if _cb_w > 0 else []
+        _tb_w = float(policy.get("title_boost", 0.0) or 0.0)
+        _tb_terms: list[str] = term_terms(q) if _tb_w > 0 else []
+        # 2026-12-07（T-281）：标题覆盖率也要认「长词拆出来的两字词」。
+        # 起因：问「外部几端接进来了，千问通没通」，切词给的是「千问通」，而那条真答案
+        # 标题写的是「千问」——原词一个都不沾标题，title_boost 白给不了分。
+        # 把 3 字以上词的头两字/尾两字也加进来，标题沾一个就算沾。
+        if _tb_terms:
+            _tb_extra = []
+            for _t in _tb_terms:
+                if len(_t) >= 3:
+                    for _sub in (_t[:2], _t[-2:]):
+                        if _sub not in _tb_terms and _sub not in _tb_extra:
+                            _tb_extra.append(_sub)
+            if _tb_extra:
+                _tb_terms = (_tb_terms + _tb_extra)[:12]
+        # 2026-12-06（T-202）：整句抄问句的条目折价（policy.verbatim_query_penalty，默认 0＝关）。
+        # 起因：Q56「以后 NAS 出问题优先用什么方式处理」前 4 名全是本库自己的分析笔记
+        # （档案直查闸、Q56 追到底、改进方案、60 题短板），它们把问句原样抄进了正文，
+        # 字面通道 5/5 全中；真答案「【铁律·NAS 优先 SSH】」importance 0.6、向量排 2477 名，
+        # 被压在 8 名外。这类「讨论这个问题的笔记」不是答案，靠字面完全对得上反而最像。
+        _vq_w = float(policy.get("verbatim_query_penalty", 0.0) or 0.0)
+        _vq_norm = normalize(q) if _vq_w > 0 else ""
+        if len(_vq_norm) < 8:
+            _vq_norm = ""
+        # 导入长文「标题不沾词」折价（T-202）：1.0 = 关
+        _xt_w = float(policy.get("ext_titleless_penalty", 1.0) or 1.0)
+        _xt_terms: list[str] = [] if _xt_w >= 1.0 else term_terms(q)
+        # 2026-12-07（T-297）：问句实词在「标题」里的覆盖率加成（0 = 关）。
+        # 起因：42 题真人卷子上 8 条未中，多数是「标题对得很齐的答案条，被标题更宽泛的运维/汇总条压一名」。
+        # 例：问日志留多久，答案条标题就有「日志」「保留」，却排在「记忆库运维现状」后面。
+        # 只认标题，不看正文——T-202 已经量过：正文前 400 字会把多跳题的 gold 带走。
+        _tc_w = float(policy.get("title_cover_boost", 0.0) or 0.0)
+        _tc_terms: list[str] = term_terms(q) if _tc_w > 0 else []
+        # 2026-12-07（T-271）：一字不差标题命中（1.0 = 关）。整个查询只归一化一次。
+        _te_w = float(policy.get("title_exact_boost", 1.0) or 1.0)
+        _q_norm_full = normalize(q) if _te_w > 1.0 else ""
+        # 2026-12-07（T-271）：口头日子的标题命中加成（1.0 = 关）
+        _dtb_w = float(policy.get("date_title_boost", 1.0) or 1.0)
+        _dv_set: set[str] = set(oral_date_variants(q)) if _dtb_w > 1.0 else set()
+        # 2026-12-07（T-271）：问句里明说要「日记」，就把 diary 类抬上来（1.0 = 关）。
+        # 起因：问「12 月 5 号的日记」，前几名是运维现状、审计报警——它们的标题也带 2026-12-05，
+        # 但用户要的是那天记的日记本身。只有当问句里真出现「日记」才生效。
+        _dyb_w = float(policy.get("diary_intent_boost", 1.0) or 1.0)
+        _want_diary = _dyb_w > 1.0 and ("日记" in (q or ""))
+        # 2026-12-07（T-279）：「问的是个值」（哪个/哪款/多少/多久）时，压一压讲同一件事的
+        # 坑/结论条。起因：问「只读门是哪个端口」，第 1 名是「只读门的健康探针探错了端口
+        # （已修）」——标题里每个词都占，字面比真事实更贴问句，但它是复盘不是答案。
+        # 1.0 = 关。
+        _vqm_w = float(policy.get("value_q_meta_penalty", 1.0) or 1.0)
+        _is_value_q = bool(VALUE_Q_RE.search(q or "")) if _vqm_w < 1.0 else False
+        # 2026-12-07（T-279 b）：问值的时候，「已修/已解决」这类结案记录的标题让位给现状条。
+        # 起因：问「只读门是哪个端口」，第 1 名是「只读门的健康探针探错了端口（已修）」——
+        # 它 kind=rule，上面那条按 kind 打折的规则抓不到它。1.0 = 关。
+        _itp_w = float(policy.get("incident_title_penalty", 1.0) or 1.0)
+        _is_value_q2 = bool(VALUE_Q_RE.search(q or "")) if _itp_w < 1.0 else False
+        # 2026-12-07（T-288）：问「怎么办/怎么修」→ 标题写着修法的条抬一档（1.0＝关）。
+        _fx_w = float(policy.get("fixhow_q_title_boost", 1.0) or 1.0)
+        _fx_q = bool(FIX_Q_RE.search(q or "")) if _fx_w > 1.0 else False
+        # 2026-12-07（T-288）：问「许不许/有没有例外」→ 标题带禁令词的条抬一档（1.0＝关）。
+        _ban_w = float(policy.get("ban_q_title_boost", 1.0) or 1.0)
+        _ban_q = bool(BAN_Q_RE.search(q or "")) if _ban_w > 1.0 else False
+        # 2026-12-07（T-280）：问法线索——问时间/问路径，各给相关标题加成。1.0 = 关。
+        _when_w = float(policy.get("when_q_title_boost", 1.0) or 1.0)
+        _when_q = bool(WHEN_Q_RE.search(q or "")) if _when_w > 1.0 else False
+        _path_w = float(policy.get("path_q_title_boost", 1.0) or 1.0)
+        _path_q = (("目录" in (q or "")) or ("路径" in (q or "")) or ("放哪" in (q or ""))) if _path_w > 1.0 else False
+        # 2026-12-07（T-288）：「报告在哪/结果存哪/脚本在哪个文件」也是问位置，但说的是「在哪」。
+        # 只认「在哪 + 文件类词」的组合，避免「孩子在哪上学」这种问法也去吃路径加成。
+        if (not _path_q) and _path_w > 1.0 and ("在哪" in (q or "") or "在哪个" in (q or "") or "存哪" in (q or "")):
+            if any(_k in (q or "") for _k in ("文件", "报告", "存", "放", "目录", "路径", "表", "脚本", "日志", "位置", "地方")):
+                _path_q = True
+        # 2026-12-07（T-284）：碎片条折价 + 定义型问句的标题开头加成（两个开关都在 policy 里）。
+        # 碎片条：标题＝正文、又短，是全自动抓来的一句话，不是知识。
+        # 定义型：「X 是谁」时，标题以 X 开头的条才是「讲它的那条」，主题埋在句子中间只是顺带提。
+        _frag_w = float(policy.get("fragment_penalty", 1.0) or 1.0)
+        _idw = float(policy.get("identity_head_boost", 1.0) or 1.0)
+        _id_topic = identity_topic(q) if _idw > 1.0 else ""
+        # 2026-12-07（T-286）：问「怎么恢复」时，讲「怎么验/演练」的条压一档（1.0＝关）。
+        _rec_w = float(policy.get("recover_intent_penalty", 1.0) or 1.0)
+        # 2026-12-07（T-286）：问「具体值」时元认知类条让一档；问法不涉值时这刀不落下。
+        _meta_w = float(policy.get("meta_note_value_penalty", 1.0) or 1.0)
+        _fact_q = bool(_meta_w < 1.0 and FACT_VALUE_Q_RE.search(q or ""))
+        # 2026-12-07（T-286）：原话留档条只有被问「原话」时才从严降权（1.0＝关）。
+        _raw_w = float(policy.get("raw_event_penalty", 1.0) or 1.0)
+        _raw_quote_q = bool(RAW_QUOTE_Q_RE.search(q or ""))
+        # 2026-12-07（T-275）：问的是日记，日期加成只给日记标题；否则审计报警/运维现状这类
+        # 标题里带同一天的条目会跟着吃 2.5 倍加成，把真日记挤下去。
+        _ddw_scope = float(policy.get("diary_date_scope", 0.0) or 0.0) > 0.0
+        # 2026-12-07（T-336）：这个「现在」整轮只需一个值。
+        # 原本闲置降权在每个候选行里各调一次 datetime.utcnow()，150 个候选 ×
+        # 10 句 = 1400 多次系统取时（实测 0.12s 纯花在这上面），而这批行的时间差
+        # 只按「天」比，同一轮里差几毫秒没有任何意义。提到循环外一次算好。
+        _utc_now = datetime.utcnow()
+        return SimpleNamespace(
+            kind_w=kind_w,
+            src_w=src_w,
+            scope_w=scope_w,
+            vec_set=vec_set,
+            _cb_w=_cb_w,
+            _cb_terms=_cb_terms,
+            _tb_w=_tb_w,
+            _tb_terms=_tb_terms,
+            _vq_w=_vq_w,
+            _vq_norm=_vq_norm,
+            _xt_w=_xt_w,
+            _xt_terms=_xt_terms,
+            _tc_w=_tc_w,
+            _tc_terms=_tc_terms,
+            _te_w=_te_w,
+            _q_norm_full=_q_norm_full,
+            _dtb_w=_dtb_w,
+            _dv_set=_dv_set,
+            _dyb_w=_dyb_w,
+            _want_diary=_want_diary,
+            _vqm_w=_vqm_w,
+            _is_value_q=_is_value_q,
+            _itp_w=_itp_w,
+            _is_value_q2=_is_value_q2,
+            _fx_w=_fx_w,
+            _fx_q=_fx_q,
+            _ban_w=_ban_w,
+            _ban_q=_ban_q,
+            _when_w=_when_w,
+            _when_q=_when_q,
+            _path_w=_path_w,
+            _path_q=_path_q,
+            _frag_w=_frag_w,
+            _idw=_idw,
+            _id_topic=_id_topic,
+            _rec_w=_rec_w,
+            _meta_w=_meta_w,
+            _fact_q=_fact_q,
+            _raw_w=_raw_w,
+            _raw_quote_q=_raw_quote_q,
+            _ddw_scope=_ddw_scope,
+            _utc_now=_utc_now,
+        )
 
     def _chan_chunk(self, q: str, qvec, direct_ids, limit: int, where: str,
                     params: list[Any], policy: dict[str, Any]) -> list[str]:
