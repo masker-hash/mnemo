@@ -29,6 +29,37 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
                     inject_cache_get, inject_cache_put, inject_client_label) -> None:
     st = store
     _gated = gated
+
+    def _mark_conf(out: dict[str, Any]) -> dict[str, Any]:
+        """给检索结果加「自己承不承认没有」这一档（lvl 与 confident）。
+
+        2026-12-12（0.30 评测）：假题维度原来测不了 —— /v1/search 永远返回前 k 条，
+        「给了条目」和「知道没有」在响应里长得一样。这里按第一条的余弦相似度
+        分档：低于门槛就把第一条标 lvl=2（很可能没有），并给整体打 confident=false。
+        门槛默认 0.515，可用 policy 的 `search.reject_sim` 覆盖；设 0 关闭本功能
+        （关掉后行为与加这行之前逐字一致）。
+
+        依据（同一批 96 道实测）：真题第一条余弦中位 0.602、假题 0.474；
+        门槛 0.515 时假题拦下 9/14、真题误伤 4/82 —— 这是 ROC 上净收益最大的点。
+        只标记不改条数：给不给条目仍由调用方决定，避免悄悄改检索行为。
+        """
+        try:
+            thr = float(st.db.policy().get("search.reject_sim", 0.515) or 0.0)
+        except Exception:
+            thr = 0.515
+        items = out.get("results") or []
+        if not items:
+            if items == [] and out.get("query"):
+                out.setdefault("confident", True)
+            return out
+        if thr <= 0:
+            return out
+        top = max(float(x.get("sim") or 0) for x in items)
+        out["confident"] = top >= thr
+        out["conf_thr"] = thr
+        if top < thr:
+            items[0]["lvl"] = 2
+        return out
     _alias = alias
     _note_ignored = note_ignored
     _client_for = client_for
@@ -42,7 +73,7 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
     def search(body: SearchBody, request: Request,
                info: dict[str, Any] = Depends(scoped)) -> dict[str, Any]:
         body.scope = guard_read(info, body.scope)
-        return _gated(lambda: st.search(
+        _o = _gated(lambda: st.search(
             body.query, k=(body.limit or body.k), scope=body.scope, kinds=body.kinds,
             include_archived=body.include_archived, include_superseded=body.include_superseded,
             mode=body.mode, explain=body.explain, touch=body.touch,
@@ -51,6 +82,7 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
             # 2026-12-04（W1-#072）：显式要了才落轨迹，见 SearchBody 里的说明
             trace=body.trace, client=(_alias(body.client) if body.client else client_of(request)),
             with_profile=True))
+        return _mark_conf(_o)
 
     @app.get("/v1/search")
     def search_get(request: Request, q: str, k: int = 8, limit: int | None = None,
@@ -64,6 +96,7 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
             k = max(1, int(limit))
         _out = _gated(lambda: st.search(q, k=k, scope=scope, mode=mode, with_profile=True,
                                         include_ext=include_ext))
+        _mark_conf(_out)
         return _note_ignored(_out, request,
                              {"q", "k", "limit", "scope", "mode", "include_ext"}, {})
 
@@ -113,17 +146,24 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
     def inject_get(q: str, n: int = 3, floor: float = 0.12, chars: int = 600,
                    text: bool = False, channel: str = "", group: str = "", uid: str = "",
                    mode: str = "wide", include_ext: bool | None = None,
+                   scope: str = "",
                    request: Request = None,  # type: ignore[assignment]
                    info: dict[str, Any] = Depends(scoped)) -> dict[str, Any]:
         ch, gp, ud = channel, group, uid
         if not info.get("full"):
             ch, gp, ud = "", "", ""
+        # 2026-12-12（0.30 评测发现）：这个 GET 口原来没有 scope 参数，
+        # 调用方写 &scope=bench 会被 FastAPI 静默丢掉，等于"要分域却拿到全库"。
+        # POST 口一直有 scope 且走 guard_read，两端口径不一致。
+        # 现在补上，走同一个 guard_read；带 scope 时不读缓存（缓存键里没有 scope，
+        # 读了会把全库结果当成域内结果返回）。
+        _scope = guard_read(info, scope) if scope else ""
         # 2026-12-12：诊断用——x-mnemo-nocache: 1 跳过 45 秒注入缓存。
         # 起因是量注入时 A/B 同一问句、下一档回来仍在 TTL 内，读出上一档结果，
         # 把 n=5/chars=1500 和 n=3/chars=600 混成"逐字相同"，结论差点写反。
         # 只影响读缓存，不改任何检索/打分行为。
-        _nocache = (request.headers.get("x-mnemo-nocache") or "").strip() not in ("", "0") \
-            if request is not None else False
+        _nocache = ((request.headers.get("x-mnemo-nocache") or "").strip() not in ("", "0") \
+            if request is not None else False) or bool(_scope)
         _ck = _inject_cache_key("g", q, n, floor, chars, ch, gp, ud, mode, include_ext, text,
                                 _client_for(request, info) if request is not None else "")
         if not _nocache:
@@ -133,7 +173,7 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
                 out["cached"] = True
                 return out
         r = _inject.build(st, q, max_n=n, floor=floor, max_chars=chars,
-                          channel=ch, group=gp, uid=ud, mode=mode,
+                          scope=_scope, channel=ch, group=gp, uid=ud, mode=mode,
                           client=_client_for(request, info),
                           include_ext=include_ext)
         if text:

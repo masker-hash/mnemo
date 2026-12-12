@@ -19,7 +19,7 @@
 
 ```powershell
 # 1 拿代码
-git clone https://github.com/<账号>/Z.mnemo.git
+git clone https://github.com/masker-hash/mnemo.git
 cd Z.mnemo
 
 # 2 建虚拟环境并装依赖（首次约 3–5 分钟，主要在下 wheel）
@@ -33,7 +33,7 @@ python -m venv .venv
 
 # 4 拿模型（约 24MB，int8）。不下也能起，但会退到 hash 兜底：
 #    能跑、能搜到刚写的话，但"换个说法"就找不到——不是字面匹配，比那还弱一档
-.venv\Scripts\python scripts\fetch_model.py --dest models --quantize
+.venv\Scripts\python scripts\fetch_model.py --dest models --quantized yes
 
 # 5 起服务（首次会自动建 data/ models/ logs/）
 .venv\Scripts\python scripts\run_local.py
@@ -96,7 +96,7 @@ WantedBy=multi-user.target
 ```bash
 cp .env.example .env          # 填 MNEMO_TOKEN
 mkdir -p data models logs
-python scripts/fetch_model.py --dest models --quantize   # 宿主机有 Python 就走这条
+python scripts/fetch_model.py --dest models --quantized yes   # 宿主机有 Python 就走这条
 docker compose up -d
 ```
 
@@ -105,7 +105,7 @@ docker compose up -d
 
 ```bash
 docker compose up -d
-docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantize
+docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantized yes
 docker compose restart mnemo
 ```
 
@@ -140,7 +140,7 @@ cp .env.example .env            # 填 MNEMO_TOKEN，加 MNEMO_UID=0 / MNEMO_GID=
 ```
 
 - 首次 `docker build` 约 6 分钟（384 秒里大半是下依赖 + 装 `libgomp1`），之后重建只看代码层。
-  镜像里带 `scripts/`：QNAP/群晖没有宿主机 Python 时，用 `docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantize` 下模型。
+  镜像里带 `scripts/`：QNAP/群晖没有宿主机 Python 时，用 `docker compose exec mnemo python scripts/fetch_model.py --dest /models --quantized yes` 下模型。
   （`libgomp1` 是 onnxruntime 的 CPU 后端依赖，slim 镜像里没有；缺它不会报错，只会静默退到 hash。）
 - 1GiB 机器上 `mem_limit: 1g` 是硬上限，稳态 180–230MiB；跑评测这类批量任务会顶到 ~600MiB，
   别和别的重服务挤在同一台机器上。

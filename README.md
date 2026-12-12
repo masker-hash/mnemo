@@ -13,6 +13,34 @@
 > 这不是"向量数据库 + 一个 SDK"的又一版。它解决的是长期跑起来才会暴露的那几个问题：
 > 记忆越写越多之后怎么还找得到、旧事实被新事实顶掉怎么不打架、哪些话该忘、哪些话不许进库。
 
+## 五分钟跑起来
+
+**A. Windows 绿色包（不用装 Python）**
+
+1. 到 [Releases](https://github.com/masker-hash/mnemo/releases/latest) 下 `mnemo-win64-*.zip`（约 96MB）
+2. 解压到任意目录（路径尽量短、别带特殊符号）
+3. 双击 `启动.bat`
+4. 浏览器开 `http://127.0.0.1:7788/health`，看到 `"ok": true` 就成功了
+
+> 解压与启动这两步在开发机上验过；**"从没装过 Python 的裸机双击"还没验**。碰到缺 DLL 或闪退，请开 issue 并把 `logs\` 里最后几行贴上。
+
+**B. 源码（Windows / macOS / Linux）**
+
+```powershell
+git clone https://github.com/masker-hash/mnemo.git
+cd mnemo
+
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt        # macOS / Linux 用 .venv/bin/pip
+.venv\Scripts\python scripts\gen_token.py --write    # 生成令牌，写进 .env
+.venv\Scripts\python scripts\fetch_model.py --dest models --quantized yes   # 约 23MB
+.venv\Scripts\python scripts\run_local.py
+```
+
+起完终端会直接印出带令牌的四个链接：`/` 是 3D 记忆星图，`/panel` 是管理面板，`/health` 是健康检查。
+
+Docker、NAS（群晖 / QNAP）装法见 [`docs/deploy.md`](docs/deploy.md)；检索与写入的内部结构见 [`docs/architecture.md`](docs/architecture.md)。
+
 ## 长这样
 
 | 进站首页：3D 记忆星图 | 管理面板：总览 |

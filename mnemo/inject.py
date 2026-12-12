@@ -1501,6 +1501,26 @@ def build(store, query: str, max_n: int = DEFAULT_MAX_N, floor: float = DEFAULT_
     # 2026-12-04（#86）：注入前补时间锚，让调用方能回答"什么时候"。
     if picked:
         _attach_when(store, picked)
+    # 2026-12-12（0.30）：可选档 —— 置信太低就整段拒答（默认关，`inject_reject_low=1` 才开）。
+    # 背景：假题维度要能量出「硬拒答」，光靠评分门槛是分不开的（见 bench 的 0.30 记录），
+    # 但把「第一条余弦低于 search.reject_sim」直接变成 count=0，就是个可解释的拒答动作。
+    # 代价实测（96 道、干净库）：假题拒 8/14，同时 4/82 真题的注入会变空 —— 那些题检索
+    # 仍然排得对（三道答案还在前两名），只是「注入」这一路不给内容。默认关，因为这是
+    # 产品行为的选择，不该由评测顺手改掉。
+    try:
+        _rej_low = int(store.db.policy().get("inject_reject_low", 0) or 0)
+    except Exception:
+        _rej_low = 0
+    if _rej_low > 0 and picked:
+        try:
+            _rthr = float(store.db.policy().get("search.reject_sim", 0.515) or 0.515)
+        except Exception:
+            _rthr = 0.515
+        _rtop = max((float(x.get("sim") or 0) for x in (res.get("results") or [])), default=0.0)
+        if _rthr > 0 and _rtop < _rthr:
+            out["low_conf_reject"] = round(_rtop, 3)
+            out["reason"] = "第一条不够像（余弦 %.3f < %.3f），按置信档拒答" % (_rtop, _rthr)
+            picked = []
     out["items"] = picked
     out["count"] = len(picked)
     out["chars"] = total
@@ -1512,7 +1532,9 @@ def build(store, query: str, max_n: int = DEFAULT_MAX_N, floor: float = DEFAULT_
     out["rule_rescue"] = _rule_rescue
     out["skipped_agg"] = skipped_agg
     if not picked:
-        out["reason"] = "过了门但没有够像的记忆"
+        # 置信档拒答已经写过原因（「第一条不够像…」），别拿通用文案盖掉它。
+        if not out.get("low_conf_reject"):
+            out["reason"] = "过了门但没有够像的记忆"
     # 2026-12-04（W1-#064）：把 trace_id 交回调用方。
     # 之前 inject 从不建 recall_trace（只有 /v1/recall 与 /v1/search 建），
     # 客户端就算想回传「这轮用了哪几条」也无从下手 —— feedback 闭环断在第一环。
