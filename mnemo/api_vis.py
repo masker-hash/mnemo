@@ -22,6 +22,8 @@ import os
 from fastapi import Request
 from fastapi.responses import Response
 
+from .config import data_root
+
 log = logging.getLogger("mnemo.api_vis")
 
 
@@ -47,7 +49,7 @@ def register_vis(app, *, settings, vis) -> dict:
         if mk:
             return mk
         try:
-            with open("/data/maint_key", "r", encoding="utf-8") as f:
+            with open(os.path.join(data_root(), "maint_key"), "r", encoding="utf-8") as f:
                 return f.read().strip()
         except Exception:
             return ""

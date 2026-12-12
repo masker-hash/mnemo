@@ -8,6 +8,41 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.5 — 2026-12-12（数据目录收口：11 处写死 `/data` 的读取点统一走 `data_root()`）
+
+**改了什么**：`config.data_root()` 成为"数据目录"的唯一口径（优先 `MNEMO_DATA_DIR`，
+否则非 Windows 仍 `/data`、Windows `<cwd>/data`）；以下读取点原来各写一句
+`os.getenv("MNEMO_DATA_DIR", "/data")` 或直接写死 `/data`，全部改成调它：
+
+| 文件 | 原来读的 | 现在 |
+|---|---|---|
+| `api_vis.py` | `/data/maint_key` | `<数据目录>/maint_key` |
+| `forgetting.py` | 默认参数 `arch_dir="/data/_archive"` | `None` → `<数据目录>/_archive` |
+| `maint_ops.py` | `/data/archive` | `<数据目录>/archive` |
+| `scheduler.py` | 默认参数 `data_dir="/data"` | `None` → `<数据目录>` |
+| `questions.py` | `or "/data"` | `data_root()` |
+| `inject.py` / `profile.py` / `storekit.py` | `persona_names.txt`、`family_names.txt` | `<数据目录>/…` |
+| `selfverify.py` | `selfverify_ip.txt` | `<数据目录>/…` |
+| `vis_filter.py` | `known_pii.txt`、`mnemo.db`、`DIR` | `<数据目录>/…` |
+| `text.py` | `user-dict.json`（错字表/同义词） | `<数据目录>/…` |
+
+**为什么**：0.6.3 只修了"主库 + 可见性清单"，其余 11 处是同一病因：
+Windows 上 `/data` 被解释成"当前盘符根"，读不到就**静默走空默认值**——不报错、不崩，
+只是功能悄悄没了（维护密钥失效、人格名/家人名不生效、错别字表不加载、归档写到盘符根）。
+这类"功能在但等于没上"的缺失最难排查，所以一次收干净。
+
+**验证**：
+- 新脚本 `_pclab/tools/verify_data_root.py`：造临时数据目录 + 6 个约定文件，
+  逐个函数验证能否读到 → **12/12 PASS**；清空环境变量后 Windows 默认落 `<cwd>/data`
+- `compileall` 通过、单测 21/21
+- 干净数据目录起服务：`data = <tmp>`、`[vis] ids loaded: sealed=0 digest=0 open=0 owner=0`、
+  `F:\data\maint_key` 与 `C:\data` 均不存在（盘符根没被写）
+
+**没改的同类项**：`verify.py`、`modelops.py`、`api_boot.py`、`expand.py` 里出现的 `/data`
+都是注释或示例文本，不读文件，保持原样。`vis_filter` 非 Windows 分支仍是 `/data/vis`
+（线上行为逐字节不变，部署按 0.6.3 已验）。
+
+---
 ## 0.6.4 — 2026-12-12（类型闸门落定：不在晋升白名单的候选标 type_gated，队列不再只增不减）
 
 **改了什么**：新增 `extract_v2.gate_unpromotable()`，把 `status='pending' AND action='ADD'` 且

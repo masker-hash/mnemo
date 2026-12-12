@@ -35,6 +35,8 @@ import sqlite3
 import threading
 import time
 
+from .config import data_root
+
 # 可见性清单目录。
 # 老写法是 `os.environ.get("MNEMO_VIS_DIR", "/data/vis")`：在 Linux/NAS 上没问题（容器里就是 /data/vis），
 # 但在 Windows 上 `/data/vis` 会被解释成"当前盘符根的 \data\vis"，于是出现两个毛病：
@@ -45,7 +47,7 @@ import time
 if os.environ.get("MNEMO_VIS_DIR"):
     DIR = os.environ["MNEMO_VIS_DIR"]
 elif os.name == "nt":
-    DIR = os.path.join(os.getenv("MNEMO_DATA_DIR") or os.path.join(os.getcwd(), "data"), "vis")
+    DIR = os.path.join(data_root(), "vis")
 else:
     DIR = "/data/vis"
 SEALED_FILE = os.path.join(DIR, "sealed_ids.txt")
@@ -92,7 +94,7 @@ _PII_CACHE: tuple[float, tuple[str, ...]] = (0.0, ())
 
 
 def known_pii() -> tuple[str, ...]:
-    path = os.path.join(os.getenv("MNEMO_DATA_DIR", "/data"), "known_pii.txt")
+    path = os.path.join(data_root(), "known_pii.txt")
     global _PII_CACHE
     try:
         m = os.stat(path).st_mtime
@@ -274,7 +276,7 @@ def _level_map() -> dict:
     if _LEVEL_CACHE["map"] and (now - _LEVEL_CACHE["at"]) < 300:
         return _LEVEL_CACHE["map"]
     m = {}
-    db = os.environ.get("MNEMO_DB") or "/data/mnemo.db"
+    db = os.environ.get("MNEMO_DB") or os.path.join(data_root(), "mnemo.db")
     try:
         con = sqlite3.connect("file:%s?mode=ro" % db, uri=True, timeout=5)
         try:

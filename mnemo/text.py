@@ -239,7 +239,9 @@ def _get_typo() -> dict[str, str] | None:
             import json as _json
             import os as _os
 
-            p = _os.path.join(_os.environ.get("MNEMO_DATA_DIR") or "/data", "user-dict.json")
+            from .config import data_root as _dr
+
+            p = _os.path.join(_dr(), "user-dict.json")
             with open(p, encoding="utf-8") as fh:
                 d = _json.load(fh)
             t = {str(k): str(v) for k, v in (d.get("typoMap") or {}).items()
@@ -317,7 +319,9 @@ def _get_synonyms() -> list[list[str]] | None:
             import json as _json
             import os as _os
 
-            p = _os.path.join(_os.environ.get("MNEMO_DATA_DIR") or "/data", "user-dict.json")
+            from .config import data_root as _dr
+
+            p = _os.path.join(_dr(), "user-dict.json")
             with open(p, encoding="utf-8") as fh:
                 d = _json.load(fh)
             gs = [[normalize(str(w)) for w in g if str(w).strip()]

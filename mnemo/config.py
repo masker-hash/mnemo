@@ -12,6 +12,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 
+def data_root() -> str:
+    """数据根目录的**唯一口径**（所有"顺手写死 /data"的模块都该用这个）。
+
+    为什么集中一处：以前各模块各写一句 `os.getenv("MNEMO_DATA_DIR", "/data")`，
+    在容器里没问题，但在 Windows 上 `/data` 会被解释成"当前盘符根的 \\data"——
+    同一个程序换盘符或换工作目录启动就读不同目录，用户侧观感就是"记忆丢了"。
+    2026-12-12（0.6.3 修了主库与可见性清单，0.6.5 把剩下的同类点一起收口）。
+    """
+    env = os.environ.get("MNEMO_DATA_DIR")
+    if env:
+        return env
+    if os.name == "nt":
+        return str(Path.cwd() / "data")
+    return "/data"
+
+
 def _logger():
     return logging.getLogger("mnemo.config")
 
@@ -171,12 +187,7 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        # 默认数据目录：容器里是 /data；Windows 上 `/data` 会被当成"当前盘符根的 \data"，
-        # 于是同一个程序在不同盘符/不同工作目录启动会读到不同的库（用户侧的观感就是"记忆丢了"）。
-        # 所以 Windows 默认落到程序目录下的 ./data，与 run_local 的行为一致。
-        import os as _os
-        _default_data = "/data" if _os.name != "nt" else str(Path.cwd() / "data")
-        data_dir = Path(_env_str("MNEMO_DATA_DIR", _default_data))
+        data_dir = Path(data_root())
         model_dir = Path(_env_str("MNEMO_MODEL_DIR", "/models"))
         log_dir = Path(_env_str("MNEMO_LOG_DIR", "/logs"))
         # 2026-12-12（S21）：面板保存过的模型选择要盖过环境变量，否则"在面板里换完、

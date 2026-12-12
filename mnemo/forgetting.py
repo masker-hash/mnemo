@@ -42,6 +42,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
+from .config import data_root
 from .db import now_iso
 from .decay import decayed, half_life_for, half_life_map, later_iso
 
@@ -579,14 +580,17 @@ class ForgettingEngine:
             pass
 
 
-def prune_admin_logs(db, policy, now, arch_dir="/data/_archive") -> int:
+def prune_admin_logs(db, policy, now, arch_dir=None) -> int:
     """W3-2026-12-05（B-191）：运维日志类表加保留期。
 
     oplog / state_audit 留 30 天，state_seen 留 90 天。这三张都是纯日志或
     去重缓存，不在检索路径上（oplog 只有 gc 自己看最后一条，state_seen 按天
-    去重）。按 W2 07:50 的口径：**先导再删**，导到 /data/_archive/ 留档，
+    去重）。按 W2 07:50 的口径：**先导再删**，导到 <数据目录>/_archive/ 留档，
     每张表各记一行日志（表名 / 行数 / 导出文件）。
     """
+    if not arch_dir:
+        # 2026-12-12（0.6.5）：原来默认参数写死 "/data/_archive"，Windows 上会落到盘符根。
+        arch_dir = os.path.join(data_root(), "_archive")
     import json as _json
     import os as _os
 

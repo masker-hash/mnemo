@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import os
 
+from .config import data_root
+
 # ---------------------------------------------------------------------------
 # 类别口语词表
 # 左：正文里出现任一即命中；右：该类别下用户可能用的说法，全部写进索引。
@@ -89,7 +91,7 @@ _TOPIC_HINTS: list[tuple[tuple[str, ...], str]] = [
 def _load_synonym_groups(data_dir: str | None = None) -> list[list[str]]:
     """读 user-dict.json 的 synonyms。读不到就返回空（不阻塞写入）。"""
     if not data_dir:
-        data_dir = os.environ.get("MNEMO_DATA_DIR") or "/data"
+        data_dir = data_root()
     path = os.path.join(data_dir, "user-dict.json")
     try:
         with open(path, encoding="utf-8") as fh:

@@ -11,6 +11,7 @@ import time  # noqa: F401
 from typing import Any  # noqa: F401
 
 from .storekit import *  # noqa: F401,F403
+from .config import data_root
 
 
 class MaintMixin:
@@ -574,7 +575,7 @@ class MaintMixin:
         把主人真原话压得看不见。归档保留 grep 可查，写入失败只记日志，绝不挡主流程。
         """
         try:
-            d = "/data/archive"
+            d = os.path.join(data_root(), "archive")
             os.makedirs(d, exist_ok=True)
             p = os.path.join(d, "changelog-%s.jsonl" % time.strftime("%Y%m"))
             rec = {"ts": now_iso(), "source": source, "actor": actor,

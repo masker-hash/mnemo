@@ -31,7 +31,7 @@ from typing import Any, Iterable
 
 import numpy as np
 
-from .config import Settings
+from .config import Settings, data_root
 from .decay import recency_factor  # 2026-12-05（T-1205-97）遗忘曲线接进排序
 from .db import Database, now_iso
 from .decay import KIND_HALF_LIFE, climb, confidence_for_source, decayed, half_life_for, half_life_map
@@ -99,7 +99,7 @@ def _persona_names() -> tuple[str, ...]:
     只认人格名，不掺家人名——主体别名要精确，宽一点就会拉错条。
     """
     import os
-    p = os.path.join(os.getenv("MNEMO_DATA_DIR", "/data"), "persona_names.txt")
+    p = os.path.join(data_root(), "persona_names.txt")
     try:
         names = []
         for line in open(p, encoding="utf-8"):

@@ -21,6 +21,7 @@ import time
 import uuid
 from typing import Any
 
+from .config import data_root
 from .db import now_iso
 
 log = logging.getLogger(__name__)
@@ -32,7 +33,7 @@ def persona_names() -> tuple[str, ...]:
     2026-12-11（S16）：原来这里写死了作者自用的名字，开源版换个人格名就得改代码。
     读不到文件就是空元组，逻辑与"没有别名"时完全一致。
     """
-    p = os.path.join(os.getenv("MNEMO_DATA_DIR", "/data"), "persona_names.txt")
+    p = os.path.join(data_root(), "persona_names.txt")
     try:
         names = [x.strip() for x in open(p, encoding="utf-8") if x.strip() and not x.strip().startswith("#")]
         return tuple(names)

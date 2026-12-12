@@ -33,6 +33,8 @@ import os
 import re
 from typing import Any
 
+from .config import data_root
+
 
 def _persona_terms() -> tuple[str, ...]:
     """人格名 + 家人名（data/persona_names.txt 与 data/family_names.txt，一行一个，`#` 注释）。
@@ -42,7 +44,7 @@ def _persona_terms() -> tuple[str, ...]:
     """
     out: list[str] = []
     for fn in ("persona_names.txt", "family_names.txt"):
-        p = os.path.join(os.getenv("MNEMO_DATA_DIR", "/data"), fn)
+        p = os.path.join(data_root(), fn)
         try:
             for line in open(p, encoding="utf-8"):
                 s = line.strip()

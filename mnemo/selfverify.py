@@ -31,6 +31,8 @@ import socket
 from collections import Counter
 from datetime import datetime, timezone
 
+from .config import data_root
+
 def _self_ip() -> str:
     """自检要实连哪台机器。三档：环境变量 → data/selfverify_ip.txt → 本机回环。
 
@@ -39,7 +41,7 @@ def _self_ip() -> str:
     v = os.getenv("MNEMO_SELFVERIFY_IP")
     if v:
         return v
-    p = os.path.join(os.getenv("MNEMO_DATA_DIR", "/data"), "selfverify_ip.txt")
+    p = os.path.join(data_root(), "selfverify_ip.txt")
     try:
         for line in open(p, encoding="utf-8"):
             s = line.strip()

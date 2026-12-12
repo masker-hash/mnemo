@@ -25,6 +25,7 @@ import time
 from datetime import datetime, timezone
 
 from . import selfverify
+from .config import data_root
 
 log = logging.getLogger("mnemo.scheduler")
 
@@ -38,10 +39,10 @@ _BUILTIN_SECRET_PREFIXES = ("psn_ro_", "-----BEGIN")
 _SECRET_CACHE: tuple[float, tuple[str, ...]] = (0.0, ())
 
 
-def _secret_tokens(data_dir: str = "/data") -> tuple[str, ...]:
+def _secret_tokens(data_dir: str = None) -> tuple[str, ...]:
     """读 data/secret_tokens.txt，按 mtime 缓存；文件不在就只剩通用前缀。"""
     global _SECRET_CACHE
-    p = os.path.join(os.getenv("MNEMO_DATA_DIR", data_dir), "secret_tokens.txt")
+    p = os.path.join(data_dir or data_root(), "secret_tokens.txt")
     try:
         m = os.stat(p).st_mtime
     except OSError:
