@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.5"
+VERSION = "0.6.6"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "数据目录收口：11 处写死 /data 的读取点统一走 data_root()，Windows 不再写盘符根"
+STAGE = "结构收口：时近/推进语/重要度三路摘成方法，search() 1,258→1,207 行"
 
 
 

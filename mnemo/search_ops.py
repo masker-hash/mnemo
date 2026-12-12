@@ -660,59 +660,8 @@ class SearchMixin:
                     if xp_rows:
                         channels["exp"] = [r["id"] for r in xp_rows]
                         expanded_ids = set(channels["exp"])
-        # --- 时近 / 重要通道
-        # 分块不进"时近/重要"通道：回填一次就给每篇长文生成十几条刚写入的高热度条目，
-        # 会让 recent 通道变成"分块专区"，把真正的近期事实挤掉（实测 v1 21/24 → 23/24 的差就在这里）。
-        # 2026-11-29：owner 区不进 recent（按写入时间）通道，理由同下面的 imp 通道。
-        # 只挡 important 不够——实测「我用什么输入法」的第一名仍是「孩子：家人」，
-        # 它走的是 recent：刚捞回 owner 区时 updated_at 变了，按时间排就排到最前。
-        recent_gate = ""
-        if not _truthy(policy.get("owner_in_recent", False)):
-            recent_gate = " AND scope != 'owner'"
-        _SKIP_CH = {x.strip() for x in str(policy.get("channels.skip") or "").split(",") if x.strip()}
-        recent = [] if "recent" in _SKIP_CH else self.db.q(
-            f"SELECT id FROM memory WHERE {where} AND kind != 'doc_chunk'{recent_gate} "
-            "ORDER BY created_at DESC LIMIT ?",
-            params + [20],
-        )
-        channels["recent"] = [r["id"] for r in recent]
-        # 2026-12-11：推进语直指「最近在办的事」。
-        # 判据已经确认这类话（「按待办清单继续优化」）不含可检索信息——上一版只把它们
-        # 的泛通道压下去，结果第 1 名从「pref 别名值」变成「跑题±4题是假波动」，还是不对。
-        # 这类话真正想要的答案永远是"接着上次那件事"，所以直接给"最近的待办/计划"一条通道。
-        # 只在 low_info_q 时开，正常问句一格都不影响。
-        if low_info_q:
-            try:
-                cont = self.db.q(
-                    f"SELECT id FROM memory WHERE {where} AND state='active' "
-                    "AND (kind IN ('task','plan') OR title LIKE '%待办%' OR title LIKE '%计划%' "
-                    "OR title LIKE '%清单%' OR title LIKE '%下一步%') "
-                    "ORDER BY created_at DESC LIMIT ?",
-                    params + [8],
-                )
-                if cont:
-                    channels["cont"] = [r["id"] for r in cont]
-            except Exception as exc:  # 通道挂了不影响主检索
-                log.warning("cont channel failed: %s", exc)
-        if str(policy.get("debug.timing") or "") == "on":
-            log.warning("ch-mark recent %dms q=%s", int((time.time() - t0) * 1000), q[:14])
-        # 2026-11-29：owner 区（主人本人的事）不进"重要度"通道。
-        # 起因：压力测试里问「我用什么输入法」，第一名是「孩子：家人」——它正文一个
-        # "输入法"字都没有，字面也命不中，纯靠 importance 0.90 × owner 权重 1.15 蹭上榜。
-        # 又拿 consensus 硬切试过，Q22/Q84 各掉一个第一名（pass@1 43→41），否决。
-        # 结论：owner 条目该在被问到时靠语义/字面命中，不该无条件占位。
-        # 用 policy.owner_in_important=true 可恢复旧行为。
-        own_gate = ""
-        if not _truthy(policy.get("owner_in_important", False)):
-            own_gate = " AND scope != 'owner'"
-        imp = [] if "important" in _SKIP_CH else self.db.q(
-            f"SELECT id FROM memory WHERE {where} AND kind != 'doc_chunk'{own_gate} "
-            "ORDER BY importance DESC, access_count DESC LIMIT ?",
-            params + [20],
-        )
-        channels["important"] = [r["id"] for r in imp]
-        if str(policy.get("debug.timing") or "") == "on":
-            log.warning("ch-mark important %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+        # --- 时近 / 推进语 / 重要度通道（2026-12-12 摘成 _chan_recent_important，逻辑未改）
+        channels.update(self._chan_recent_important(q, policy, where, params, low_info_q, t0))
 
         # --- 通道共识门（P0 调优项）：recent/important 天生"无条件并入"，
         #     会让铁律/画像长条在任何查询上都占位。consensus 模式只保留
@@ -1558,6 +1507,74 @@ class SearchMixin:
         except Exception as exc:
             log.warning("title-rare channel failed: %s", exc)
             return []
+
+    def _chan_recent_important(self, q: str, policy: dict[str, Any], where: str,
+                               params: list[Any], low_info_q: bool, t0: float) -> dict[str, list[str]]:
+        """时近 / 推进语 / 重要度 三路通道（2026-12-12 从 search() 摘出，逻辑逐行未改）。
+
+        为什么这三路放一起：它们是"不靠字面命中也无条件并入"的通道，毛病也同源
+        （铁律/画像长条、分块、owner 区会在任何问句上占位），所以各自的闸门
+        （scope != 'owner'、kind != 'doc_chunk'、channels.skip）本该并排看。
+        共识门（channel_gate=consensus）不在这里：它要同时看 vector/fts/like，留在调用方。
+
+        返回：{"recent": [...], "important": [...]} 必有（即使为空列表）；
+        "cont" 只在真查到东西时出现——沿用原行为，空结果不占通道名。
+        """
+        # --- 时近 / 重要通道
+        # 分块不进"时近/重要"通道：回填一次就给每篇长文生成十几条刚写入的高热度条目，
+        # 会让 recent 通道变成"分块专区"，把真正的近期事实挤掉（实测 v1 21/24 → 23/24 的差就在这里）。
+        # 2026-11-29：owner 区不进 recent（按写入时间）通道，理由同下面的 imp 通道。
+        # 只挡 important 不够——实测「我用什么输入法」的第一名仍是「孩子：家人」，
+        # 它走的是 recent：刚捞回 owner 区时 updated_at 变了，按时间排就排到最前。
+        recent_gate = ""
+        if not _truthy(policy.get("owner_in_recent", False)):
+            recent_gate = " AND scope != 'owner'"
+        _SKIP_CH = {x.strip() for x in str(policy.get("channels.skip") or "").split(",") if x.strip()}
+        recent = [] if "recent" in _SKIP_CH else self.db.q(
+            f"SELECT id FROM memory WHERE {where} AND kind != 'doc_chunk'{recent_gate} "
+            "ORDER BY created_at DESC LIMIT ?",
+            params + [20],
+        )
+        out: dict[str, list[str]] = {"recent": [r["id"] for r in recent]}
+        # 2026-12-11：推进语直指「最近在办的事」。
+        # 判据已经确认这类话（「按待办清单继续优化」）不含可检索信息——上一版只把它们
+        # 的泛通道压下去，结果第 1 名从「pref 别名值」变成「跑题±4题是假波动」，还是不对。
+        # 这类话真正想要的答案永远是"接着上次那件事"，所以直接给"最近的待办/计划"一条通道。
+        # 只在 low_info_q 时开，正常问句一格都不影响。
+        if low_info_q:
+            try:
+                cont = self.db.q(
+                    f"SELECT id FROM memory WHERE {where} AND state='active' "
+                    "AND (kind IN ('task','plan') OR title LIKE '%待办%' OR title LIKE '%计划%' "
+                    "OR title LIKE '%清单%' OR title LIKE '%下一步%') "
+                    "ORDER BY created_at DESC LIMIT ?",
+                    params + [8],
+                )
+                if cont:
+                    out["cont"] = [r["id"] for r in cont]
+            except Exception as exc:  # 通道挂了不影响主检索
+                log.warning("cont channel failed: %s", exc)
+        if str(policy.get("debug.timing") or "") == "on":
+            log.warning("ch-mark recent %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+        # 2026-11-29：owner 区（主人本人的事）不进"重要度"通道。
+        # 起因：压力测试里问「我用什么输入法」，第一名是「孩子：家人」——它正文一个
+        # "输入法"字都没有，字面也命不中，纯靠 importance 0.90 × owner 权重 1.15 蹭上榜。
+        # 又拿 consensus 硬切试过，Q22/Q84 各掉一个第一名（pass@1 43→41），否决。
+        # 结论：owner 条目该在被问到时靠语义/字面命中，不该无条件占位。
+        # 用 policy.owner_in_important=true 可恢复旧行为。
+        own_gate = ""
+        if not _truthy(policy.get("owner_in_important", False)):
+            own_gate = " AND scope != 'owner'"
+        imp = [] if "important" in _SKIP_CH else self.db.q(
+            f"SELECT id FROM memory WHERE {where} AND kind != 'doc_chunk'{own_gate} "
+            "ORDER BY importance DESC, access_count DESC LIMIT ?",
+            params + [20],
+        )
+        out["important"] = [r["id"] for r in imp]
+        if str(policy.get("debug.timing") or "") == "on":
+            log.warning("ch-mark important %dms q=%s", int((time.time() - t0) * 1000), q[:14])
+
+        return out
 
     def _search_finalize(self, ctx: "SearchCtx"):
         """S3（T-429 P2-3）：search 的尾段原样搬出（父条折叠／画像置顶／出口护栏／响应整形）。

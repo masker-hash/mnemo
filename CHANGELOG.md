@@ -8,6 +8,26 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.6 — 2026-12-12（结构收口：时近 / 推进语 / 重要度三路摘成 `_chan_recent_important`）
+
+**改了什么**：`search()` 里 54 行（两段解释注释 + `recent_gate` + `cont` + `own_gate` + 两个 SQL +
+两处 `debug.timing` 埋点）整块搬进 `_chan_recent_important()`，调用点变成一行
+`channels.update(...)`。`search()` 从 1,258 行降到 1,207 行。
+
+**为什么**：这三路是"不靠字面命中也无条件并入"的通道，毛病同源（铁律/画像长条、分块、
+owner 区会在任何问句上占位），闸门（`scope != 'owner'`、`kind != 'doc_chunk'`、
+`channels.skip`）本来就该并排看；搬出来之后，问"为什么这条莫名其妙排第一"只需要看一个方法。
+
+**没动的**：共识门（`channel_gate=consensus`）仍留在 `search()`——它要同时看
+vector/fts/like 三路的结果，不属于这三路本身，塞进方法里反而要反向传 channels。
+
+**验证（纯搬运，要求逐字节一致）**：
+- `search_cmp` 17 项：新旧（1281a24 vs 本版）归一后一致；新版自比一致
+- `mem_cmp`：新版 vs 0.6.5 第二次跑一致（0.6.5 自己跑两次会抖 3 条 edge，是旧包自身的抖动）
+- `client_cmp` 8 项、`health_cmp` 6 项：一致
+- 单测 21/21、`compileall` 通过
+
+---
 ## 0.6.5 — 2026-12-12（数据目录收口：11 处写死 `/data` 的读取点统一走 `data_root()`）
 
 **改了什么**：`config.data_root()` 成为"数据目录"的唯一口径（优先 `MNEMO_DATA_DIR`，
