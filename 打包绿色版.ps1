@@ -205,6 +205,18 @@ foreach ($junk in @("data", "logs", ".env", ".env.bak", "_o.log", "_e.log", "诊
     $p = Join-Path $pkg $junk
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
 }
+# 2026-12-13（0.6.30）：包里不许出现"改之前的备份"和"评测残留日志"。
+# 起因：0.6.29 的包实测带着 mnemo/api.py.bak、mnemo/panel.html.bak（改前的副本）
+# 和 mnemo/bench_site/results/*.log（跑评测留下的）。解压之后用户看到两个同名文件，
+# 不知道该双击/信任哪一个——这类东西不该跟着发布包走出去。
+# 只删"派生文件"，不删 bench_site 的 html/json（那是评测站的页面与数据）。
+Get-ChildItem $pkg -Recurse -File -Filter "*.bak" -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem $pkg -Recurse -File -Filter "*.orig" -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem $pkg -Recurse -File -Filter "*.log" -ErrorAction SilentlyContinue | Remove-Item -Force
+foreach ($j in @("bench_site\results\_tmp", "bench_site\results\.cache")) {
+    $p = Join-Path $pkg $j
+    if (Test-Path $p) { Remove-Item $p -Recurse -Force }
+}
 
 # ---------- 3. 启动器 ----------
 Step "3/6" "写启动器与说明"
@@ -454,6 +466,20 @@ if ($NoZip) {
     $sha = (Get-FileHash $zipPath -Algorithm SHA256).Hash.ToLower()
     "$sha  $([System.IO.Path]::GetFileName($zipPath))" | Set-Content "$zipPath.sha256" -Encoding ASCII
     Say "  SHA256 $sha"
+
+    # 2026-12-13（0.6.30）：包内条目断言。上面已经删过 .bak/.log，但那只是"发之前清一次"；
+    # 这一行才是闸门——以后谁改了复制规则又把这俩带进来，打包当场失败，不会等到用户解压才发现。
+    $z = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
+    try {
+        $bad = @($z.Entries | Where-Object { $_.FullName -match '\.(bak|orig|log)$' } |
+            ForEach-Object { $_.FullName })
+    } finally {
+        $z.Dispose()
+    }
+    if ($bad) {
+        throw ("包里混进了派生文件（备份/日志），不许发布：" + ($bad -join ", "))
+    }
+    Say "  包内条目断言通过（无 .bak/.orig/.log）"
 }
 
 # ---------- 6. 汇总 ----------
