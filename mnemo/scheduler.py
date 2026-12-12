@@ -62,8 +62,12 @@ def _secret_tokens(data_dir: str = None) -> tuple[str, ...]:
     return _SECRET_CACHE[1]
 
 # 「这是在问我」的标志：问句不是事实。
+# 2026-12-13（0.6.17）：去掉单独的 `还是` 与 `那个好|这个好`。
+# 病灶：线上 12 条候选全被挡、promoted 长期 0，抽检发现「可以 跑的时候还是让用户自己选择分档跑」
+# 这种**决定**被 `还是` 两个字判成问句。真问句（「去 A 还是 B？」）句末本来就有问号，
+# 由 `[?？]$` 兜住；`哪个/哪家/哪款` 也还在。
 _ASK_RE = re.compile(
-    r"[?？]\s*$|(哪个|哪家|哪款|那个好|这个好|怎么|为什么|要不要|是不是|还是|能不能|可不可以)")
+    r"[?？]\s*$|吗\s*$|呢\s*$|(哪个|哪家|哪款|怎么|为什么|为啥|要不要|是不是|能不能|可不可以)")
 # 「这是在描述一项任务」的标志：过程性描述不该沉淀成长期记忆。
 _PROC_MARK = ("本次请求", "任务目标", "定时任务", "任务清单", "执行步骤", "下一步是")
 
@@ -209,20 +213,23 @@ def _auto_promote(store, *, cap_per_round: int = 3, cap_per_day: int = 15) -> di
     rows = store.db.q(
         "SELECT id, content FROM inbox WHERE status='pending' AND gate_stage='model' "
         "AND gate_score >= 0.8 ORDER BY ts ASC LIMIT ?", (want * 4,))
+    skip = {"short": 0, "question": 0, "proc": 0, "cred": 0}
     picked: list[str] = []
     for r in rows:
         body = " ".join(str(r["content"] or "").split()).strip()
         if len(body) < 15:
+            skip["short"] += 1
             continue
-        try:
-            if store._looks_like_question(body):
-                continue
-        except Exception:
-            pass
+        # 0.6.17：这里**不再**用 store._looks_like_question —— 它把 是否/什么/谁 也算疑问，"n        # 「校验备份是否真能用」这种规则句会被误拦（线上实测就有一条被它挡住）。
+        # 待审池的判定只用下面的 _ASK_RE：句末问号 / 句末语气词 / 强疑问词。
         # 问句与流程描述不是「记得住的事」（2026-12-07 第二轮实测）：
         # 第一版放行了「webnovel-writer 和 InkOS 那个好」（提问）和
         # 「本次请求是由 DSH 日报定时任务触发…」（任务描述）—— 都不是生活记忆。
-        if _ASK_RE.search(body) or any(k in body for k in _PROC_MARK):
+        if _ASK_RE.search(body):
+            skip["question"] += 1
+            continue
+        if any(k in body for k in _PROC_MARK):
+            skip["proc"] += 1
             continue
         # 带凭据的话不进长期库（2026-12-07 实测教训）。
         # 第一次跑就把「Lucky 的是 ZG zg?761103」原样放进了主库 —— 长期库会被
@@ -232,23 +239,25 @@ def _auto_promote(store, *, cap_per_round: int = 3, cap_per_day: int = 15) -> di
         try:
             from .redact import redact_credentials
             if redact_credentials(body)[1]:
+                skip["cred"] += 1
                 continue
         except Exception:
             pass
         if any(tok in body for tok in _secret_tokens()):
+            skip["cred"] += 1
             continue
         picked.append(r["id"])
         if len(picked) >= want:
             break
     if not picked:
-        return {"promoted": 0, "candidate": len(rows)}
+        return {"promoted": 0, "candidate": len(rows), "filtered": skip}
 
     res = store.inbox_promote(picked) or {}
     n = int(res.get("promoted") or 0)
     if n:
         store.db.oplog("inbox_auto_promote", "", {"ids": picked, "promoted": n},
                        actor="scheduler")
-    return {"promoted": n, "candidate": len(rows), "ids": picked}
+    return {"promoted": n, "candidate": len(rows), "ids": picked, "filtered": skip}
 
 
 def start(store) -> threading.Thread | None:
@@ -306,7 +315,8 @@ def start(store) -> threading.Thread | None:
                                  ap.get("promoted"), ap.get("candidate"))
                     store.db.oplog("inbox_auto_promote_beat", "", {
                         "promoted": ap.get("promoted", 0),
-                        "candidate": ap.get("candidate", 0)}, actor="scheduler")
+                        "candidate": ap.get("candidate", 0),
+                        "filtered": ap.get("filtered") or {}}, actor="scheduler")
                 except Exception as exc:
                     log.warning("inbox auto promote failed: %s", exc)
 

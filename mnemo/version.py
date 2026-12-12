@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.16"
+VERSION = "0.6.17"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "三本审计口径更正：state_audit 由触发器写、state_seen 已死"
+STAGE = "待审池自动晋升修正误判：还是/是否不再算问句，并记筛除原因"
 
 
 
