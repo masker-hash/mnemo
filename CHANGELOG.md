@@ -8,6 +8,51 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 20）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.27 — 2026-12-13（检索一族 3410 行拆成 6 个 mixin，行为未改）
+
+**为什么拆**：`search_ops.py` 是评估报告点名的"新巨石"——一个 `SearchMixin` 3319 行、
+35 个方法。改一路通道的排序，要在一份三千行的文件里翻；新人（包括下一班的自己）
+看不出接缝在哪。这跟 12-04 那次"十秒前的操作被当成别的会话"是同一类病：
+不是记性差，是代码没让人一眼看清边界。
+
+**怎么拆**（只搬不改）：
+
+| 文件 | mixin | 方法 | 管什么 |
+| --- | --- | --- | --- |
+| `search_chan.py` | ChanMixin | 10 | 十一路通道各自的召回 + 图上扩散 |
+| `search_score.py` | ScoreMixin | 2 | `_score_params`（口径）/ `_score_rows`（逐条算分） |
+| `search_tail.py` | TailMixin | 5 | 尾段：降权阶梯、父条折叠、画像置顶、轨迹落库 |
+| `search_recall.py` | RecallMixin | 3 | `recall` 一族 + `_where` |
+| `search_vec.py` | VecMixin | 6 | 向量近邻、相似度材料 |
+| `search_row.py` | RowMixin | 8 | 行级小工具（标题命中/原文回声/取行/匹配分） |
+
+`search_ops.py` 从 3410 行降到 410 行，只留 `SearchCtx` 与 `search()` 主流程，
+`class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMixin)`。
+入口 `MemoryStore(ShortMixin, SearchMixin)` 完全不变，方法体一字未改。
+
+**怎么保证没改坏**（三道）：
+
+1. 拆分脚本按 AST 行号整段复制，保留原始缩进与注释；
+2. 拆完逐方法比对源码文本：**35 个方法，不一致 0 个**（`verify_split.py`）；
+3. `compileall` + 23 个单测全过 + 上线四把尺子（题库 60/62、留出 43/58、注入 89·38、冒烟 11/11）。
+
+**别做的事**：`SearchCtx` 还留在 `search_ops.py`，`search_tail.py` 只在类型注解里用字符串引用它。
+谁要把它挪进公共模块，得同时改 `search()` 的实例化点——这是下一刀，不是这一刀。
+
+**第一次上线失败并已回滚（必须写明）**：
+
+上面三道检查全过了，上线仍然 500：`/v1/search`、`/v1/inject` 报
+`NameError: name 'SimpleNamespace' is not defined`（`search_score.py` 里 `_score_params` 用它）。
+原因：`SimpleNamespace` 原本是 `search_ops.py` 文件头 `from types import SimpleNamespace` 进来的，
+**不在 `storekit.__all__` 里**，所以 `from .storekit import *` 带不出来，拆文件时漏搬。
+上线脚本当场判回归、自动回滚（`app-backup-20261213-0458.tgz`），线上未受影响。
+
+教训与补丁：
+- 逐方法比对只能保证"方法体没改"，**保证不了"方法用到的名字还在"**；
+- 新增 `scripts/ops/check_undefined.py`（AST 收集裸名字，减去内建/局部/storekit `__all__`），
+  上线前对改动文件跑一遍 —— 这次就是它先抓出来的（只有 `SimpleNamespace` 一个真缺，其余是对 `__all__` 的误报）；
+- 拆完先在本机起服务跑一次 `write → search → inject`（`version=0.6.27`，命中 1 条），再上线。
+
 ## 0.6.26 — 2026-12-13（13 个"代码在读、却调不动"的策略键补进默认表）
 
 **问题形态**：代码里 `policy.get("scene_open_w", 0.6)` 一直在读，但
