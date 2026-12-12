@@ -171,7 +171,12 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> "Settings":
-        data_dir = Path(_env_str("MNEMO_DATA_DIR", "/data"))
+        # 默认数据目录：容器里是 /data；Windows 上 `/data` 会被当成"当前盘符根的 \data"，
+        # 于是同一个程序在不同盘符/不同工作目录启动会读到不同的库（用户侧的观感就是"记忆丢了"）。
+        # 所以 Windows 默认落到程序目录下的 ./data，与 run_local 的行为一致。
+        import os as _os
+        _default_data = "/data" if _os.name != "nt" else str(Path.cwd() / "data")
+        data_dir = Path(_env_str("MNEMO_DATA_DIR", _default_data))
         model_dir = Path(_env_str("MNEMO_MODEL_DIR", "/models"))
         log_dir = Path(_env_str("MNEMO_LOG_DIR", "/logs"))
         # 2026-12-12（S21）：面板保存过的模型选择要盖过环境变量，否则"在面板里换完、

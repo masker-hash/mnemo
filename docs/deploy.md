@@ -259,3 +259,25 @@ python scripts/run_local.py --data /你的备份位置/data
 **还没验的一步**：把这个 ZIP 拷到一台**从没装过 Python 的 Windows** 上，解压、双击 `启动.bat`。
 这一步只能在干净机器上验（本机装了 Python，无法排除"借了系统 Python"的可能）。
 所以当前结论只到"包内自检通过"，对外口径应写"Windows 绿色包，解压双击"，不写"已在裸机验证"。
+
+---
+
+## 八、按 README 复刻一遍（外部用户视角，2026-12-12）
+
+目的：不看内部笔记，只照着 README 的六行命令走，看会不会卡。做法是**从开源仓的代码复制到一个全新目录**
+（`_pclab/readme-test`，不含 `.git`、`data`、`models`、`logs`），按 README 顺序执行，全程只用 README 里写的东西。
+
+| 步骤（README 原文） | 结果 | 耗时 |
+| --- | --- | --- |
+| `python -m venv .venv` | 通过，3.13.16 | 秒级 |
+| `.venv\Scripts\pip install -r requirements.txt` | 通过，34 个包，`jieba` 现场编译 wheel 也成功 | 0.9 分钟（pip 有缓存；无缓存约 3–5 分钟） |
+| `.venv\Scripts\python scripts\gen_token.py --write` | 写出 `.env` 的 `MNEMO_TOKEN`（32 位） | 即时 |
+| `.venv\Scripts\python scripts\fetch_model.py --dest models --quantized yes` | 23MB `model_quantized.onnx` + `tokenizer.json` + `config.json` | 0.1 分钟 |
+| `.venv\Scripts\python scripts\run_local.py`（换成 `-m` 起，端口 7793） | `/health` → `version=0.6.2 schema=20`，backend `sqlite-vec` | 约 20 秒内可访问 |
+| `scripts/smoke_test.py --base ... --token ...` | **五连全绿**：health / write / search / read / delete | 秒级 |
+
+结论：README 六行在"干净目录 + 新 venv"下**确实跑得通**，自带冒烟脚本给外部用户一个"装完先验"的动作。
+
+**注意这里仍不是"裸机"**：本机有系统 Python，验证的是"新 venv 从零装"，排除不了"系统里有编译器/Python"的影响。
+比绿色包那一步轻，但仍属"本机验证"。真要给外部用户"保证可用"的说法，还得靠那台干净机器。
+

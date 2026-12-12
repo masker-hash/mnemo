@@ -212,7 +212,10 @@ def run(store, apply: bool = True, verbose: bool = False) -> dict:
 
     ts = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
-        with open("/data/selfverify_last.json", "w", encoding="utf-8") as f:
+        # 跟库放一起，别写死 /data：Windows 上 /data 等于"当前盘符根的 \data"，会悄悄往 C 盘写文件
+        import os as _os
+        _d = _os.getenv("MNEMO_DATA_DIR") or ("/data" if _os.name != "nt" else _os.path.join(_os.getcwd(), "data"))
+        with open(_os.path.join(_d, "selfverify_last.json"), "w", encoding="utf-8") as f:
             json.dump(results, f, ensure_ascii=False, indent=1)
     except Exception:
         pass

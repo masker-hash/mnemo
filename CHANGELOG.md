@@ -8,6 +8,29 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 19）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.3 — 2026-12-12（Windows 默认路径：数据与可见性清单落到 ./data，不再写盘符根）
+
+**改了什么**：三处写死的 POSIX 绝对路径，在 Windows 上会被解释成"当前盘符根的 `\data`"：
+- `vis_filter.py`：可见性清单目录默认 `/data/vis` → Windows 用 `<MNEMO_DATA_DIR>/vis`；非 Windows 保持 `/data/vis`（NAS 行为不变）
+- `config.py`：`Settings.from_env()` 的 `data_dir` 默认 `/data` → Windows 用 `<当前目录>/data`
+- `selfverify.py`：`selfverify_last.json` 原写死 `open("/data/selfverify_last.json")` → 跟库放同目录
+
+**为什么**：在 Windows 上实测发现，同一个程序在不同盘符或不同工作目录启动，会读到**不同的库**
+（用户侧的观感就是"记忆丢了"），而且会悄悄往 C 盘根目录写清单文件。更严重的一次：
+本机 `F:\data\vis` 里留着 212 条真实 `sealed` 清单，新起的服务直接把这些清单读走了——
+这意味着"我以为是空库，实际按别人的隐私档在过滤"。
+
+**验证**：
+- `compileall` 通过、单测 21/21
+- 干净副本目录里直接导入：`VIS DIR = <cwd>\data\vis`、`DATA DIR = <cwd>\data`（不再是 `F:\data\...`）
+- 起服务后 `data/mnemo.db` 落在副本目录内，未在盘符根产生新文件
+- 线上是 Linux 容器，走 `os.name != "nt"` 分支，行为与 0.6.2 逐字节一致
+
+**没改的（同类但影响小，留给下一刀）**：`api_vis.py` 读 `/data/maint_key`、`forgetting.py` 归档目录、
+`maint_ops.py` 的 `/data/archive`、`scheduler.py` 默认参数、`questions.py` 的 `or "/data"`——
+这些在 Windows 上"读不到"表现为功能缺失（维护入口不可用），不会把数据写到错误位置，也不会读错别人的库。
+
+---
 ## 0.6.2 — 2026-12-12（同分兜底从 mem_id 换 rowid：同一查询两次结果逐字节一致）
 
 **改了什么**：两处排序的同分兜底从 `mem_id`（随机 uuid）换成 `rowid`（插入顺序）：
