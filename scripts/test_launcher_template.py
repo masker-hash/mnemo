@@ -123,6 +123,15 @@ class LauncherTemplateTest(unittest.TestCase):
         readme = _here_string(self.src, "readme")
         self.assertIn("mnemo-win64", readme, "包有顶层目录了，使用说明却没提，用户会在解压目录里迷路")
 
+    def test_readme_covers_upgrade_path(self):
+        """2026-12-14：新版本解压出来是空目录，旧记忆在旧文件夹的 data 里。
+        说明书不写这一步，用户升级后看到空库，就会以为数据丢了（或者去再建一个库）。
+        三步缺一不可：先停止服务（跑着复制会拷出坏库）、复制 data、再启动。"""
+        readme = _here_string(self.src, "readme")
+        self.assertIn("data", readme, "使用说明没讲数据在哪个文件夹")
+        self.assertRegex(readme, r"停止\.bat[\s\S]{0,400}data[\s\S]{0,400}复制",
+                         "换新版本那一段没有按「先停止 → 复制 data → 再启动」的顺序写")
+
 
 if __name__ == "__main__":
     unittest.main()
