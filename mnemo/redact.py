@@ -27,7 +27,7 @@ _LABELED = re.compile(
 )
 
 # 2026-12-12（T36）：智谱这类「32 位十六进制 . 一段 base64」的 key 形态。
-# 实测库里 `智谱 GLM-4.7-Flash key：01e28d3e…4Xv7PnTy94JdnMUT` 整条漏检，
+# 实测库里 `智谱 GLM-4.7-Flash key：00000000…aaaaaaaa` 整条漏检，
 # 因为它是"key"（英文标签，原规则只认 api_key/secret_key）+ 全角冒号 + 这种形状。
 # 这条不看标签，只看形状：32hex + "." + 10 位以上大小写混合，几乎不可能是别的东西。
 _KEY_SHAPE = re.compile(

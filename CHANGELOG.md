@@ -386,7 +386,7 @@ persona 的真实回话是零散单发。而 `/health` 的 `search` 块只看**�
      的中文脚本，而任务用 PowerShell 5.1 拉起，5.1 按 GBK 读，中文变乱码后把引号吃掉，
      直接语法错退出 1（日志从 12-08 起一行没写，就是这个原因）。加 BOM 后 5.1 跑通、返回 0；
      另写了 `tools/scan_ps51_bom.ps1` 全量扫计划任务里 5.1 启动的脚本，同类风险现为 0。
-   - `mnemo-joint-daily`：**真失败**。`F:\AI-WORK\独立记忆库\.mnemo-token` 丢了，
+   - `mnemo-joint-daily`：**真失败**。`<work>\独立记忆库\.mnemo-token` 丢了，
      `run_joint.py` 读 token 直接 FileNotFoundError（12-12 21:30 起每天如此）。补齐后跑通，
      但暴露出联调尺子的问题：基线 42/42（2026-11-30）依赖的 4 条「指路事实」
      （`pf_c4c4c332` / `pf_e4feac96` / `pf_7d679c85` / `pf_b5648326`）已在 12 月初清库时被删，
@@ -1210,7 +1210,7 @@ Windows 上 `/data` 被解释成"当前盘符根"，读不到就**静默走空�
   逐个函数验证能否读到 → **12/12 PASS**；清空环境变量后 Windows 默认落 `<cwd>/data`
 - `compileall` 通过、单测 21/21
 - 干净数据目录起服务：`data = <tmp>`、`[vis] ids loaded: sealed=0 digest=0 open=0 owner=0`、
-  `F:\data\maint_key` 与 `C:\data` 均不存在（盘符根没被写）
+  `<data>\maint_key` 与 `C:\data` 均不存在（盘符根没被写）
 
 **没改的同类项**：`verify.py`、`modelops.py`、`api_boot.py`、`expand.py` 里出现的 `/data`
 都是注释或示例文本，不读文件，保持原样。`vis_filter` 非 Windows 分支仍是 `/data/vis`
@@ -1253,12 +1253,12 @@ UPDATE extract_candidate SET status='pending' WHERE status='type_gated' AND kind
 
 **为什么**：在 Windows 上实测发现，同一个程序在不同盘符或不同工作目录启动，会读到**不同的库**
 （用户侧的观感就是"记忆丢了"），而且会悄悄往 C 盘根目录写清单文件。更严重的一次：
-本机 `F:\data\vis` 里留着 212 条真实 `sealed` 清单，新起的服务直接把这些清单读走了——
+本机 `<data>\vis` 里留着 212 条真实 `sealed` 清单，新起的服务直接把这些清单读走了——
 这意味着"我以为是空库，实际按别人的隐私档在过滤"。
 
 **验证**：
 - `compileall` 通过、单测 21/21
-- 干净副本目录里直接导入：`VIS DIR = <cwd>\data\vis`、`DATA DIR = <cwd>\data`（不再是 `F:\data\...`）
+- 干净副本目录里直接导入：`VIS DIR = <cwd>\data\vis`、`DATA DIR = <cwd>\data`（不再是 `<data>\...`）
 - 起服务后 `data/mnemo.db` 落在副本目录内，未在盘符根产生新文件
 - 线上是 Linux 容器，走 `os.name != "nt"` 分支，行为与 0.6.2 逐字节一致
 
@@ -1380,11 +1380,11 @@ UPDATE extract_candidate SET status='pending' WHERE status='type_gated' AND kind
 
 **改了什么**：隐私三档出口过滤（维护密钥 / 主人端白名单 / 响应打码中间件）从 `api.py` 搬进 `mnemo/api_vis.py`，`api.py` 757 → **642 行**（起点 2,832 行，累计 -77%）。中间件注册位置不变，仍是第四个中间件之后的那一层。
 
-**为什么单拎**：这一段本身就是事故复盘——11-27 发现"前门锁着后门开着"（只读门 7790 有三档，主口 7788 没有，豆包侧/persona/DSH 走主口能看见全库含私密档），11-28 收紧成"owner 头必须配维护密钥"。规则和复盘放在一起，后来的人不容易把口子又放开。
+**为什么单拎**：这一段本身就是事故复盘——11-27 发现"前门锁着后门开着"（只读门 7790 有三档，主口 7788 没有，某些第三方接入走主口能看见全库含私密档），11-28 收紧成"owner 头必须配维护密钥"。规则和复盘放在一起，后来的人不容易把口子又放开。
 
 **验证**：12 项请求新旧一致 —— 默认端（doubao 在白名单）、陌生端、自称 owner 无密钥（不放行）、owner 头 + 正确密钥（放行）、raw + 正确密钥（全放行）、raw + 错密钥（不放行）、检索、单条读、MCP 结果打码分支、日程打码分支、/health 非 JSON 不受影响、清单加载。中间件数 6 个不变；路由 74。
 
-**顺手处理的测试污染**：第一版比对脚本没把 `MNEMO_VIS_DIR` 指到临时目录，`vis.note_level()` 把 4 个测试 id 追加进了真实的 `F:\data\vis\owner_ids.txt`（主人清单）。已按"末尾连续 404"的判据清理掉 4 行（留 1 条存疑的，宁可多一个死 id 也不误删真条目），并备份到 `_pclab\tmp-owner_ids-backup.txt`；脚本已改成指向临时目录，复跑确认真实清单仍是 277 行。
+**顺手处理的测试污染**：第一版比对脚本没把 `MNEMO_VIS_DIR` 指到临时目录，`vis.note_level()` 把 4 个测试 id 追加进了真实的 `<data>\vis\owner_ids.txt`（主人清单）。已按"末尾连续 404"的判据清理掉 4 行（留 1 条存疑的，宁可多一个死 id 也不误删真条目），并备份到 `_pclab\tmp-owner_ids-backup.txt`；脚本已改成指向临时目录，复跑确认真实清单仍是 277 行。
 ## 0.4.2 — 2026-12-12（第十五刀：MCP 分离 + 修掉唯一的静默缺陷）
 
 **改了什么**：`POST /mcp`（JSON-RPC 主通道）与 `GET /mcp`（能力说明 / 拦 SSE）搬进 `mnemo/api_mcp.py`。`api.py` 747 → **约 730 行**。
@@ -1454,7 +1454,7 @@ UPDATE extract_candidate SET status='pending' WHERE status='type_gated' AND kind
 
 为什么单独一块：这是全站唯一能在网页上改配置的地方，也是风险差最大的一组——换语言模型只改三个字符串、立刻生效；换向量模型要删表重建。这两种操作原来挨在相邻的九行里，误点一次就是一个索引重跑。现在它们有一份自己的文件，读这一段就能看清哪些会立刻生效、哪些会重建。
 
-顺带发现的环境变量坑：`Settings.data_dir` 读的是 `MNEMO_DATA_DIR`，不是 `MNEMO_DATA`。我的临时库脚本只设了后者，于是 `data_dir` 落到默认 `/data`（Windows 上解析成 `\data`），把模型总闸写进了真实数据目录 `F:\data\llm_off`。当场删掉该文件并复原；四个冒烟/比对脚本已补上 `MNEMO_DATA_DIR`。这个坑对部署同样成立：只设 `MNEMO_DATA` 的人会发现模型开关/画像/缓存都跑进了 `/data`。
+顺带发现的环境变量坑：`Settings.data_dir` 读的是 `MNEMO_DATA_DIR`，不是 `MNEMO_DATA`。我的临时库脚本只设了后者，于是 `data_dir` 落到默认 `/data`（Windows 上解析成 `\data`），把模型总闸写进了真实数据目录 `<data>\llm_off`。当场删掉该文件并复原；四个冒烟/比对脚本已补上 `MNEMO_DATA_DIR`。这个坑对部署同样成立：只设 `MNEMO_DATA` 的人会发现模型开关/画像/缓存都跑进了 `/data`。
 
 验证：同一请求序列（读配置 → 模型清单 → 向量信息 → 重建进度 → 总闸开/关 → 空保存语言模型 → 换向量模型缺 confirm → 线上向量缺 consent → 无令牌）对 HEAD 旧实现与新实现各跑一遍，10 项响应逐字节相同（`data_dir` 做占位归一）；路由总数 74 不变；身份层 14 场景全过；回归 21/21。
 ## 0.3.4 — 2026-12-12

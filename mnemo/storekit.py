@@ -309,7 +309,7 @@ PATH_TITLE_RE = re.compile(r"[\\/][A-Za-z0-9_.\-]+[\\/][A-Za-z0-9_.\-/\\]*")
 
 # 2026-12-07（T-284）：「X 是谁」这类定义型短问句，要把主题从问句里剥出来。
 # 用途见 store 里 identity_head_boost / 标题开头加成那段注释。
-# 2026-12-11（R6）：结尾允许语气词与标点 —— 原版锚在「是谁$」，于是「某角色是谁呀」识别不出来，
+# 2026-12-11（R6）：结尾允许语气词与标点 —— 原版锚在「是谁$」，于是「某人是谁呀」识别不出来，
 # 整个身份加成不生效，答案掉到第 4（实测）。问句尾巴多个「呀/啊/呢/嘛/哈？」不该改变意图。
 _DEF_Q_RE = re.compile(
     r"^(?:请问|那|那么)?(.{2,10}?)(?:是谁|是啥|是什么人|是什么东西|是什么角色|是什么)"
@@ -855,7 +855,7 @@ def _to_dict(row) -> dict[str, Any]:
 _KEY_SHAPES = (
     re.compile(r"sk-[A-Za-z0-9_\-]{10,}"),
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{12,}"),
-    # 项目里真在用的密钥形状：mgw-dsh-NAS-xxxxxxxx、psn_ro_xxxx、mgw-xxxx
+    # 项目里真在用的密钥形状：mgw-xxxxxxxx、psn_ro_xxxx、mgw-xxxx
     re.compile(r"(?i)\b(?:sk|mgw|psn|api|tok|tkn|key)[-_][A-Za-z0-9_\-]{12,}"),
     re.compile(r"\b[0-9a-fA-F]{32,}\b"),
     re.compile(r"\b(?=[A-Za-z0-9_\-]{32,}\b)(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]+"),
@@ -917,8 +917,8 @@ def is_continuation_query(q: str) -> bool:
     if not s or len(s) > 16:
         return False
     # 2026-12-11（R6）：必须先真含一个推进词。
-    # 起因：只说"剥掉推进词后剩 ≤2 字"这一条时，「某角色」「某产品」这种两字名字也被判成推进语，
-    # 于是向量被压、cont 通道打开 —— 问「某角色」第 1 名给的是「记忆库优化待办清单（12-10 晚）」。
+    # 起因：只说"剥掉推进词后剩 ≤2 字"这一条时，「某人」「米团」这种两字名字也被判成推进语，
+    # 于是向量被压、cont 通道打开 —— 问「某人」第 1 名给的是「记忆库优化待办清单（12-10 晚）」。
     # 短问句不等于"接着做"，先看有没有那个"接着"。
     if _CONT_CUE_RE.search(s) is None:
         return False

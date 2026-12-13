@@ -132,7 +132,7 @@ def _clean_list(raw: str | None, limit: int = 12) -> list[str]:
             continue
         if s.count(".") >= 1 and not any("\u4e00" <= c <= "\u9fff" for c in s):
             continue
-        # 纯数字（年份、端口、C:\Users\somebody 的目录号）和内部可见性标记，
+        # 纯数字（年份、端口、C:\path\to\user 的目录号）和内部可见性标记，
         # 对检索没有区分度，写进索引只会让每条都互相命中
         if s.isdigit():
             continue

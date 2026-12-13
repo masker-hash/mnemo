@@ -149,7 +149,7 @@ DEFAULT_POLICY: dict[str, object] = {
     "extract.queue_promote": 1,
     "extract.queue_promote_limit": 5,
     # 2026-12-12（第32层）：抽取只认主人自己的话。qq 群/私聊对象说的话
-    # 一旦入队就会被抽成"主人的事实"（实测 32 条候选、2 条进库，内容涉及某角色那条链）。
+    # 一旦入队就会被抽成"主人的事实"（实测 32 条候选、2 条进库，内容涉及某人那条链）。
     # 设 0 退回"凡是白板都抽"，只在明确要分析别人对话时才这么开。
     "extract.queue_owner_only": 1,
     "extract.owner_only": 1,

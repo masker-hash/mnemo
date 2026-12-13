@@ -240,7 +240,7 @@ models/
 ## 多端接入：哪些现成、哪些没有
 
 先说清楚**这个仓里只有记忆库**，不包含人格/情绪那一套。人格程序是另一个独立部署的东西，
-它把记忆抒发到本库的 `persona` 分区（见下），本库不生成情绪、不做性格判定。
+它的内容可以写进一个专用的 scope 分区；本库不生成情绪、不做性格判定。
 
 | 入口 | 状态 | 怎么用 |
 | --- | --- | --- |
@@ -255,7 +255,7 @@ models/
 | 各客户端的现成配置文件 | **现成** | 见 [`examples/`](examples/)：Claude Desktop / Cursor / Cherry Studio 的整份配置，改地址和令牌即可 |
 | SDK（Python/JS/Go） | **没有** | 直接用 HTTP。SDK 会把版本维护变成负债，也会诱导人绕开 `/v1/inject` 的门槛逻辑 |
 | OpenAI 兼容层 | **没有** | 本库不是聊天接口，不打算做。伪装成 `chat/completions` 会让"模型回答"和"库里捞出来的旧话"分不清 |
-| SSE 服务端推送 | **没有**（`GET /mcp` 返回 405） | 客户端退回纯 POST 即可。真要推用 webhook（`PERSONA_NOTIFY_URL` 就是这么做的），不用养长连接 |
+| SSE 服务端推送 | **没有**（`GET /mcp` 返回 405） | 客户端退回纯 POST 即可。真要推用 webhook（自建 webhook 即可），不用养长连接 |
 | 移动端 App | **没有** | 手机浏览器直接用面板与星图，`copyCmd()` 已兜住局域网 http 下剪贴板不可用的坑 |
 
 > **MCP 为什么只有 5 个工具？** 不是漏做。2026-12-07（T-303）主动从模型侧撤下 8 个：
@@ -269,7 +269,6 @@ models/
 ```json
 {"tokens": [
   {"token": "给手机用的32位", "name": "phone", "scope": "default", "read": true, "write": false},
-  {"token": "给人格程序用的", "name": "persona", "scope": "persona", "read": true, "write": true},
   {"token": "只读全库", "name": "readonly", "read": true, "full": false}
 ]}
 ```
@@ -285,13 +284,6 @@ models/
 }}}
 ```
 
-**人格/情绪程序怎么接**：给它一枚 `scope=persona` 的 ACL 令牌，它的观察与自述写进 `persona` 分区。
-这个分区在检索排序里不打时近折扣（`EXEMPT_SCOPES` 里有 `persona`），群聊与陌生端也看不到它；
-但**遗忘轮次里的"恒满分、无条件免疫"只给 `owner`**，所以写成人格条目、内容是"关于主人的事"，长期不动照样会淡出
-（2026-12-07 T-404 踩过：22 条主人画像写在 persona 域，一路掉到归档线以下）。
-换句话说——**人格是它自己的事，记忆库只负责记住它说过什么、以及不把它说给陌生人**。
-
-逐步接法（令牌、分区、告警、脱敏四件事，含 9 条验证命令）见 [`docs/persona.md`](docs/persona.md)。
 
 
 ## 关键设计（以及为什么这么选）
@@ -333,7 +325,7 @@ mnemo/            服务本体（REST + MCP + 调度器 + 检索/写入/遗忘/�
 scripts/          fetch_model.py / quantize_model.py / gen_token.py / smoke_test.py / run_local.py；`scripts/ops/` 是运维四件套（体检 / 拍快照 / 还原 / 冷层），怎么跑见 `docs/ops-tools.md`
 examples/         Claude Desktop / Cursor / Cherry Studio 的现成配置，以及分端令牌模板
 .github/workflows/ci.yml   CI：3.10 / 3.12 两档从零装依赖、起服务、跑冒烟五连
-docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）、persona.md（人格程序接入）、forgetting.md（冷层与为什么不删）、ops-tools.md（运维脚本怎么用）、ops-policy.md（策略键全景）、naming-map.md（同名不同义的对照）
+docs/             deploy.md（PC 与 NAS 怎么装、怎么备份迁移）、architecture.md（设计细节）、evaluation.md（评测契约）、forgetting.md（冷层与为什么不删）、ops-tools.md（运维脚本怎么用）、ops-policy.md（策略键全景）、naming-map.md（同名不同义的对照）
 data/             运行时生成：mnemo.db + 配置小文件（不进 git）
 models/           向量模型（不进 git）
 logs/             日志（不进 git）
@@ -361,7 +353,6 @@ logs/             日志（不进 git）
 项目从哪来、借鉴了什么、和哪些同名项目做过比对，同样在 `docs/provenance.md`。
 
 一句话版本：**代码随便用，文字署名用，名字换一个，分数别乱说。**
-
 
 
 

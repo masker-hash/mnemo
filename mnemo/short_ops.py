@@ -87,7 +87,7 @@ class ShortMixin:
         _enq_sids: list[str] = []
         # 第32层补丁（2026-12-12 傍晚）：只有主人自己的话才入队。
         # 病灶：qq-group 的群聊被入队后抽出 32 条候选、2 条当场进库，
-        # 内容是别人（另一个角色/某角色）在群里说的话——跨链泄露，必须按 talker 收口。
+        # 内容是别人（对方/某人）在群里说的话——跨链泄露，必须按 talker 收口。
         # 关掉这个开关（extract.queue_owner_only=0）会退回"凡是白板都抽"的旧行为。
         try:
             _enq_owner_only = float(self.db.policy().get("extract.queue_owner_only", 1) or 0) > 0

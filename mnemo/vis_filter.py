@@ -40,7 +40,7 @@ from .config import data_root
 # 可见性清单目录。
 # 老写法是 `os.environ.get("MNEMO_VIS_DIR", "/data/vis")`：在 Linux/NAS 上没问题（容器里就是 /data/vis），
 # 但在 Windows 上 `/data/vis` 会被解释成"当前盘符根的 \data\vis"，于是出现两个毛病：
-#   1) 读到了机器上残留的同名目录（本次实测：F:\data\vis 里有 212 条真实 sealed 清单，新起的服务直接把它读走了）；
+#   1) 读到了机器上残留的同名目录（本次实测：<data>\vis 里有 212 条真实 sealed 清单，新起的服务直接把它读走了）；
 #   2) 写清单时悄悄写进盘符根，用户根本不知道数据在哪。
 # 现在按平台分开：非 Windows 保持 /data/vis（不改变 NAS 行为），Windows 用 <数据目录>/vis，
 # 数据目录跟 MNEMO_DATA_DIR 一致（默认 ./data），这样"库"和"清单"永远在同一处。
