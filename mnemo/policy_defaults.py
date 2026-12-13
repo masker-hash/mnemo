@@ -17,7 +17,7 @@
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
 # ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
-# 共 209 键、135 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+# 共 216 键、137 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
 # （2026-12-13：0.6.49 删 state_seen.keep_days；0.6.50 删 large_pool / large_weight。）
 #   extract                 28 键   extract.utility_judge … extract.promote_kinds
 #   profile                 13 键   profile.mode … profile.extract_min_chars
@@ -31,10 +31,11 @@ from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_ki
 #   ingest                   3 键   ingest.enabled … ingest.chunk_max
 #   short                    3 键   short.archive_days … short.capacity
 #   dedupe                   2 键   dedupe.exact_always … dedupe.num_guard
+#   absent                   6 键   absent.cache_ttl … absent_mode（0.6.55 加）
 #   judge                    2 键   judge.model … judge.timeout_ms
 #   trace                    2 键   trace.keep_days … trace.keep_rows
-#   ---- 只有一个键的前缀（124 个）----
-#   autocap_weight, ban_q_title_boost, channel_gate, channel_limit, channel_weights, channels
+#   ---- 只有一个键的前缀（122 个）----
+#   absent_mode, autocap_weight, ban_q_title_boost, channel_gate, channel_limit, channel_weights, channels
 #   chunk_parent_cap, chunk_recall_top, chunk_recall_weight, chunk_weight, core_risk_alert_n, core_risk_days
 #   coverage_boost, date_title_boost, debug, diary_cap, diary_date_scope, diary_intent_boost
 #   diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w, eval_meta_penalty, event_short_penalty, evict_batch
@@ -536,6 +537,22 @@ DEFAULT_POLICY: dict[str, object] = {
     "sim.short_dedup_minutes": 10,
     "sim.triage_dup": 0.82,
     "stale_weight": 0.55,
+    # 2026-12-13（0.6.55）：缺席判定（库敢说「这条我没有」）—— 见 mnemo/absent.py 模块注释。
+    # absent_mode：0 关 / 1 影子（只记结论不动内容）/ 2 开（判缺席就清空注入并明说）。
+    #   默认 0 的理由：判缺席会让真题注入也变空（96 道实测 3/82），是产品行为；
+    #   且灰区复核要调一次模型、每题多 1.7~2.9 秒。开不开由人定，开只改这一键。
+    # absent.hard_sim / absent.gray_hi：段 1 的两端直判（<0.45 缺席，>0.62 在场）；
+    #   这两个数是拿 96 道题在那份夹具上量的，换库要重新量——绝对分不可迁移是硬结论
+    #   （同一套阈值搬到一万五千条的真库上误标 37%，记忆 mem_ff79664825354de0）。
+    # absent.stage2：灰区要不要调模型复核；0 = 只留段 1（零调用、零延迟，假题拒 6/14）。
+    # absent.model 留空 = 跟 judge.model 走；absent.timeout_ms 留 0 = 跟 judge.timeout_ms。
+    "absent_mode": 0,
+    "absent.hard_sim": 0.45,
+    "absent.gray_hi": 0.62,
+    "absent.stage2": 1,
+    "absent.model": "",
+    "absent.timeout_ms": 0,
+    "absent.cache_ttl": 600,
     "term.enabled": "True",
     "term.max_hits": "40",
     "term.max_rows": "12",

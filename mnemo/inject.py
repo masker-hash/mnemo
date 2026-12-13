@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 from typing import Any
 from dataclasses import dataclass, field
 
@@ -1296,6 +1297,27 @@ def _budget_fit(store, query, res, picked, total, out, cap_chars, floor, _fallba
             out["low_conf_reject"] = round(_rtop, 3)
             out["reason"] = "第一条不够像（余弦 %.3f < %.3f），按置信档拒答" % (_rtop, _rthr)
             picked = []
+    # 2026-12-13（0.6.55）：缺席判定（两段）—— 让库敢说「这条我没有」。
+    # 与上面 `inject_reject_low` 的分工：那一档只用一条绝对余弦卡（0.30 实测假题拦 9/14、
+    # 真题误伤 4/82，且同一套阈值搬到真库误标 37%），分数本身分不开真假，所以这里
+    # 换成分段裁决：段 1 用硬分直判两端（<0.45 缺席 0 误伤、>0.62 在场），中间灰区交
+    # 判官模型看内容（96 道实测：判 absent 时假题拒 13/14、真题误拒 4/82）。
+    # 模式见 absent.py 模块注释：0 关 / 1 影子（只记不动）/ 2 开。
+    try:
+        _amode = int(store.db.policy().get("absent_mode", 0) or 0)
+    except Exception:
+        _amode = 0
+    if _amode > 0 and picked:
+        from .absent import evaluate as _absent_eval
+        _t_ab = time.time()
+        _d = _absent_eval(store, query, res.get("results") or [])
+        _d["ms"] = int((time.time() - _t_ab) * 1000)
+        out["absent"] = _d
+        if _amode >= 2 and _d.get("verdict") == "absent":
+            _d["rejected"] = True
+            out["reason"] = "缺席判定（段%s）：%s" % (_d.get("stage"), _d.get("why") or "absent")
+            picked = []
+            total = 0
     return picked, total
 
 
@@ -1607,8 +1629,9 @@ def build(store, query: str, max_n: int = DEFAULT_MAX_N, floor: float = DEFAULT_
     out["rule_rescue"] = _rule_rescue
     out["skipped_agg"] = skipped_agg
     if not picked:
-        # 置信档拒答已经写过原因（「第一条不够像…」），别拿通用文案盖掉它。
-        if not out.get("low_conf_reject"):
+        # 置信档拒答已经写过原因（「第一条不够像…」），别拿通用文案盖掉它；
+        # 0.6.55 的缺席判定同理，它写的「缺席判定（段2）：…」更能说明问题。
+        if not out.get("low_conf_reject") and not (out.get("absent") or {}).get("rejected"):
             out["reason"] = "过了门但没有够像的记忆"
     # 2026-12-04（W1-#064）：把 trace_id 交回调用方。
     # 之前 inject 从不建 recall_trace（只有 /v1/recall 与 /v1/search 建），
@@ -1718,6 +1741,15 @@ def render(result: dict[str, Any]) -> str:
             t = _clean_title(n.get("title")) or "（无标题）"
             lines.append("%d. %s" % (i, t))
             lines.append("   " + (n.get("snippet") or "").replace("\n", " "))
+    # 2026-12-13（0.6.55）：缺席判定的出口。判了缺席就必须明说，否则调用方拿不到任何
+    # 记忆时会自己编一个 —— 「库敢说自己没有」的价值一半在这里，不在 count=0。
+    _ab = result.get("absent") or {}
+    if _ab.get("rejected"):
+        if lines:
+            lines.append("")
+        lines.append("【记忆库：没有相关记录】上面这段问题在记忆库里查不到（%s，段%s）。"
+                     "回答时直接说「库里没记过这件事」，不要拿别的片段硬凑，也不要自己推测。"
+                     % (_ab.get("why") or "缺席判定", _ab.get("stage", "?")))
     return "\n".join(lines)
 
 

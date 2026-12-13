@@ -189,6 +189,7 @@ tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的
 | 规矩救回 | `policy.inject_rule_rescue`（默认 1） | 规矩题按二元组重合救回低分规矩条，配额另计 |
 | 单条正文 | `policy.inject_body_ratio`（0.16） | 正文截 180~620 字；表格类按 0.95 截 300~900 字 |
 | 尾门（可选） | `policy.inject_reject_low`（默认 0）+ `search.reject_sim`（0.515） | 开时若首条 sim 低于阈值，整段拒答并写 reason |
+| 缺席判定（0.6.55） | `policy.absent_mode`（0 关 / 1 影子 / 2 开）+ `absent.hard_sim`/`absent.gray_hi`/`absent.stage2` | 段 1 用硬分直判两端（<0.45 缺席、>0.62 在场），灰区调模型复核；判缺席则清空注入并让 render 明说「库里没有」（见 `docs/absent-mode.md`） |
 | fallback | 门未命中 | 只记账，不再砍配额（2026-12-04 起） |
 
 **顺序是语义**：门 → 检索 → 逐条挑（scope/ratio/note/rule 四类跳过计数）→ 字数预算 → 尾门 → 记账。

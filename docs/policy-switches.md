@@ -21,6 +21,15 @@
 判据只认线上值：`python _pclab\tools\policy_closed_list.py`（读线上导出的 policy JSON）会直接列出全部关闭键，
 本机 2026-12-13 跑出来正好 15 个，与下面第二节一一对得上。
 
+## 〇·二、0.6.55 新加的七个键（缺席判定）
+
+`absent_mode` / `absent.hard_sim` / `absent.gray_hi` / `absent.stage2` / `absent.model` /
+`absent.timeout_ms` / `absent.cache_ttl`，全部已登记进 `policy_defaults.py`（216 键）。
+线上老库不会被自动补值，只在被读到时走默认值；`absent_mode` 默认 0（关），所以**上线本身不改变行为**。
+要开就 `PUT /v1/policy/absent_mode?value=2`，回滚 `value=0`。口径与实测数字见 `docs/absent-mode.md`。
+两个阈值（0.45 / 0.62）是在 118 条夹具上量的，换库必须重新量——绝对分不可迁移这条结论
+（真库误标 37%）就在同一份文档里。
+
 ## 一、先跑工具，别手抄清单
 
 ```
