@@ -511,6 +511,12 @@ body.dark .st-val{color:#b7c0d4}
       <h2>向量模型</h2>
       <p class="hint">只能换<b>本机目录里已经有的</b>模型（要求：有 config.json、有 .onnx、有 tokenizer.json）。
         维度变了就必须删表重建并全库重编码——按钮上会写清楚预计要多久。</p>
+      <p class="hint" style="margin-top:6px;padding:8px 10px;border-left:3px solid var(--ok)">
+        <b>为什么默认是 bge-small-zh-v1.5：不是它最强，是它在这台机器上最划算。</b>
+        512 维、22.9 MB，四核 CPU 上单条约 8 ms，整页检索热态 300–500 ms。中文短句的召回质量与 large 档
+        的差距，在我们自己的四把尺子上落在噪声区（题库 60/62、留出 43/58）。只有当你确实觉得
+        “换个说法就搜不到”，才值得换 large——代价是体积 13 倍、内存 3–4 倍、速度慢 3–5 倍，还要删表重建。
+      </p>
       <div class="tablewrap" style="max-height:320px">
         <table><thead><tr><th>模型</th><th style="width:70px">维度</th><th style="width:86px">体积</th>
           <th>状态</th><th style="width:110px">操作</th></tr></thead>
@@ -1861,12 +1867,21 @@ function mRenderEmb(){
       <span class="mono">${esc(e.model_dir)}</span>，再点"重新扫描"。</td></tr>`;
     return;
   }
+  function mEmbNote(n){
+    const s = String(n || "").toLowerCase();
+    if (s.includes("bge-small")) return "中文短句日常检索首选：小、快、省内存；长句和近义改写上略逊 large。";
+    if (s.includes("bge-large")) return "中文质量最高：同一句话换个说法也更容易搜到；312 MB 盘 + 3–4 倍内存，这台 NAS 上会明显变慢。";
+    if (s.includes("minilm") || s.includes("multilingual")) return "多语言：中英混排、外语笔记用它；纯中文语义比 bge 两档弱，体积与速度居中。";
+    return "";
+  }
   body.innerHTML = e.candidates.map((c, i) => {
     const compatible = c.dim === e.db_dim;
     const isCur = !!c.is_current;
     const est = Math.max(1, Math.round(e.total_rows * 8 / 1000 / 60));   // 每条约 8ms（4 核实测）
     return `<tr>
-      <td><b>${esc(c.name)}</b><div class="small muted mono">${esc(c.dir)}</div></td>
+      <td><b>${esc(c.name)}</b><div class="small muted mono">${esc(c.dir)}</div>${
+        mEmbNote(c.name) ? `<div class="small muted" style="margin-top:3px;max-width:52ch">${esc(mEmbNote(c.name))}</div>` : ""
+      }</td>
       <td>${c.dim}</td><td>${c.size_mb} MB</td>
       <td>${isCur ? '<span style="color:var(--ok)">正在用</span>'
             : compatible ? "维度相同，重编码即可" :
