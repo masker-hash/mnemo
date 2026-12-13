@@ -256,6 +256,13 @@ python scripts/run_local.py --data /你的备份位置/data
 - ZIP 的 SHA256：`a57d695f973f64c4c5b4a22c4e767404f84318dad6c855bafe729e6c1da40899`
 - 对应代码版本：`719b5c2`（0.6.2）
 
+**2026-12-14 更新（瘦身 + 启动器收口）**：包从 **96.9 MB 降到 74.3 MB**、文件数从 3792 降到约 2700。
+砍掉的全是运行时用不到的东西：`jieba\analyse` / `jieba\posseg` / `jieba\lac_small`（只做分词，
+TF-IDF 词表、词性、字向量一个都不用，29 MB）、`pip` / `setuptools` / `_distutils_hack`（包内不再装任何东西，
+8.6 MB）、`hf_xet`（只在从 HuggingFace 下载模型时用，绿色包模型已预置，9.7 MB）。
+打包脚本在删完之后**必须**用包内 python 跑一次 `import ... + jieba.lcut('记忆库检索提速方案')` 自检，
+自检不过就当场中止，不留半成品包。启动器这一侧的验收场景见 README（端口冲突、已在运行、停止脚本）。
+
 **还没验的一步**：把这个 ZIP 拷到一台**从没装过 Python 的 Windows** 上，解压、双击 `启动.bat`。
 这一步只能在干净机器上验（本机装了 Python，无法排除"借了系统 Python"的可能）。
 所以当前结论只到"包内自检通过"，对外口径应写"Windows 绿色包，解压双击"，不写"已在裸机验证"。

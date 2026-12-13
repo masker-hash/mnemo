@@ -1,0 +1,95 @@
+"""盯住绿色包的两个 .bat 模板，防止"改的时候一脚踩回坑里"。
+
+为什么要有这个测试：`启动.bat` / `停止.bat` 是 cmd 脚本，仓库里的单测碰不到它们，
+只能在真机上双击验。历史上踩过的坑（都在这里加断言）：
+
+1. 括号块里 `echo (文字)` —— 半角右括号会提前关掉整个 `( )` 块，
+   诊断报告只落半截，头部全跑到屏幕上（2026-12-14 实测）。
+2. 端口判据只匹配 `:7788 ` —— 本机连出去、对端 7788 的 TIME_WAIT 行也会命中，
+   于是误判"本地被占"，白白换端口（2026-12-14 实测）。
+3. 服务输出没有落盘 —— 起不来时诊断报告里"启动日志尾"永远是空的。
+4. bat 是 GBK(936) 读的 —— 模板里不能出现 GBK 编不了的字符（比如某些表情、生僻字）。
+
+判据故意写得"笨"：只断言必须存在的关键片段 + 一条真正能咬人的启发式
+（echo 行带半角括号）。宁可粗糙，也要能在改坏时报红。
+"""
+from __future__ import annotations
+
+import pathlib
+import re
+import unittest
+
+REPO = pathlib.Path(__file__).resolve().parents[1]
+PKG_SCRIPT = REPO / "打包绿色版.ps1"
+
+
+def _here_string(text: str, var: str) -> str:
+    """取出 PowerShell 里 `$var = @'` ... `'@` 的单引号 here-string 内容。"""
+    start = re.search(r"\$%s\s*=\s*@'\r?\n" % re.escape(var), text)
+    if not start:
+        raise AssertionError(f"打包脚本里找不到 ${var} 的 here-string")
+    end = text.find("\n'@", start.end())
+    if end < 0:
+        raise AssertionError(f"${var} 的 here-string 没有结束")
+    return text[start.end():end]
+
+
+class LauncherTemplateTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        if not PKG_SCRIPT.exists():
+            raise unittest.SkipTest("没有 打包绿色版.ps1（不在主仓里跑？）")
+        cls.src = PKG_SCRIPT.read_text(encoding="utf-8")
+        cls.start = _here_string(cls.src, "bat")
+        cls.stop = _here_string(cls.src, "stop")
+
+    # ---------- 坑 1：echo 行里不能有半角括号 ----------
+    def test_echo_no_halfwidth_parens(self):
+        bad = []
+        for line in self.start.splitlines():
+            s = line.strip()
+            if not s.lower().startswith("echo"):
+                continue
+            # `echo.`、空行不算；真正要拦的是 "echo (文字)" 这种
+            if "(" in s or ")" in s:
+                bad.append(s)
+        self.assertEqual(bad, [], "echo 行里出现半角括号，会提前闭合 cmd 的 ( ) 块：\n" + "\n".join(bad))
+
+    # ---------- 坑 2：端口判据必须带 LISTENING ----------
+    def test_port_probe_requires_listening(self):
+        self.assertIn("LISTENING", self.start, "端口扫描丢了 LISTENING 判据，会被远端 TIME_WAIT 骗")
+        # 出现端口扫描的地方必须紧跟一句 LISTENING 过滤
+        self.assertRegex(
+            self.start,
+            r'findstr /C:":%%P "[\s\S]{0,200}?LISTENING',
+            "端口扫描的 findstr 后面没有 LISTENING 过滤",
+        )
+    # ---------- 坑 3：服务输出要落盘 ----------
+    def test_server_output_persisted(self):
+        self.assertIn(r"logs\server.log", self.start, "服务输出没重定向到 logs\\server.log，起不来时无话可说")
+        self.assertIn("诊断报告.txt", self.start)
+
+    # ---------- 停止脚本的安全线 ----------
+    def test_stop_is_conservative(self):
+        self.assertIn("logs\\port.txt", self.stop, "停止脚本没有按 port.txt 找端口，可能停错东西")
+        self.assertIn("IMAGENAME eq python.exe", self.stop, "停止脚本丢了 python.exe 安全线")
+        self.assertIn("taskkill", self.stop)
+
+    # ---------- 坑 4：必须能用 GBK 写出去 ----------
+    def test_templates_encodable_as_gbk(self):
+        for name, body in (("启动.bat", self.start), ("停止.bat", self.stop)):
+            try:
+                body.encode("gbk")
+            except UnicodeEncodeError as e:
+                # 报告具体是哪个字符，改的时候一眼能看见
+                ch = body[e.start:e.start + 1]
+                self.fail(f"{name} 里有 GBK 编不了的字符 {ch!r}（U+{ord(ch):04X}）")
+
+    # ---------- 运行时的"已运行"识别不能只在 7788 ----------
+    def test_already_running_checks_port_txt(self):
+        self.assertIn("logs\\port.txt", self.start, "启动器只探 7788，换过端口后就会起重复实例")
+        self.assertIn("RUNP", self.start)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -225,6 +225,47 @@ foreach ($j in @("bench_site\results\_tmp", "bench_site\results\.cache")) {
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
 }
 
+# ---------- 2b. 瘦身 ----------
+# 2026-12-14：226MB 的包里有一大块运行时根本用不到，白占下载和解压时间（3792 个文件）：
+#   jieba\analyse / jieba\posseg / jieba\lac_small：我们只用 jieba 分词
+#       （mnemo\text.py 里就是 import jieba 之后 lcut），TF-IDF 词表、词性标注、
+#       字向量三个附件都用不到 —— 29MB / 43 个文件
+#   pip / setuptools / _distutils_hack：绿色包里不需要再 pip install 任何东西 —— 8.6MB / 828 文件
+#   hf_xet：只在"从 HuggingFace 下载模型"时用到，绿色包模型已预置在 models\ —— 9.7MB
+# 删完立刻用包内 python 做一次运行自检（还真的切一句中文），删坏了当场就失败，不会等到用户双击。
+$trimList = @(
+    "Lib\site-packages\jieba\analyse",
+    "Lib\site-packages\jieba\posseg",
+    "Lib\site-packages\jieba\lac_small",
+    "Lib\site-packages\pip",
+    "Lib\site-packages\setuptools",
+    "Lib\site-packages\_distutils_hack",
+    # 2026-12-14：setuptools 被删掉后，它留下的这个 .pth 每次启动都在 site 里
+    # import 一次 _distutils_hack，于是 python 一启动就往 stderr 打一段
+    # ModuleNotFoundError（自检就是这么抓出来的）。这个 shim 对运行毫无用处，一并删掉。
+    "Lib\site-packages\distutils-precedence.pth",
+    "Lib\site-packages\hf_xet"
+)
+$beforeMB = 0
+foreach ($t in $trimList) {
+    $p = Join-Path (Join-Path $pkg "runtime") $t
+    if (Test-Path $p) {
+        if (Test-Path $p -PathType Container) {
+            $beforeMB += ((Get-ChildItem $p -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum / 1MB)
+            Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue
+        } else {
+            $beforeMB += ((Get-Item $p).Length / 1MB)
+            Remove-Item $p -Force -ErrorAction SilentlyContinue
+        }
+    }
+}
+$chk = & (Join-Path $pkg "runtime\python.exe") -c "import fastapi,uvicorn,numpy,onnxruntime,tokenizers,jieba,sqlite_vec;print('ok', '/'.join(jieba.lcut('记忆库检索提速方案')))" 2>&1
+# 注意：$chk 是"行数组"，对数组用 -notmatch 会返回"所有不匹配的行"（恒为真）。
+# 要先拼成一段字符串再判断，否则自检永远报失败。
+$chkText = ($chk -join "`n")
+if ($LASTEXITCODE -ne 0 -or $chkText -notmatch 'ok\s') { Say "瘦身后运行自检失败，打包中止："; Say $chkText; exit 1 }
+Say ("  瘦身完成：少 {0:N1} MB（自检 {1}）" -f $beforeMB, (($chkText -split "`n" | Where-Object { $_ -match '^ok ' }) -join ' '))
+
 # ---------- 3. 启动器 ----------
 Step "3/6" "写启动器与说明"
 $bat = @'
@@ -289,7 +330,7 @@ exit /b 0
 :ports
 rem 2026-12-14：**只认"本地在监听"**。原来只找 `:7788 ` 这个字符串，结果我这台机器
 rem 只要跟 NAS 上的记忆库有一条 TIME_WAIT / ESTABLISHED 连接（形如
-rem `TCP 100.124.13.32:11979  100.73.165.12:7788  TIME_WAIT`），就以为本地 7788 被占了，
+rem `TCP 100.64.0.10:11979  100.64.0.10:7788  TIME_WAIT`），就以为本地 7788 被占了，
 rem 于是一路跳到 7794——服务其实完全能起在 7788。判据必须是"这一行带 LISTENING"。
 rem 括号块里不能用管道（老坑），所以先落文件、再两次 findstr。
 netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
@@ -528,6 +569,7 @@ $lines = @(
     "Python    : 3.13.7 embeddable",
     "依赖      : $($PKGS -join ', ')",
     "模型      : bge-small-zh-v1.5 int8",
+    "已瘦身    : 去掉 jieba 的 analyse/posseg/lac_small、pip/setuptools、hf_xet（运行时用不到）",
     "打包脚本  : 打包绿色版.ps1"
 )
 [System.IO.File]::WriteAllText($verFile, ($lines -join "`r`n") + "`r`n", [System.Text.Encoding]::GetEncoding(936))
