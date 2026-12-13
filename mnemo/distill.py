@@ -15,6 +15,9 @@ import re
 import urllib.request
 from typing import Any
 
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited
+
 log = logging.getLogger("mnemo.distill")
 
 # 候选只取"人说的话"：日记/事件/自由记录。技术文档和外部笔记不参与（那是 doc_chunk/ext 的活）。
@@ -74,23 +77,21 @@ class Distiller:
     def _ask(self, text: str) -> list[dict[str, Any]]:
         if not (self.s.llm_url and self.s.llm_model) or self._dead:
             return []
-        url = self.s.llm_url.rstrip("/")
-        if not url.endswith("/chat/completions"):
-            url += "/chat/completions"
-        body = json.dumps({
-            "model": self.s.llm_model,
-            "messages": [{"role": "user", "content": PROMPT + text[:1200]}],
-            "temperature": 0.1,
-            "max_tokens": 500,
-        }).encode("utf-8")
-        req = urllib.request.Request(url, data=body, method="POST")
-        req.add_header("Content-Type", "application/json")
-        if self.s.llm_key:
-            req.add_header("Authorization", "Bearer " + self.s.llm_key)
+        # 2026-12-14：走 llmfallback（冷却闸 + 429/503 换候选模型）。
+        # 原来这里是裸 urlopen + `except Exception: self._dead = True`：
+        # 线上一次 429 就把整轮提炼判死（进程内不再提炼），日志只留一行
+        # `distill llm failed: HTTP Error 429`。限流是临时状态，不该当死亡。
         try:
-            with urllib.request.urlopen(req, timeout=45) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
+            data = llm_post(self.s, {
+                "model": self.s.llm_model,
+                "messages": [{"role": "user", "content": PROMPT + text[:1200]}],
+                "temperature": 0.1,
+                "max_tokens": 500,
+            }, timeout=45)
             raw = (data["choices"][0]["message"]["content"] or "").strip()
+        except RateLimited as exc:
+            log.info("distill 跳过（模型限流，不改死亡状态）：%s", exc)
+            return []
         except Exception as exc:
             log.warning("distill llm failed: %s", exc)
             self._dead = True

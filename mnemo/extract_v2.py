@@ -31,8 +31,8 @@ import urllib.request
 import uuid
 from typing import Any
 
-from .ratelimit import (RateLimited, guard, note as rl_note, remaining as rl_remaining,
-                        retry_after_seconds)
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited, remaining as rl_remaining
 
 log = logging.getLogger("mnemo.extract_v2")
 
@@ -162,8 +162,6 @@ def _llm(settings, prompt: str, text: str, max_tokens: int = 1200,
     url = (getattr(settings, "llm_url", "") or "").rstrip("/")
     if not url or not getattr(settings, "llm_model", ""):
         raise RuntimeError("没有配置 LLM（llm_url / llm_model 为空）")
-    # 2026-12-14：冷却期内不打网络（线上 429 会连成一片，见 mnemo/ratelimit.py 的说明）
-    guard()
     payload = {
         "model": settings.llm_model,
         "temperature": 0,
@@ -173,33 +171,16 @@ def _llm(settings, prompt: str, text: str, max_tokens: int = 1200,
             {"role": "user", "content": prompt + "\n\n=== 会话开始 ===\n" + text + "\n=== 会话结束 ==="},
         ],
     }
-    req = urllib.request.Request(
-        url + "/chat/completions",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json",
-                 "Authorization": "Bearer %s" % settings.llm_key if getattr(settings, "llm_key", "") else ""},
-        method="POST",
-    )
+    # 2026-12-14：请求交给 llmfallback.post —— 它负责冷却闸（冷却期内不打网络）、
+    # 429/503 时按 /data/llm_models.json 里的候选模型换一个继续，全部被限流才抛 RateLimited。
     t0 = time.time()
     last = None
     for attempt in (1, 2):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8", "replace"))
+            body = llm_post(settings, payload, timeout=timeout)
             break
-        except urllib.error.HTTPError as exc:
-            # 429/503 是「让对方喘口气」，不是这条数据有问题：记住冷却时间，
-            # 交给调用方在批次层面停下，既不重试、也不算一次失败。
-            if exc.code in (429, 503):
-                sec = retry_after_seconds(getattr(exc, "headers", None))
-                rl_note(sec)
-                raise RateLimited("模型端返回 %s，冷却 %.1f 秒" % (exc.code, sec)) from exc
-            last = exc
-            if attempt == 1:
-                log.info("llm 第 1 次失败（%s），重试", type(exc).__name__)
-                time.sleep(1.0)
-                continue
-            raise last
+        except RateLimited:
+            raise
         except Exception as exc:
             last = exc
             if attempt == 1:

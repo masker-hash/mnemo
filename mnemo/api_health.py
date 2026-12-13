@@ -23,6 +23,7 @@ from typing import Any
 from fastapi import Depends
 
 from . import ratelimit as _rl
+from . import profile_backlog as _bl
 
 log = logging.getLogger("mnemo.api_health")
 
@@ -106,4 +107,7 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             # 模型端限流冷却还剩几秒。>0 时抽取/画像都会跳过（不打网络），
             # 这个数一直在涨说明模型网关那边被打满了，别去改本地代码。
             "llm_cooldown_s": round(_rl.remaining(), 1),
+            # 事实补抽待办积压：写路径上抽失败（多数是限流）的记忆条数。
+            # 冷却过后后台会一条条补；这个数长期不降说明模型一直打不通。
+            "profile_backlog": _bl.count(st.db),
         }

@@ -280,7 +280,14 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
             try:
                 facts = mprofile.extract_facts(self.s, content)
             except Exception as exc:
+                # 2026-12-14：抽不成（限流/超时/别的）不能就这样算了——队列那边还有行可捡，
+                # 这条记忆一旦这里放弃就永远没有事实。记进补抽待办，后台冷却后重试。
                 log.info("profile extract skipped: %s", exc)
+                try:
+                    from .profile_backlog import mark as _mark_backlog
+                    _mark_backlog(self.db, mid, str(exc)[:120])
+                except Exception as me:  # noqa: BLE001
+                    log.info("backlog mark failed: %s", me)
                 return
             if shadow:
                 # 影子模式：只留证据，不动事实表。要转正就看这份日文件里

@@ -130,5 +130,77 @@ class LlmPathTest(unittest.TestCase):
         self.assertIn("error", res2, "解冻后没走到查表那一步")
 
 
+class FallbackTest(unittest.TestCase):
+    """降级链：主模型 429 时换 /data/llm_models.json 里的候选，全部被限流才记冷却。"""
+
+    def setUp(self):
+        rl.reset()
+        from mnemo import extract_v2, llmfallback
+        self.ev = extract_v2
+        self.lf = llmfallback
+        self.orig = extract_v2.urllib.request.urlopen
+        self.lf._CACHE.clear()
+        self.tmp = Path(tempfile.mkdtemp(prefix="mnemo-fb-"))
+        self.calls = []
+
+    def tearDown(self):
+        self.ev.urllib.request.urlopen = self.orig
+        self.lf._CACHE.clear()
+        rl.reset()
+
+    def _settings(self, fallbacks=None):
+        if fallbacks is not None:
+            (self.tmp / "llm_models.json").write_text(
+                __import__("json").dumps(fallbacks), encoding="utf-8")
+        return SimpleNamespace(llm_url="http://127.0.0.1:9/v1", llm_model="primary",
+                               llm_key="k", data_dir=self.tmp)
+
+    def _fake(self, limit_models):
+        class _Resp:
+            def __init__(self, payload):
+                self._b = __import__("json").dumps(payload).encode()
+
+            def read(self):
+                return self._b
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _open(req, timeout=None):
+            model = __import__("json").loads(req.data.decode())["model"]
+            self.calls.append(model)
+            if model in limit_models:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests",
+                                             {"Retry-After": "30"}, None)
+            return _Resp({"choices": [{"message": {"content": "[]"}}], "usage": {"total_tokens": 3}})
+        return _open
+
+    def test_429_then_fallback_succeeds(self):
+        self.ev.urllib.request.urlopen = self._fake({"primary"})
+        settings = self._settings(["group/never-stuck"])
+        content, ms, toks = self.ev._llm(settings, "p", "t")
+        self.assertEqual(content, "[]")
+        self.assertEqual(self.calls, ["primary", "group/never-stuck"])
+        self.assertEqual(rl.remaining(), 0.0, "换模型成功之后不该还挂着冷却")
+
+    def test_all_limited_sets_cooldown(self):
+        self.ev.urllib.request.urlopen = self._fake({"primary", "group/free-fallback"})
+        settings = self._settings(["group/free-fallback"])
+        with self.assertRaises(rl.RateLimited):
+            self.ev._llm(settings, "p", "t")
+        self.assertEqual(self.calls, ["primary", "group/free-fallback"])
+        self.assertGreater(rl.remaining(), 0.0)
+
+    def test_no_fallback_file_keeps_single_model(self):
+        self.ev.urllib.request.urlopen = self._fake({"primary"})
+        settings = self._settings(None)
+        with self.assertRaises(rl.RateLimited):
+            self.ev._llm(settings, "p", "t")
+        self.assertEqual(self.calls, ["primary"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

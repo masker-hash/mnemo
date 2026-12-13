@@ -338,3 +338,28 @@ TF-IDF 词表、词性、字向量一个都不用，29 MB）、`pip` / `setuptoo
 - `/health` 加 `llm_cooldown_s`：冷却还剩几秒。它一直在涨，说明模型网关那边被打满
   （2026-12-14 实测是 `ai-magpie` 上的 `trae-cn/deepseek-v4.1-flash-max` 配额），
   这时候别改本地代码，去看网关。
+## 模型降级链：主模型被限流就换一个（2026-12-14）
+
+冷却闸只让服务"不再自残"，产能还是零——线上主模型 `trae-cn/deepseek-v4.1-flash-max`
+的 429 是一天里持续的，`Retry-After` 给 120 秒。补的做法是候选模型链：
+
+- 候选清单读 **`/data/llm_models.json`**，格式 `{"models": ["group/never-stuck"]}` 或纯数组；
+  **改文件即生效、不用重启容器**（env 是容器启动参数，改不了）。
+- 调用顺序：主模型 → 候选 1 → 候选 2…，429/503 就换下一个，**同一轮里换**；
+  全部被限流才记冷却（取最晚的 `Retry-After`）并抛 `RateLimited`。
+- 代码在 `mnemo/llmfallback.py`，取数（`extract_v2._llm`）、画像（`profile.extract_facts`）、
+  提炼（`distill._ask`）三处都走它。
+- **提炼那边的旧逻辑会"一次 429 就判死"**（`self._dead = True`，进程内不再提炼）。
+  现在限流只跳过本轮，不改死亡状态。
+
+实测（NAS 上）：`group/never-stuck` 1.3 秒返回、抽取提示词能给出合法 JSON 数组；
+`group/free-fallback` 直接 429（1502 秒），别拿来当候选。
+
+**同批修掉的两个真 bug**（都是线上日志揪出来的）：
+1. `mem_alias` 从来没更新过。`write_ops.py` 里 `(mid_row or {}).get("id")` 对 `sqlite3.Row`
+   用 `.get` 直接 AttributeError，被"老库没这张表"的兜底吞成一行 WARNING
+   （`alias index failed: 'sqlite3.Row' object has no attribute 'get'`）。
+   改成 `mid_row["id"]`。修完写一条记忆，日志里这条 WARNING 归零。
+2. 事实抽取失败就永久丢（写路径上没有队列可捡）。新增 `profile_backlog` 待办表：
+   抽失败记 memory id，后台每拍补抽 2 条，冷却期内整轮跳过，连败 3 次落定删除。
+   `/health` 的 `profile_backlog` 是积压条数。

@@ -24,7 +24,8 @@ from typing import Any
 
 from .config import data_root
 from .db import now_iso
-from .ratelimit import RateLimited, guard
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited
 
 log = logging.getLogger(__name__)
 
@@ -836,15 +837,6 @@ def extract_facts(settings, text: str, timeout: float = 25.0) -> list[dict[str, 
             {"role": "user", "content": EXTRACT_PROMPT + "\n\n" + text[:900]},
         ],
     }
-    req = urllib.request.Request(
-        url + "/chat/completions",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {settings.llm_key}" if settings.llm_key else "",
-        },
-        method="POST",
-    )
     # 2026-12-01：原来这里是一发定生死 —— `except Exception: return []` 把网络抖动、
     # 限流、超时、解析失败全部静默吞成"这段没有事实"。证据：同一段文本、同一份配置，
     # 前一次调用返回 []，紧接着的下一次返回 10 条正确事实。也就是说这条记忆的事实
@@ -854,11 +846,9 @@ def extract_facts(settings, text: str, timeout: float = 25.0) -> list[dict[str, 
     items: Any = []
     for attempt in (1, 2):
         try:
-            # 2026-12-14：冷却期内不打网络。画像是写入路径上顺带抽的，
-            # 在这里重试一次等于让写请求陪等一次 429，必须提前跳出。
-            guard()
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8", "replace"))
+            # 2026-12-14：交给 llmfallback.post。它先看冷却闸（冷却期内不打网络），
+            # 429/503 时按 /data/llm_models.json 的候选换模型继续——写路径不必陪等。
+            body = llm_post(settings, payload, timeout=timeout)
             content = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
             m = re.search(r"\[[\s\S]*\]", content)
             if not m:

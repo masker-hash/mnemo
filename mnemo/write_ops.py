@@ -1393,7 +1393,11 @@ class WriteMixin:
             log.warning("questions build failed: %s", exc)
         try:
             mid_row = self.db.q1("SELECT id FROM memory WHERE rowid=?", (rowid,))
-            mid = str((mid_row or {}).get("id") or "")
+            # 2026-12-14：q1 返回的是 sqlite3.Row，不是 dict——原来写 `(mid_row or {}).get("id")`
+            # 直接 AttributeError，被下面那个"老库没这张表"的兜底吞成一行 WARNING，
+            # 结果 mem_alias（自己声明的问法）在每次写入时都没更新过。线上日志连着刷
+            # `alias index failed: 'sqlite3.Row' object has no attribute 'get'` 就是这个。
+            mid = str(mid_row["id"] or "") if mid_row else ""
             if mid:
                 self.db.execute("DELETE FROM mem_alias WHERE mid=?", (mid,))
                 for ph in aliases:

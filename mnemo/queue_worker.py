@@ -68,6 +68,14 @@ def start(store) -> threading.Thread | None:
                         log.warning("gate failed: %s", ge)
                 r = consume_queue_once(store, limit=batch, quiet_sec=quiet,
                                        promote=do_promote, promote_limit=plimit)
+                # 事实补抽（2026-12-14）：写路径上抽失败的那些记忆，等模型冷却过了再补。
+                # 没有待办时 drain_once 只做一次空表查询；冷却期内直接返回。
+                try:
+                    from .profile_backlog import drain_once as _drain
+                    b = _drain(store, limit=2)
+                except Exception as be:  # noqa: BLE001
+                    b = {}
+                    log.warning("profile backlog failed: %s", be)
                 _pr = r.get("promote") or {}
                 if (r.get("sessions") or r.get("failed")
                         or _pr.get("promoted") or r.get("error")):
