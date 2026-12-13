@@ -545,6 +545,18 @@
 <canvas id="webgl"></canvas>
 <div id="grain"></div>
 
+<!-- 2026-12-13（0.6.48）：首访三步引导条。点任意一步跳到对应已有入口，关闭后不再出现。
+     放在 #stage 之外：stage 是 pointer-events:none，且 deck-open 时带 blur 滤镜，
+     会连带影响内部的 fixed 定位和点击。 -->
+<div id="onboard" hidden>
+  <span class="ob-tt">第一次用？三步足够</span>
+  <span class="ob-steps">① 写一条你自己的事 → ② 搜回来，看星亮起 → ③ 接进豆包（说明书里有配置）</span>
+  <button class="ob-b" id="obWrite">① 写一条</button>
+  <button class="ob-b" id="obSearch">② 搜一下</button>
+  <a class="ob-b" id="obHelp" href="/help" target="_blank" rel="noopener">③ 接进豆包</a>
+  <button class="ob-x" id="obClose" aria-label="关闭" title="不再显示">×</button>
+</div>
+
 <div id="stage">
   <div id="labels"></div>
 
@@ -736,6 +748,28 @@
     background:#04060c;border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px;
     font:12px/1.7 ui-monospace,Menlo,Consolas,monospace;color:#b7c0d4}
   @media(max-width:700px){.fb-name{width:96px}}
+  /* 2026-12-13（0.6.48）：首访三步引导条。
+     起因：星图页一上来有 10 个按钮（管理/面板/说明书/谁在用/运营/维护/反馈/随机召回/检索/加入记忆），
+     新人第一次打开不知道先按哪个。这里给刚装好的人一条只出现一次的窄条，三步指向已有入口。 */
+  #onboard{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;
+    pointer-events:auto;
+    display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:min(94vw,900px);
+    padding:10px 12px 10px 16px;border-radius:14px;
+    background:rgba(14,16,24,.88);border:1px solid rgba(255,214,140,.26);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    color:#dfe4ee;font:13px/1.5 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+    box-shadow:0 12px 34px rgba(0,0,0,.38)}
+  #onboard[hidden]{display:none}
+  #onboard .ob-tt{font-weight:600;color:#ffd68c;white-space:nowrap}
+  #onboard .ob-steps{color:#9aa3b6}
+  #onboard .ob-b{appearance:none;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);
+    color:#e8ecf5;border-radius:10px;padding:6px 11px;font:12.5px/1.2 inherit;cursor:pointer;
+    text-decoration:none;white-space:nowrap}
+  #onboard .ob-b:hover{border-color:rgba(255,214,140,.5);color:#fff}
+  #onboard .ob-x{appearance:none;border:0;background:transparent;color:#8b93a4;font-size:16px;
+    line-height:1;cursor:pointer;padding:4px 6px}
+  #onboard .ob-x:hover{color:#fff}
+  @media(max-width:700px){#onboard .ob-steps{display:none}}
 </style>
 
 <div id="fbWrap" class="fb-wrap" aria-hidden="true">
@@ -3294,6 +3328,35 @@ ${JSON.stringify(p,null,2)}
     get nodeById(){return nodeById;},
     get NODES(){return NODES;}
   };
+})();
+</script>
+<script>
+/* 2026-12-13（0.6.48）：首访三步引导条。只出现一次，关掉就记住。
+   三步都是"跳到已经存在的入口"，不新造任何动作——
+   多了个按钮反而会让新人更不知道该按哪个，所以这里只做指路。 */
+(function () {
+  var KEY = 'mnemo.onboard.done';
+  var el = document.getElementById('onboard');
+  if (!el) return;
+  var done = false;
+  try { done = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (!done) el.hidden = false;
+  function close() { el.hidden = true; try { localStorage.setItem(KEY, '1'); } catch (e) {} }
+  var oc = document.getElementById('obClose');
+  if (oc) oc.addEventListener('click', close);
+  function jump(btnId, targetId) {
+    var b = document.getElementById(btnId);
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var t = document.getElementById(targetId);
+      if (t && typeof t.click === 'function') t.click();
+      close();
+    });
+  }
+  jump('obWrite', 'ingestOpen');
+  jump('obSearch', 'searchOpen');
+  var oh = document.getElementById('obHelp');
+  if (oh) oh.addEventListener('click', close);
 })();
 </script>
 </body>
