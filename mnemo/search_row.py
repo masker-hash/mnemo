@@ -131,7 +131,9 @@ class RowMixin:
         if cached:
             return cached
         cols = [r["name"] for r in self.db.q("PRAGMA table_info(memory)")]
-        keep = [c for c in cols if c not in ("embedding", "embedding_large")]
+        # 2026-12-13（0.6.50）：embedding_large 列已删，白名单里也就只剩 embedding 要剔。
+        # 老库若还没执行 DROP，这里仍按名字跳过——PRAGMA 动态取列的好处就在这。
+        keep = [c for c in cols if c != "embedding"]
         sel = ", ".join(keep)
         type(self)._SEL_COLS[key] = sel
         return sel

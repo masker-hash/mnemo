@@ -28,18 +28,10 @@ class MemoryStore(ShortMixin, SearchMixin, WriteMixin, MaintMixin):
             http={"base": getattr(settings, "embed_http_base", ""),
                   "key": getattr(settings, "embed_http_key", ""),
                   "model": getattr(settings, "embed_http_model", "")})
-        # 大模型第二路（2026-11-27）：只用于对候选重排，不参与召回。
-        # 默认关。要开就设 MNEMO_LARGE=1，且模型目录（默认 <models>/bge-large-zh-v1.5）
-        # 里得有 model_quantized.onnx + tokenizer.json。加载失败就静默关掉，检索照旧。
-        self.large = None
-        if _truthy(os.environ.get("MNEMO_LARGE", "0")):
-            ldir = os.environ.get("MNEMO_LARGE_DIR") or os.path.join(
-                str(settings.model_dir), "bge-large-zh-v1.5")
-            if os.path.isdir(ldir):
-                rr = LargeReranker(ldir, int(os.environ.get("MNEMO_LARGE_DIM", "1024") or 1024))
-                self.large = rr if rr.ready else None
-            else:
-                log.warning("MNEMO_LARGE=1 but model dir missing: %s", ldir)
+        # 2026-12-13（0.6.50）：大模型第二路（LargeReranker）已删。
+        # 它只在 `MNEMO_LARGE=1` 时装载，而这台机器从没开过；配套的
+        # `memory.embedding_large` 列与 search_ops 里的重排段同批清掉。
+        # 要再引入"第二向量通道"，重新做一遍就是，不要把这段历史当默认配置。
         self._lock = threading.RLock()
         self._vec_cache: dict[str, Any] = {}
         self._vec_dirty = True

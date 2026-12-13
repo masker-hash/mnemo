@@ -360,26 +360,11 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
         # 2026-11-24：补确定性 tie-break。只按 score 排序时，分数相同的条目
         # 顺序取决于上游 _fetch_rows 的返回顺序（SQL IN 查询无 ORDER BY），
         # 同一查询两次可能互换名次（实测 Q29 在 1/2 之间漂）。加 id 作次级键。
-        # --- 大模型重排（2026-11-27 第二向量通道）
-        # 分工：小模型负责"召回得全"，大模型负责"分得清"。只对已召回的候选重排，
-        # 召回逻辑一行没动，所以原本进不了榜的仍然进不了——它只改顺序。
-        # 打分沿用同一套 RRF：让 large 通道也排一次名次，按 w/(rrf_k+rank) 加到原分上。
-        if self.large is not None and results and mode in ("hybrid", "vector"):
-            try:
-                qlg = self.large.encode_one(q, is_query=True)
-                pool = int(policy.get("large_pool", 60) or 60)
-                sims = self._large_sims(qlg, [r["id"] for r in results][:pool])
-                if sims:
-                    wlg = float(policy.get("large_weight", 1.0) or 1.0)
-                    idx = {r["id"]: r for r in results}
-                    for i, (mid, sv) in enumerate(sorted(sims.items(), key=lambda x: (-x[1], x[0])), start=1):
-                        r = idx.get(mid)
-                        if r is None:
-                            continue
-                        r["score"] = round(r["score"] + wlg / (rk + i), 6)
-                        r["sim_large"] = round(float(sv), 4)
-            except Exception as exc:
-                log.warning("large rerank failed: %s", exc)
+        # --- 大模型重排：2026-12-13（0.6.50）整段删除
+        # 原来这里对已召回候选再算一遍 1024 维大模型余弦，按 w/(rrf_k+rank) 加到原分上。
+        # 实测从未执行：`MNEMO_LARGE` 从没开过，`self.large` 恒为 None，这段是死代码；
+        # 配套的 `memory.embedding_large` 列（569 条 / 2.2 MB）也一并清了。
+        # 留着这行注释是为了让后来人知道"曾经有过第二向量通道"，别又当新主意捡回来。
 
         # 2026-11-30：纯联想条目永远排在直接命中之后。
         # 起因：写入即召回自检里问「书房衣柜顶上那个显示器什么型号」，一条自己

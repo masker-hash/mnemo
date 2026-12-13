@@ -705,7 +705,6 @@ class Database:
                 )
                 self.conn.commit()
         self._init_vector()
-        self._init_large_col()
 
     # ------------------------------------------------------------------ 向量
     def _init_vector(self) -> None:
@@ -833,20 +832,15 @@ class Database:
             log.warning("0.6.14: vec_memory -> vec_index 迁移失败（旧名继续可用）：%s", exc)
 
     def _init_large_col(self) -> None:
-        """大模型第二路向量（2026-11-27）。
+        """【已停用】大模型第二路向量（2026-11-27 加，2026-12-13 清）。
 
-        只做重排用，不进 vec0 索引：候选集最多几十条，numpy 直接算余弦够了，
-        没必要为它再养一张 ANN 表、还得跟着增量更新。真源放 memory 表一列，
-        和 embedding 一样可随时用 backfill 重算。
+        留着这个方法只为讲清楚发生过什么：原来这里 `ALTER TABLE` 给 memory 加一列
+        `embedding_large`（1024 维，569 条历史数据，2.2 MB），供大模型对候选重排。
+        实测零调用——`MNEMO_LARGE` 从来没开过，权重也一直是默认，重排段从未执行。
+        0.6.50 把列和重排段一起清掉：本方法不再调用，`memory` 表也不再建这列。
+        老库若还留着这列，不影响读写（查询按 PRAGMA 取列名，会自动跳过）。
         """
-        try:
-            cols = {r[1] for r in self.conn.execute("PRAGMA table_info(memory)")}
-            if "embedding_large" not in cols:
-                self.conn.execute("ALTER TABLE memory ADD COLUMN embedding_large BLOB")
-                self.conn.commit()
-                log.info("added column memory.embedding_large")
-        except Exception as exc:
-            log.warning("add embedding_large column failed: %s", exc)
+        return
 
     @property
     def vec_ready(self) -> bool:

@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.49"
+VERSION = "0.6.50"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "删掉 state_seen 死表，代码与体检清单同步去引用"
+STAGE = "清掉 embedding_large 第二向量通道（列/重排/_large_sims）"
 
 
 

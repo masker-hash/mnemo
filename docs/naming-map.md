@@ -25,20 +25,20 @@
 | --- | --- | --- |
 | `memory.embedding` | **BLOB 列，向量真源（冷备）** | 换后端、重建索引都从它来 |
 | `vec_index`（旧名 `vec_memory`） | 索引（热），`sqlite-vec` 用 | 检索时真正扫的是它 |
-| `memory.embedding_large` | 另一维度/另一模型的列（1024 维），**默认不启用** | 历史遗留，别当主索引 |
+| ~~`memory.embedding_large`~~ | 另一维度/另一模型的列（1024 维） | **2026-12-13 已清列**（0.6.50） |
 
 2026-12-12 实测：`db.py` 注释写的是"向量只是索引，真源仍是 `memory.embedding` BLOB"，
 这句话是对的，但名字看不出区别——所以要靠这张表。
 
-**`embedding_large` 的真实状态（12-12 夜实测，别再当它是主索引）**：
-- 只有 `MNEMO_LARGE=1` 且模型目录（`MNEMO_LARGE_DIR`，默认 `<models>/bge-large-zh-v1.5`）存在时
-  `store.large` 才会被创建；线上没有这个环境变量 → `self.large = None` → **大模型重排整段不跑**。
-- 线上该列非空 **569 条**（4096 字节 = 1024 维 float32），其中 active 182 条 —— 全是历史遗留，
-  现在没有任何路径读它（`_large_sims` 只在 `self.large` 非 None 时才被调用）。
+**`embedding_large` 的真实状态与结局（12-13 已拍板清掉）**：
+- 它只在 `MNEMO_LARGE=1` 且模型目录（`MNEMO_LARGE_DIR`，默认 `<models>/bge-large-zh-v1.5`）存在时
+  才会创建 `store.large`；线上从来没有这个环境变量 → `self.large = None` → **大模型重排整段不跑**。
+- 该列非空 **569 条**（4096 字节 = 1024 维 float32，共 2.2 MB），其中 active 182 条 —— 全是历史遗留。
 - 主向量 `memory.embedding` 是 **15,231 条 / 2048 字节（512 维）**，对应 `bge-small-zh-v1.5-int8`。
-- 处置二选一（待拍板）：**开**（补 1024 维模型文件、设 `MNEMO_LARGE=1`，再调 `large_pool`/`large_weight`）
-  或 **清**（569 列数据先迁 `_bak` 再删列，代码里 `_large_sims` 与重排段一并删）。不许继续挂着
-  "名字像主索引、实际零调用"。
+- **处置：清**（主人 12-13 拍板）。代码删了四处——`db._init_large_col` 不再建列、
+  `search_ops` 的重排段、`search_vec._large_sims`、`store` 的 `LargeReranker` 装载；
+  线上 `ALTER TABLE memory DROP COLUMN embedding_large`，并删 `large_pool` / `large_weight` 两键。
+  要再引入"第二向量通道"，重新做一遍即可，别再把它当默认配置。
 
 ## 3. 两本"审计"（都是日志，都不是记忆）
 
@@ -128,7 +128,7 @@
 
 ## 待办（不阻塞，但迟早要动）
 
-1. `memory.embedding_large` 按上面"开或清"二选一，别继续挂着（569 条历史数据现在零调用）。
+1. ~~`memory.embedding_large` 开或清~~ —— 12-13 拍板**清**，列、`_large_sims`、重排段、`large_pool/large_weight` 全删（0.6.50）。
 2. ~~`state_seen` 与 `oplog` 的边界~~ —— 12-13 已随 `state_seen` DROP 一并消失；只剩 `oplog` 一本操作流水。
 3. `legacy-meow` / `free` / `default` 这些历史 scope 名，应在给外行的文档里列成"看到这些别慌"。
 4. 两本日志约 13 万行、约 18 MB；`memory` 表本身占 86 MB（48%）。

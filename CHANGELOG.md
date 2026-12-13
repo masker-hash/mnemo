@@ -8,6 +8,23 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 20）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.50 — 2026-12-13（清掉 `embedding_large` 第二向量通道：列、_large_sims、重排段一起删）
+
+**起因**：`memory.embedding_large`（1024 维，569 条，2.2 MB）只在 `MNEMO_LARGE=1` 时才被读，
+线上从没开过——"名字像主索引、实际零调用"。主人 12-13 拍板：清。
+
+**做了什么（四处代码 + 线上两件事）**
+- `db._init_large_col` 不再给 `memory` 加列（保留方法名与说明，避免后来人又当新主意捡回来）；
+- `search_ops` 删掉"大模型重排"整段（本来靠 `self.large` 非 None 才跑，恒为 None）；
+- `search_vec` 删 `_large_sims`；
+- `store` 删 `LargeReranker` 装载；`search_row` 的取列白名单只剩 `embedding` 要剔；
+- `policy_defaults` 撤掉 `large_pool` / `large_weight`（域索引 211 键/137 前缀 → 209/135）。
+- 线上：`ALTER TABLE memory DROP COLUMN embedding_large`，并删同两键（policy 223 → 221 →
+  220，其中 223→222 是 0.6.49 的 `state_seen.keep_days`）。
+
+**验收**：单测 25 个文件全过（并修好 `test_policy_registered` 的域索引计数）；
+上线后四把尺子与写读冒烟照旧。
+
 ## 0.6.49 — 2026-12-13（删掉 15.5 万行的 state_seen 死表，代码同步去掉引用）
 
 > 说明：0.6.28 – 0.6.48 的逐版记录写在 `待办总表.md`（第 1–136 件），本文件当时没跟着更新，

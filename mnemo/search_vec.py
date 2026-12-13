@@ -90,25 +90,9 @@ class VecMixin:
         order = np.argsort(-sims)[:limit]
         return [(ids[i], float(sims[i])) for i in order]
 
-    def _large_sims(self, qvec, ids: list[str]) -> dict[str, float]:
-        """候选条目的超大模型余弦。没算过的直接跳过、不报错——可以边跑边补。"""
-        if qvec is None or not ids:
-            return {}
-        ph = ",".join("?" * len(ids))
-        rows = self.db.q(
-            f"SELECT id, embedding_large FROM memory "
-            f"WHERE id IN ({ph}) AND embedding_large IS NOT NULL", ids)
-        q = np.asarray(qvec, dtype=np.float32)
-        qn = float(np.linalg.norm(q)) or 1.0
-        out: dict[str, float] = {}
-        for r in rows:
-            blob = r["embedding_large"]
-            if not blob:
-                continue
-            v = unpack(blob)
-            vn = float(np.linalg.norm(v)) or 1.0
-            out[r["id"]] = float(np.dot(q, v) / (qn * vn))
-        return out
+    # 2026-12-13（0.6.50）：`_large_sims`（大模型第二路余弦）已删。
+    # 它读 `memory.embedding_large`，而那条通道从未开启过（MNEMO_LARGE 恒为 0），
+    # 列也已 DROP。同批次删掉的还有 search_ops 里的重排段与 store 的 LargeReranker 装载。
 
     def _sim_material(self, content: str, meta: dict | None) -> tuple[str, str]:
         text = content

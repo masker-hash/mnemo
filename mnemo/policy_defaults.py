@@ -17,8 +17,8 @@
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
 # ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
-# 共 211 键、137 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
-# （2026-12-13：0.6.49 删掉 state_seen.keep_days —— 那张表本身已从线上库 DROP。）
+# 共 209 键、135 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+# （2026-12-13：0.6.49 删 state_seen.keep_days；0.6.50 删 large_pool / large_weight。）
 #   extract                 28 键   extract.utility_judge … extract.promote_kinds
 #   profile                 13 键   profile.mode … profile.extract_min_chars
 #   like                     8 键   like.title_weight … like.anchor_weight
@@ -44,7 +44,7 @@ from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_ki
 #   grow_exclude_kinds, grow_min_chars, half_life_by_kind, hit_bump_scale, identity_head_boost, identity_rule_penalty
 #   idle_full_days, idle_immune_imp, idle_penalty, immunity_access_min_imp, important_casual_weight, inbox_ttl_days
 #   incident_title_penalty, inject_body_ratio, inject_fallback_cap, inject_port_aug, inject_rel_floor, inject_rule_ask_wide
-#   inject_rule_rescue, inject_typo_aug, kind_weight, large_pool, large_weight, length_penalty
+#   inject_rule_rescue, inject_typo_aug, kind_weight, length_penalty
 #   lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty, old_gen_w
 #   oplog, ops_gate_terms, opsd_rows, opsd_weight, owner_demote_w, owner_in_important
 #   owner_in_recent, path_q_title_boost, prewarm, proper_noun_boost, query, raw_echo
@@ -509,8 +509,8 @@ DEFAULT_POLICY: dict[str, object] = {
     "important_casual_weight": 0.35,
     "judge.model": "",  # 不用线上值：开源不带内部模型端点
     "judge.timeout_ms": 20000,
-    "large_pool": 60,
-    "large_weight": 1.0,
+    # 2026-12-13（0.6.50）：large_pool / large_weight 随"第二向量通道"一起撤。
+    # 那两键只在 search_ops 的重排段里读，而重排段从未执行过（MNEMO_LARGE 恒为 0）。
     "length_penalty": 0.12,
     "like.anchor_weight": 0.0,
     "opsd_rows": 2,
