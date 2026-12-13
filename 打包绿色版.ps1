@@ -259,6 +259,25 @@ if "%TK%"=="" (
 rem 2026-12-13（0.6.44）：原来在括号块里用 `netstat | findstr`，管道在块内会失效，
 rem 每个端口都被当成"被占用"，于是永远兜底到 7788——恰好 7788 被占时就必然起不来。
 rem 改成先落一份 netstat 到临时文件，再逐端口 findstr（已实测）。
+
+rem 2026-12-14：先探一下 7788 上是不是已经有一份记忆库在跑。
+rem 原来的顺序是"扫端口→7788 被占就换 7790 起第二个实例"，而第二个实例
+rem 指着同一个 data 目录，两个进程抢同一个 sqlite 文件——纯属自找麻烦。
+rem 已经在跑就直接开浏览器；探不通（被别的程序占着）才走换端口逻辑。
+"%PY%" -c "import urllib.request;b=urllib.request.urlopen('http://127.0.0.1:7788/health',timeout=2).read();raise SystemExit(0 if b'schema' in b else 1)" >nul 2>nul
+if not errorlevel 1 (
+  echo 检测到记忆库已经在这台机器上运行，直接打开页面...
+  start "" "http://127.0.0.1:7788/?token=%TK%"
+  echo.
+  echo   网页地址（复制到浏览器）：
+  echo   http://127.0.0.1:7788/?token=%TK%
+  echo.
+  echo   * 别重复开服务，同一个 data 目录被两个进程抢会出问题。
+  echo   * 想关掉服务，关那个叫"记忆库服务"的最小化窗口。
+  echo.
+  pause
+  exit /b 0
+)
 netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
 set "PORT="
 for %%P in (7788 7790 7792 7794 7796 7798) do (
@@ -267,12 +286,26 @@ for %%P in (7788 7790 7792 7794 7796 7798) do (
     if errorlevel 1 set "PORT=%%P"
   )
 )
-if not defined PORT set "PORT=7788"
+rem 2026-12-14：六个端口全被占时原来静默兜底到 7788，用户只会看到"30 秒没起来"，
+rem 根本不知道为什么。这里明确告诉他"六个都试过了"，并且把端口占用写进诊断。
+set "ALLBUSY="
+if not defined PORT (
+  set "PORT=7788"
+  set "ALLBUSY=1"
+  echo [注意] 7788 到 7798 这六个端口全被占用，我仍然试一次 7788。
+  echo        起不来是正常的——先把占着端口的程序关掉；要换端口就在命令行里
+  echo        手动起：runtime\python.exe scripts\run_local.py --port 7800
+  echo.
+)
 
 echo [2/2] 正在启动，等它就绪（最多约 30 秒，第一次会慢一点）...
 echo.
 
-start "记忆库服务 - 不要关这个窗口" /min "%PY%" scripts\run_local.py --host 127.0.0.1 --port %PORT%
+rem 2026-12-14：原来直接 start python，服务的报错只进了那个最小化窗口，
+rem 用户看不到、诊断报告里"日志尾"永远是空的。改成把输出落到 logs\server.log，
+rem 起不来时报告里就有真话可说。
+if not exist "logs" mkdir "logs"
+start "记忆库服务 - 不要关这个窗口" /min cmd /c ""%PY%" scripts\run_local.py --host 127.0.0.1 --port %PORT% > "logs\server.log" 2>&1"
 
 set "OK="
 for /l %%i in (1,1,25) do (
@@ -306,6 +339,7 @@ exit /b 0
   echo === 记忆库诊断报告 ===
   echo 时间: %DATE% %TIME%
   echo 端口: %PORT%
+  if defined ALLBUSY echo 端口状况: 7788-7798 六个端口全被占用，已兜底试 7788（起不来属预期）
   echo.
   echo --- 系统 ---
   ver
@@ -325,6 +359,14 @@ exit /b 0
   echo --- 启动日志尾 ---
 ) > "诊断报告.txt" 2>&1
 
+rem 2026-12-14：服务自己的输出现在落在 logs\server.log（启动器把它重定向了），
+rem 优先贴这份——它才是"为什么起不来"的原话；mnemo.log 是应用侧日志，留着一起贴。
+rem 坑：server.log 是 UTF-8，而本报告是 chcp 936 写出来的 GBK，直接 type 会半份乱码。
+rem 所以先用 python 转一份 GBK 副本（只留最后 40 行，顺便把 token 打码——
+rem 这报告是要发给别人的，不该带着访问密码走）。
+if exist "logs\server.log" "%PY%" -c "import re;t=open(r'logs\server.log','rb').read().decode('utf-8','replace');t=re.sub(r'token=[0-9a-f]{8,}','token=***',t);open(r'logs\server_gbk.txt','wb').write('\n'.join(t.splitlines()[-40:]).encode('gbk','replace'))" 2>nul
+if exist "logs\server_gbk.txt" (type "logs\server_gbk.txt" >> "诊断报告.txt") else (type "logs\server.log" >> "诊断报告.txt" 2>nul)
+if exist "logs\server_gbk.txt" del "logs\server_gbk.txt" >nul 2>nul
 type "logs\mnemo.log" >> "诊断报告.txt" 2>nul
 echo.>> "诊断报告.txt"
 echo 已生成"诊断报告.txt"。把它发给技术支持，能直接看出问题在哪。>> "诊断报告.txt"
