@@ -15,10 +15,12 @@ CORS → readonly 闸 → 残留事务收口 → 来源留痕 → 客户端操�
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
 from fastapi import Request
@@ -29,7 +31,18 @@ log = logging.getLogger("mnemo.api_boot")
 
 
 def register_boot(app, *, store, settings, client_of, alias) -> None:
-    st = store
+    """启动装配：只决定"起服务时要拉起哪几样东西"，不写业务逻辑。
+
+    2026-12-13（0.6.34）：386 行按四类事拆开，段与段之间无共享局部变量，
+    所以不用传 ctx，各自接 app / store / settings 即可。
+    """
+    _register_http_guards(app, st=store, client_of=client_of, alias=alias)
+    _start_background_threads(store)
+    _start_prewarm(store)
+    _start_core_risk(store, settings)
+
+def _register_http_guards(app, *, st, client_of, alias) -> None:
+    """异常处理器 + CORS + 只读闸 + 三个留痕中间件。顺序即语义，别随意挪。"""
     _alias = alias
     @app.exception_handler(RequestValidationError)
     async def _validation_handler(request: Request, exc: RequestValidationError):
@@ -171,6 +184,8 @@ def register_boot(app, *, store, settings, client_of, alias) -> None:
                 pass
         return await call_next(request)
 
+def _start_background_threads(st) -> None:
+    """调度器 / 抽取队列 / 二元组倒排保鲜 / 堆归还。四个都自带兜底，起不来只记日志。"""
     # 进程内调度：每天 03:30 跑 gc + grow（不依赖 QNAP crontab）
     try:
         from .scheduler import start as _start_scheduler
@@ -211,6 +226,8 @@ def register_boot(app, *, store, settings, client_of, alias) -> None:
     except Exception:
         log.exception("memtrim start failed")
 
+def _start_prewarm(st) -> None:
+    """检索预热线程：错开启动窗口、看 load 再跑，失败不影响服务。"""
     # ------------------------------------------------ 检索预热（2026-11-30）
     # 实测：容器重启后第一个 /v1/search 要 2853ms，紧接着同样的查询只要 120ms。
     # 先只预热门模型（encode_one）—— 日志 153ms，首问照样 2853ms，说明瓶颈不在模型。
@@ -266,6 +283,8 @@ def register_boot(app, *, store, settings, client_of, alias) -> None:
 
     threading.Thread(target=_prewarm, name="mnemo-prewarm", daemon=True).start()
 
+def _start_core_risk(st, settings) -> None:
+    """画像风险巡检：每 7 天算一次"未来 N 天会掉出归档线的画像类条目"，够数才推送。"""
     # ------------------------------------------------ 核心画像风险巡检（2026-12-07 T-405）
     # 2026-12-07 T-404 查明：关于主人的那 22 条画像被写在 persona 域，而免疫区只认 owner，
     # 结果是"只看时间不看人"——一年后保留度跌破归档线，归档后检索默认看不见，等于忘了。

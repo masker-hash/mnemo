@@ -70,6 +70,23 @@ runtime\python.exe scripts\ops\freeze_cold.py data\mnemo.db
 - 跑 `restore_state --apply` 前没拍快照：还原本身不可撤销。
 - 想让 `checkup` 告诉你"该删表了"——它只统计，不判断。删表/删键/迁库这类事一律要人拍板。
 
+## 五、验包（拿到了 zip，但不确定它是不是"能跑的那一版"）
+
+```
+runtime\python.exe scripts\ops\verify_package.py <zip路径> [--keep]
+```
+
+它做 13 项检查，全部通过才算合格：
+
+1. 条目数 > 3000（少了说明打包时漏拷）；启动.bat / runtime\python.exe / mnemo\api.py / mnemo\version.py / 使用说明.txt 必须在；
+2. 包里没有 `.bak` / `.orig` / `.log`（这类东西会让人分不清哪个才该信任）；
+3. 包名里的版本 == 包内 `version.py` 的 `VERSION`；
+4. 用**包自带的** runtime 解压起服务（不读系统 Python）；
+5. `/health` 通、版本一致、`write` 成功、`search` 能读回。
+
+`--keep` 保留解压目录，出问题时进去看。打包脚本压缩后会自动跑它，
+所以正常下载的包不用再手动验；这个命令是给"别人发来的包"和"想查旧包"用的。
+
 ## 附：术语对照（免得把三本审计当成记忆）
 
 `oplog`（谁改了什么）、`state_audit`（状态迁移流水，由触发器写）、
