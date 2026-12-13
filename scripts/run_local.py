@@ -68,6 +68,11 @@ def main() -> int:
     ap.add_argument("--data", default=None, help="数据目录（默认 ./data）")
     ap.add_argument("--models", default=None, help="模型目录（默认 ./models）")
     ap.add_argument("--logs", default=None, help="日志目录（默认 ./logs）")
+    # 2026-12-13（0.6.43）：给绿色包/双击党用。启动脚本原来靠 `timeout /t 7` 盲等再开浏览器，
+    # 首次运行要建库 + 加载模型，慢一点的机器 7 秒根本不够，页面会打不开——外行看到的是
+    # "双击没反应"。改成服务自己探活（最多等 60 秒），就绪后再开，带令牌，一次点到位。
+    ap.add_argument("--open", dest="open_browser", action="store_true",
+                    help="服务就绪后自动打开带令牌的首页")
     a = ap.parse_args()
 
     load_env_file(ROOT / ".env")
@@ -104,10 +109,48 @@ def main() -> int:
         print("[mnemo] 模型目录里没有 onnx 权重：会退到 hash 兜底（能跑，检索质量差）")
         print("[mnemo] 下载：python scripts/fetch_model.py --dest models")
 
+    if a.open_browser:
+        _open_when_ready(port, token, host)
+
     sys.path.insert(0, str(ROOT))
     from mnemo.cli import main as cli_main  # noqa: E402
 
     return cli_main(["serve", "--host", host, "--port", str(port)])
+
+
+def _open_when_ready(port: int, token: str, host: str = "0.0.0.0") -> None:
+    """后台探活，通了再打开浏览器（0.6.43）。
+
+    探活用 127.0.0.1（服务可能监听 0.0.0.0，也可能只监听局域网 IP，探本机环回最稳）；
+    打开用同样退到 127.0.0.1 的地址，并带上令牌——首页要令牌，不带就是 401。
+    线程是 daemon：服务退出它不拖住进程。
+    """
+    import threading
+    import time
+    import urllib.request
+    import webbrowser
+
+    shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
+    url = f"http://{shown}:{port}/" + (f"?token={token}" if token else "")
+
+    def _run() -> None:
+        for _ in range(60):
+            time.sleep(1)
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as r:
+                    r.read(1)
+                break
+            except Exception:
+                continue
+        else:
+            print("[mnemo] 等了 60 秒服务还没就绪，不自动开浏览器了；地址见上面的打印")
+            return
+        try:
+            webbrowser.open(url)
+        except Exception:
+            print(f"[mnemo] 自动打开浏览器失败，手动点这个：{url}")
+
+    threading.Thread(target=_run, daemon=True, name="mnemo-open").start()
 
 
 if __name__ == "__main__":

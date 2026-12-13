@@ -69,8 +69,19 @@ echo 正在启动服务，稍后会自动打开浏览器...
 echo 这个窗口不要关，关掉就等于停掉记忆库。
 echo.
 start "mnemo 记忆库服务" "%PY%" -m scripts.run_local --port 7788
-timeout /t 7 /nobreak >nul
-start "" "http://127.0.0.1:7788/?token=%TK%"
+set "OK="
+for /l %%i in (1,1,30) do (
+  if not defined OK (
+    timeout /t 1 /nobreak >nul
+    "%PY%" -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:7788/health',timeout=1)" >nul 2>nul
+    if not errorlevel 1 set "OK=1"
+  )
+)
+if defined OK (
+  start "" "http://127.0.0.1:7788/?token=%TK%"
+) else (
+  echo 服务 30 秒内没起来：看那个最小化的黑窗口里最后几行报错
+)
 echo 已打开浏览器。令牌同时存在 .env 里，忘了可以打开看。
 echo 如果浏览器打不开，多半是 7788 端口被占了：把下面这个地址手动粘进浏览器试试。
 echo   http://127.0.0.1:7788/?token=%TK%

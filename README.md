@@ -15,18 +15,23 @@
 
 ## 五分钟跑起来
 
-**A. Windows 绿色包（不用装 Python）**
+**A. Windows 绿色包（不用装 Python，外行推荐走这条）**
 
-1. 到 [Releases](https://github.com/masker-hash/mnemo/releases/latest) 下 `mnemo-win64-*.zip`（约 96MB）
-2. 解压到任意目录（路径尽量短、别带特殊符号）
-3. 双击 `启动.bat`
-4. 浏览器开 `http://127.0.0.1:7788/health`，看到 `"ok": true` 就成功了
+1. 到 [Releases](https://github.com/masker-hash/mnemo/releases/latest) 下 `mnemo-win64-*.zip`（约 100MB）
+2. 解压到你有写权限的目录（桌面 / D 盘都行；别放 `C:\Program Files`）
+3. 双击 `启动.bat`：它会生成访问密码、自动挑没被占用的端口、**等服务真的通了再打开带密码的首页**
+4. 浏览器没自动弹出，就把黑窗口里打印的那条 `http://127.0.0.1:7788/?token=...` 粘进浏览器
+
+> 更细的步骤与常见问题见 [docs/quickstart.md](docs/quickstart.md)。
 
 > 这一条到底验到哪一步，说清楚：包内的 Python 是嵌装运行时（`runtime\python.exe`），
 > 已经在**只留 `C:\Windows\System32` 的受限会话**里验过（清空 `PYTHONHOME` / `PYTHONPATH` / `CONDA_PREFIX`，
 > `where python` 找不到系统 Python）：导入 `onnxruntime / fastapi / uvicorn / tokenizers` 全过，
 > 生成令牌、起服务、`/health` 报出版本、写入一条再检索回来，都对。
-> **还没验的是"真·裸机"**——没管理员权限、杀软拦截、中文路径、端口全占这类环境差异。
+> 2026-12-13 又补验了**中文 + 空格路径**：解压在 `F:\临时 测试\mnemo 中文路径`，
+> 48 秒解完 4155 个文件，12 秒内 `/health` 通、页面 200、写一条中文再搜回来命中——
+> 数据库落在包内 `data\mnemo.db`，没往用户目录乱写。
+> **还没验的是"真·裸机"剩下的几项**：没管理员权限、杀软拦截、端口全被占。
 > 碰到缺 DLL 或闪退，请开 issue 并把 `logs\` 里最后几行贴上。
 
 **B. 源码（Windows / macOS / Linux）**
