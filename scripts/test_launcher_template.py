@@ -90,6 +90,21 @@ class LauncherTemplateTest(unittest.TestCase):
         self.assertIn("logs\\port.txt", self.start, "启动器只探 7788，换过端口后就会起重复实例")
         self.assertIn("RUNP", self.start)
 
+    # ---------- 使用说明：别写死"几秒"，别漏"不用装 Python" ----------
+    def test_readme_promise_and_prereq(self):
+        """2026-12-14 实测：全新目录第一次双击到 /health 通是 8.9 秒，说明里却写"等 5 秒"。
+        用户等 5 秒没弹出浏览器，就会以为坏了、去点第二次（等于起第二份）。
+        所以：(1) 不许出现固定秒数的承诺；(2) 必须明确"不需要装 Python"。"""
+        readme = _here_string(self.src, "readme")
+        hit = re.search(r"等 ?\d+ ?秒", readme)
+        self.assertIsNone(
+            hit,
+            "使用说明写了固定秒数（实测首次启动 8.9 秒，写死秒数会让人以为失败、去点第二次）：%s"
+            % (hit.group(0) if hit else ""),
+        )
+        self.assertIn("不需要装 Python", readme, "说明里没告诉用户不用装 Python，容易被劝退")
+        self.assertIn("诊断报告.txt", readme, "说明里没提诊断报告，出问题用户不知道拿什么")
+
 
 if __name__ == "__main__":
     unittest.main()
