@@ -304,3 +304,30 @@ TF-IDF 词表、词性、字向量一个都不用，29 MB）、`pip` / `setuptoo
 **注意这里仍不是"裸机"**：本机有系统 Python，验证的是"新 venv 从零装"，排除不了"系统里有编译器/Python"的影响。
 比绿色包那一步轻，但仍属"本机验证"。真要给外部用户"保证可用"的说法，还得靠那台干净机器。
 
+
+## 模型端限流（429/503）怎么处理：冷却闸
+
+**症状（线上实测，2026-12-14）**：`docker logs mnemo --since 30h | grep -iE "profile|extract"` 里
+06:26~06:31 连着几十行 `HTTP Error 429: Too Many Requests`，同时出现
+`profile extract failed twice` 和 `queue <sid> dropped after 5 tries`。
+
+**为什么原来会越修越糟**：旧逻辑是「1 秒后再打一次」，而提取队列一轮跑 3 个会话、每个失败还各重试一次；
+429 的冷却是按时间算的，这么打只会让窗口一直不结束。连中 5 次后队列行被删（水位没推进，夜跑能捡回，
+但白天这几段对话的抽取就没了）。画像抽取又挂在写路径上，重试期间写请求陪着等。
+
+**现在的做法**：`mnemo/ratelimit.py` 只记一个冷却截止时间。
+- 所有模型调用前先 `guard()`，冷却期内直接抛 `RateLimited`，不打网络；
+- `extract_v2._llm()` 遇 429/503 记 `Retry-After`（没有就 5 秒）并抛 `RateLimited`；
+  其余异常仍按原来的「1 秒后重试一次」走，别顺手改掉；
+- `consume_queue_once` 收到 `RateLimited` 就**本轮先停**：`tries` 不加、队列行不删、水位不推进；
+- `profile` 同样跳过，并单独计 `rate_limited`（不算失败，别混进 `fail`）。
+
+**上线动作**（与「纯等价改动」不同，必须重启）：
+1. `pscp` 三个文件（`ratelimit.py` 是新文件，`extract_v2.py`、`profile.py` 有改动）到 `/share/homes/ZG/tools/`；
+2. `docker cp` 进 `mnemo:/app/mnemo/`，**在容器里** `docker exec mnemo md5sum ...` 与本地对比；
+3. `docker restart mnemo`，等 `/health` 回来；
+4. 验证新代码真生效：容器内 `docker exec mnemo python -c "import mnemo.ratelimit as r; print(r.DEFAULT_WAIT)"`，
+   以及 `/health` 的 `profile_extract` 里出现 `rate_limited` 键（老版本没有这个键）。
+
+**观测**：`/health` → `profile_extract.rate_limited` 涨了就说明模型端在限流；此时别去改代码，
+先看模型网关那边是不是被打满了。
