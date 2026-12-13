@@ -22,6 +22,8 @@ from typing import Any
 
 from fastapi import Depends
 
+from . import ratelimit as _rl
+
 log = logging.getLogger("mnemo.api_health")
 
 
@@ -101,4 +103,7 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             # 事实抽取体检：ok/zero/fail 计数与最后一次成功/失败时间。
             # 这条管线曾静默停摆 8 天（开关被切 shadow + 超时全失败），扫一眼这里就能发现。
             "profile_extract": _profile.extract_stats(),
+            # 模型端限流冷却还剩几秒。>0 时抽取/画像都会跳过（不打网络），
+            # 这个数一直在涨说明模型网关那边被打满了，别去改本地代码。
+            "llm_cooldown_s": round(_rl.remaining(), 1),
         }

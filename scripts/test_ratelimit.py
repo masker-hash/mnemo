@@ -114,6 +114,21 @@ class LlmPathTest(unittest.TestCase):
             self.ev._llm(self._settings(), "p", "t")
         self.assertEqual(self.calls, 2, "普通错误的重试被改掉了")
 
+    def test_queue_tick_skips_without_touching_db(self):
+        """冷却期内一拍都不该进循环，更不该查表——线上实测每 15 秒刷 4 行 INFO。"""
+        class _Db:
+            def q(self, *a, **k):
+                raise AssertionError("冷却期间还在查 extract_queue")
+        store = SimpleNamespace(db=_Db())
+        rl.note(30.0)
+        res = self.ev.consume_queue_once(store, limit=3)
+        self.assertIn("rate_limited", res)
+        self.assertEqual(res["sessions"], 0)
+        rl.reset()
+        # 解冻后应当真的去查表（查询异常会被函数自己收成 res["error"]）
+        res2 = self.ev.consume_queue_once(store, limit=3)
+        self.assertIn("error", res2, "解冻后没走到查表那一步")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

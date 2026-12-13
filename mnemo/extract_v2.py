@@ -31,7 +31,8 @@ import urllib.request
 import uuid
 from typing import Any
 
-from .ratelimit import RateLimited, guard, note as rl_note, retry_after_seconds
+from .ratelimit import (RateLimited, guard, note as rl_note, remaining as rl_remaining,
+                        retry_after_seconds)
 
 log = logging.getLogger("mnemo.extract_v2")
 
@@ -1638,6 +1639,14 @@ def consume_queue_once(store, *, limit: int = 3, quiet_sec: float = 45.0,
     db = store.db
     res = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), "sessions": 0, "skipped": 0,
            "failed": 0, "removed": 0, "cand": 0, "add": 0, "saved": 0, "promote": {}}
+    # 2026-12-14：冷却期里连队都不用查。消费线程 15 秒一拍，每拍都进循环只会
+    # 每行各撞一次同一个闸——线上实测就是这样每分钟刷 4 行 INFO、外加一次 DB 查询。
+    # 提前退出：不进循环、不查表、不打网络，日志压到 debug。
+    left = rl_remaining()
+    if left > 0:
+        res["rate_limited"] = "cooldown %.0fs" % left
+        log.debug("queue 冷却中，本轮跳过（还要 %.0f 秒）", left)
+        return res
     cutoff = time.strftime("%Y-%m-%dT%H:%M:%SZ",
                            time.gmtime(time.time() - max(0.0, float(quiet_sec))))
     try:
