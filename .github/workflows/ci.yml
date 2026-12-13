@@ -54,9 +54,22 @@ jobs:
 
       - name: 导出接口的 limit 必须真生效（回归 S24 审计那条）
         run: |
-          n=$(curl -sf -H "X-Mnemo-Token: $MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export?limit=2" | wc -l)
-          echo "limit=2 返回行数=$n"
-          test "$n" -le 2
+          # 2026-12-14 修：这条原来只数总行数、断言"≤2"，而冒烟后的库最多 1 条记忆，
+          # 0 条也满足"≤2"——空库上 limit 坏没坏结果一样，等于没测（实测就是恒过）。
+          # 现在先造 4 条互不相干的记忆，再断"limit=2 恰好给 2 条记忆行"。
+          # 只数 type=memory 的行：不限量时后面还会跟出 type=edge，
+          # 直接数总行数会在有边的库上假红（实测 6 条记忆带出 13 条边）。
+          for i in 1 2 3 4; do
+            curl -sf -X POST -H "X-Mnemo-Token: $MNEMO_TOKEN" \
+              -H 'Content-Type: application/json' \
+              -d "{\"content\":\"导出限额夹具$i：铸铁锅养膜、羽绒服收纳、绿萝浇水、链条上油，四件互不相干的事，专为避开近重复合并。\"}" \
+              http://127.0.0.1:7788/v1/write > /dev/null
+          done
+          total=$(curl -sf -H "X-Mnemo-Token: $MNEMO_TOKEN" http://127.0.0.1:7788/v1/export | grep -c '"type": "memory"')
+          got=$(curl -sf -H "X-Mnemo-Token: $MNEMO_TOKEN" 'http://127.0.0.1:7788/v1/export?limit=2' | grep -c '"type": "memory"')
+          echo "全量记忆行=$total，limit=2 记忆行=$got"
+          test "$total" -ge 4
+          test "$got" -eq 2
 
       - name: 失败时打印服务端日志
         if: failure()
@@ -127,11 +140,24 @@ jobs:
 
           # 用 curl.exe 而不是 Invoke-WebRequest：后者把 body 当 byte[]，
           # 拿 .Content 数行数会数错（实测 1 条记忆数出 1280 行）。curl 逐行输出与 ubuntu 档一致。
-          $expLines = @(curl.exe -s -H "X-Mnemo-Token: $env:MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export?limit=2")
-          $lines = $expLines.Count
-          Write-Host "limit=2 返回行数=$lines"
+          # 2026-12-14 修：原来只断"总行数 ≤2"，空库上恒过，等于没测 limit。
+          # 先造 4 条互不相干的记忆，再断"limit=2 恰好 2 条记忆行"；只数 type=memory，
+          # 不限量时后面还跟 type=edge，数总行数会在有边的库上假红。
+          $seed = @(
+            '{"content":"导出限额夹具一：铸铁锅开锅要抹油养膜，跟其余三件毫无关系。"}',
+            '{"content":"导出限额夹具二：羽绒服收纳别压真空袋，跟其余三件毫无关系。"}',
+            '{"content":"导出限额夹具三：阳台绿萝十天浇一次水，跟其余三件毫无关系。"}',
+            '{"content":"导出限额夹具四：链条雨天骑完擦干上油，跟其余三件毫无关系。"}'
+          )
+          foreach ($b in $seed) {
+            curl.exe -s -X POST -H "X-Mnemo-Token: $env:MNEMO_TOKEN" -H "Content-Type: application/json" --data-raw $b "http://127.0.0.1:7788/v1/write" | Out-Null
+          }
+          $total = @(curl.exe -s -H "X-Mnemo-Token: $env:MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export" | Select-String '"type": "memory"').Count
+          $got   = @(curl.exe -s -H "X-Mnemo-Token: $env:MNEMO_TOKEN" "http://127.0.0.1:7788/v1/export?limit=2" | Select-String '"type": "memory"').Count
+          Write-Host "全量记忆行=$total，limit=2 记忆行=$got"
           if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
-          if ($lines -gt 2) { Write-Host "导出接口 limit 没生效"; exit 1 }
+          if ($total -lt 4) { Write-Host "夹具没造够 $total 条，limit 断言不可信"; exit 1 }
+          if ($got -ne 2) { Write-Host "导出接口 limit 没生效：limit=2 给了 $got 条"; exit 1 }
           Write-Host "全部通过"
 
       - name: 失败时打印服务端日志

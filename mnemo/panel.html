@@ -1616,8 +1616,10 @@ async function stRun(){
   }
 
   /* -------- t9 导出 --------
-     注意：/v1/export 的 limit 参数在部分版本上不生效（实测副本库上仍然吐了 2.6 万行）。
-     所以这里不信任它：读到 5 行就主动断开，绝不把整库拉进浏览器——那是几十 MB。 */
+     历史：/v1/export 的 limit 长期写在签名里但没用上（2026-12-12 发布审计修掉，
+     改成了真正截断记忆条数、并有 CI 断言盯着）。这里的"读到 5 行就主动断开"
+     仍然保留：它是客户端侧的兜底，与服务端 limit 有没有生效无关，
+     任何时候都不该把一个几十 MB 的整库拉进浏览器。 */
   try{
     const resp = await api("/v1/export?limit=5", {timeout:20000, raw:true});
     let lines = [], errs = 0, objs = 0, cut = false;

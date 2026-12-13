@@ -3079,7 +3079,8 @@ window.STARMAP_CONFIG = window.STARMAP_CONFIG || {
         <div class="fb-val">${esc(r.value)}<div class="fb-purpose">目的：${esc(t.purpose)}${t.cant?` · 不能证明：${esc(t.cant)}`:""}</div></div></div>`;
     }).join("");
   }
-  /* 导出只读前几行就断开：/v1/export 的 limit 不生效（PF-63），不主动断流会把整库拉进浏览器 */
+  /* 导出只读前几行就断开：limit 本身 2026-12-12 已修好（真截断记忆条数、有 CI 断言），
+     但客户端这层早退留着当兜底——服务端哪天再退化，也不至于把整库拉进浏览器 */
   async function sfExportPeek(n){
     const res = await fetch("/v1/export?limit=" + n, {headers:{"X-Mnemo-Token":token}});
     if (!res.ok) throw new Error("HTTP " + res.status);
