@@ -31,9 +31,15 @@ param(
     [string]$Repo = $PSScriptRoot,
     # 产物目录：仓库同级的 dist
     [string]$Out  = (Join-Path (Split-Path $PSScriptRoot -Parent) "dist"),
-    # 模型目录：仓库里没有模型（太大不进 git），必须指定或用默认的相对位置
-    [string]$ModelDir = (Join-Path $PSScriptRoot "models\bge-small-zh-v1.5"),
+    # 模型目录：仓库里没有模型（太大不进 git），必须指定或用默认的相对位置。
+    # 2026-12-14 修：默认原来写的是 models\bge-small-zh-v1.5 这个子目录，而
+    # scripts\fetch_model.py --dest models 是平铺写到 models\ 下的（config.json /
+    # tokenizer.json / model_quantized.onnx 三个文件直接躺在 models 根）。照 README
+    # 走完第 4 步再打包，会卡在"模型目录不存在"，等于默认值是在坑按文档操作的人。
+    # 现在默认对齐 fetch_model 的实际输出；真用子目录的人显式传 -ModelDir 即可。
+    [string]$ModelDir = (Join-Path $PSScriptRoot "models"),
     [string]$PyUrl = "https://www.python.org/ftp/python/3.13.7/python-3.13.7-embed-amd64.zip",
+    # 镜像默认清华；若遇到 403 或超时，加 -PipIndex https://pypi.org/simple 走官方源
     [string]$PipIndex = "https://pypi.tuna.tsinghua.edu.cn/simple",
     [switch]$RebuildRuntime,
     [switch]$NoZip,
