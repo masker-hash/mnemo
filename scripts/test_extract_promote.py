@@ -151,6 +151,10 @@ def main() -> int:
         d.execute("INSERT OR REPLACE INTO policy(key,value,updated_at) "
                   "VALUES('extract.promote_daily_cap','2',?)", (now,))
         d.commit()
+        # policy() 自 2026-12-14 起有 3 秒内存缓存，只有 set_policy() 会主动作废。
+        # 这里为了精确控制 updated_at 走的是裸 SQL，不手动清就会读到旧值，
+        # ⑧⑨ 两条断言会假挂（实测就是这么挂的）。
+        d._policy_cache = None
         st5 = StubStore(d)
         used = m.promote_used_today(st5)
         got = m.promote_pending(st5, dry=True, limit=10, batch_dedupe=False)
@@ -170,6 +174,7 @@ def main() -> int:
         d.execute("INSERT OR REPLACE INTO policy(key,value,updated_at) "
                   "VALUES('extract.promote_fresh_share','0.5',?)", (now,))
         d.commit()
+        d._policy_cache = None      # 同上：裸 SQL 改配置，必须手动作废缓存
         seed(d, [("pending", "ADD", "很久以前积压的第 %d 条候选事实，正文足够长。" % i) for i in range(3)], tag="g")
         d.execute("UPDATE extract_candidate SET created_at='2026-06-01T00:00:01Z' WHERE id LIKE 'ecg%'")
         seed(d, [("pending", "ADD", "刚刚抽出来的第 %d 条候选事实，正文足够长。" % i) for i in range(3)], tag="h")
@@ -186,6 +191,7 @@ def main() -> int:
         # ⑩ share 缺省为 0 → 仍然纯 FIFO，老的三条先选
         d.execute("DELETE FROM policy WHERE key='extract.promote_fresh_share'")
         d.commit()
+        d._policy_cache = None      # 删键同样要让缓存失效，否则⑩还会读到 0.5
         st7 = StubStore(d)
         got = m.promote_pending(st7, dry=True, limit=2, batch_dedupe=False, daily_cap=0)
         picked = [x["id"] for x in got["items"] if x["ok"]]
