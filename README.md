@@ -347,6 +347,17 @@ pwsh -File scripts/ci_local.ps1 -Python .venv\Scripts\python.exe
 `/v1/export?limit=2` 恰好 2 条记忆行），服务和数据都落在临时目录，不碰仓库里的 `data/`。
 **它不是真 CI 的替代品**：装依赖那一步没有（用你现有 venv），ubuntu 档也模拟不了。
 
+想验「别人 clone 下来到底装不装得上、跑不跑得起」，跑这个（约两分钟，会自己建 venv、走官方源装依赖）：
+
+```
+pwsh -File scripts/clone_check.ps1
+```
+
+它做的是：干净 clone → 新 venv（python 3.13）→ `pip install -r requirements.txt` → 34 个单测 →
+本地 CI 五步。2026-12-14 实测整条链在干净目录里跑通，起服务后 `/health` 的 embed 是
+`hash-ngram-512`——因为 clone 里没有 `models/`，这正是文档里说的「能跑但语义很弱」那一档，
+要好检索必须按下面「模型」一节把模型拉下来。
+
 ## 目录
 
 ```
