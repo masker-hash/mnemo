@@ -94,6 +94,19 @@ class RecallMixin:
                 "CASE scope WHEN 'owner' THEN 0 WHEN 'family' THEN 1 WHEN 'default' THEN 2 "
                 "WHEN 'infra' THEN 3 ELSE 4 END"
             )
+            # 2026-12-13（0.6.47）：开场包踢掉脚手架（量具/回放/自测）。
+            # 起因：加了对拍工具 open_snapshot.py，第一次把线上库副本的开场包原样打出来，
+            # 结果 6 条「最近写入」里有 5 条是 test:audit 的「audit-probe 写入吞吐测试第 19 条」。
+            # 新会话拿到的第一屏不是主人的世界状态，是自测残渣。库里这类 scope 共 26 条，
+            # 靠"重要性低"挡不住——它们只是"时间新"。
+            _scaffold_sql = " AND ".join(
+                "scope NOT LIKE '%s%%'" % p for p in ("test", "bench", "replay", "eval", "probe", "s20")
+            )
+            # 同一次对拍还暴露第二件事：原注释写的是"最近发生的真事（fact/diary/decision/
+            # event/note/rule）"，代码却是黑名单（只排 insight/lesson/conclusion），于是
+            # doc_chunk 漏了进来 —— 实测改后 6 条里 3 条是 ext:edgeever 的文档块，片段是
+            # 表格行和列表行（"| 模型 | 次数 | token |"），当"最近发生的事"念给主人听是噪声。
+            # 这刀把它改成白名单，与注释说的口径一致。
             _open_live = 0
             _n_own = max(1, int(round(limit * 0.66)))
             _n_ops = max(0, limit - _n_own)
@@ -118,11 +131,28 @@ class RecallMixin:
                 "WHERE state='active' "
                 "AND scope NOT LIKE 'ops%' "
                 "AND scope NOT IN ('mnemo','sys','legacy-meow') "
-                "AND kind NOT IN ('insight','lesson','conclusion') "
+                "AND kind IN ('fact','diary','decision','event','note','rule','procedure',"
+                "'identity','preference') "
+                "AND " + _scaffold_sql + " "
                 "ORDER BY created_at DESC, id LIMIT ?",
                 (limit,),
             ):
                 _add(r)
+            # 2026-12-13（0.6.47）：再补 1 条「进度·」。
+            # 第二段的排除规则（工程域 + insight）是为防工程日志刷屏，但副作用是
+            # 「现在做到哪一版」也一起被排掉了——新会话开场只知道主人是谁、家当是什么，
+            # 不知道上一班干到哪。上线脚本每版写一条 title 以「进度·」开头的 insight，
+            # 这里只取最新一条，不占第二段的名额，也不改变原有 6 条的取法。
+            for r in self.db.q(
+                "SELECT id, kind, scope, title, content, source, importance FROM memory "
+                "WHERE state='active' AND title LIKE '进度·%' "
+                "ORDER BY created_at DESC, id LIMIT 1",
+                (),
+            ):
+                _n0 = len(items)
+                _add(r)
+                if len(items) > _n0:
+                    items[-1]["progress"] = True
         elif text.strip():
             # 2026-12-01：这里显式 trace=False / client=client。
             # 1) trace=False：recall 自己下面会写一条带 client 的轨迹，内部这次检索再写就是重复记账，

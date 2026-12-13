@@ -148,6 +148,23 @@ runtime\python.exe scripts\ops\golden_inject.py --check scripts\ops\golden_injec
 - **wide 会把 `max_chars` 抬到至少 1500**（`cap_chars = max(max_chars, 1500)`），所以紧预算只能用 strict 量；
 - `trace_id` 与 `took_ms` 不参与比对（前者每次新生成，后者必然抖）。
 
+## 六·补三、开场包对拍（改 `recall(mode="open")` 之前先跑它）
+
+```
+set MNEMO_DB=<一份库副本>
+python _pclab\tools\open_snapshot.py --out before.json --limit 6
+```
+
+开场包是"新会话第一屏"，但三件基准都不盖它——`golden_inject` 量的是 `inject.py`，
+`golden_search` 量的是按问句检索，`recall(mode=open)` 是第三段独立 SQL。改它之前先把
+改前的输出存成 `before.json`，改完再存 `after.json`，两段逐条看差异。
+
+2026-12-13（0.6.47）第一次用它就抓到两件事：6 条「最近写入」里 5 条是
+`test:audit` 的「audit-probe 写入吞吐测试第 19 条」；踢掉脚手架后又换成 3 条
+`doc_chunk` 的表格行。开场包当时的内容是自测残渣 + 文档片段，不是主人的世界状态。
+配套单测 `scripts/test_recall_open.py` 守住三条：脚手架域不进、文档块不当"最近事"、
+「进度·」只取最新一条。
+
 ## 附：术语对照（免得把三本审计当成记忆）
 
 `oplog`（谁改了什么）、`state_audit`（状态迁移流水，由触发器写）、
