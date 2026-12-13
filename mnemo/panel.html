@@ -791,7 +791,9 @@ async function loadStats(){
     renderDegradeBanner(s);
     const c = s.counts || {};
     const total = Object.values(c).reduce((a,b)=>a+b,0);
-    const active = c.active||0, cold=c.cold||0, arch=c.archive||0;
+    // 2026-12-13（0.6.54）：这里原来取 c.archive，而 /v1/stats 的字段叫 archived，
+    // 结果「归档」常年显示 0（实际 904）。字段名对不上只会静默变成 0，不会报错，所以藏了很久。
+    const active = c.active||0, cold=c.cold||0, arch=c.archived||0;
     const edges = Object.values(s.edges||{}).reduce((a,b)=>a+b,0);
     document.getElementById("statCards").innerHTML =
       statCard("记忆总数", total, "条") +
@@ -1171,7 +1173,7 @@ async function openDetail(id){
         <label class="field">作用域<input id="eScope" value="${esc(m.scope)}"></label>
         <label class="field">状态
           <select id="eState">
-            ${[["active","活跃"],["cold","冷却"],["archive","归档"]].map(([s,zh])=>`<option value="${s}" ${s===m.state?"selected":""}>${zh}（${s}）</option>`).join("")}
+            ${[["active","活跃"],["cold","冷却"],["archived","归档"]].map(([s,zh])=>`<option value="${s}" ${s===m.state?"selected":""}>${zh}（${s}）</option>`).join("")}
           </select>
         </label>
       </div>
