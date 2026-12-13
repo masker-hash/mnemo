@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.37"
+VERSION = "0.6.38"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "写入路径第一次有了对拍手段：12 个固定用例 → 归一化库状态，两次跑逐字节一致"
+STAGE = "remember() 375→279 行：锁内写库 143 行独立成 _remember_insert(ctx)，12 个基准用例逐字节不变"
 
 
 

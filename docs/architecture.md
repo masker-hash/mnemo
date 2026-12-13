@@ -121,7 +121,7 @@
 "一个函数管到底"是评估里排第一的毛病。这里的处理原则只有一条：
 **拆完必须能用机器证明"同输入同输出"；证明不了的，先不拆。**
 
-已拆的四处（都带验收方式）：
+已拆的六处（都带验收方式）：
 
 | 位置 | 之前 | 之后 | 怎么证明没改 |
 | --- | --- | --- | --- |
@@ -129,13 +129,20 @@
 | `store.py` 默认策略表 | 499 行字典 | `policy_defaults.py` | 键集合与字面值逐项对拍（212 键 / 210 值） |
 | `maint_ops.stats()` | 371 行 | 60 行 + 6 个 `_stats_*` | 同库改前改后 `/v1/stats` 递归 diff = 0 |
 | `api_boot.register_boot()` | 386 行 | 10 行 + 4 个装配函数 | 74 路由 / 63 path 一致、中间件 6 层顺序一致、只读闸 403/200 |
+| `panel_ops.panel_agg()` | 260 行 | 5 个 `_panel_*` + 分派 | 线上库副本七组调用，graph 输出 65,611 字节逐字节相同 |
+| `write_ops.remember()` | 375 行 | 279 行 + `_remember_insert(ctx)` 143 行 | `golden_write.py` 12 用例归一化库状态逐字节一致 + 单测 23 + 冒烟 5/5 |
 
-刻意**没拆**的两处，以及原因：
+`remember()` 怎么拆的（0.6.38）：先把 A/B/C 段的产物收进 `WriteCtx`（内容、归一化文本、指纹、
+scope、kind、重要度、置信度、tags、实体、meta、时间戳、来源、link、defer_commit、策略快照、
+pinned、title、quote、src_ids、embed、dedupe、timing 三个回调），锁内那 143 行原样搬成
+`_remember_insert(ctx)`：返回 dict = 去重/合并命中（调用方直接 return 原结果），返回 None = 已落库，
+跨段结果写在 `ctx.mid / ctx.edges / ctx.judge_pair`。
+拆前用 AST 验证过：D 段内**没有**对这 22 个名字的任何重新赋值，所以"换名"不会改变语义。
+tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的关键字实参名（第一版漏了后者，
+`self._touch(source=source)` 被改成 `ctx.source=ctx.source`，语法直接报错——这也是为什么先 dry-run）。
 
-- `write_ops.remember()` 375 行：共享 17 个局部变量、多处提前 `return`（去重命中/合并命中）。
-  拆它得先造 `WriteCtx` 再逐 token 改名，收益是"读得清"，代价是"写错就丢数据"。
-  **2026-12-13 补了对拍手段**：`scripts/ops/golden_write.py`（12 个固定用例 → 归一化库状态，逐字节比对）。
-  下一步拆它时，先用它证明"改前改后同输入同输出"，再谈结构。
+还刻意**没拆**的一处：
+
 - `inject.py build()` 641 行：它的问题不是"长"，而是"顺序 + 预算"耦合在一起，
   错一次就是全线少注入。要动先得把"预算怎么花"写成表，再谈拆。
 

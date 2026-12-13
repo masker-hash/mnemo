@@ -33,6 +33,50 @@ def _norm_tags(tags: Any) -> list[str]:
     return sorted({p.strip() for p in parts if p and p.strip()})
 
 
+from dataclasses import dataclass, field  # noqa: E402
+
+
+@dataclass
+class WriteCtx:
+    """一次写入在进入锁之前的全部产物 + 锁内要回传的结果。
+
+    为什么要它：remember() 原来是 375 行、共享 20 多个局部变量，锁内那段（去重/合并/落库）
+    根本没法单独读。把 A/B/C 段的产物收进这个对象后，"锁内写库"成了一个只依赖 ctx 的方法；
+    跨段结果（mid / edges / judge_pair）也回写在这里，而不是靠一堆 return。
+    """
+
+    # ---- A/B/C 段给定（进入锁之前就确定）
+    content: str
+    norm: str
+    chash: str
+    scope: str
+    kind: str
+    imp: float
+    conf: Any
+    tags_l: list
+    ents: list
+    meta: dict
+    ts: str
+    source: str
+    actor: str
+    link: bool
+    defer_commit: bool
+    pol: dict
+    pinned: bool
+    title: str
+    quote: str
+    src_ids: list
+    embed: bool
+    dedupe: bool
+    timing: bool
+    mark: Any
+    flush: Any
+    # ---- 锁内回写
+    mid: str = ""
+    edges: list = field(default_factory=list)
+    judge_pair: Any = None
+
+
 class WriteMixin:
     def remember(
         self,
@@ -96,6 +140,13 @@ class WriteMixin:
         def _wt_mark(tag: str) -> None:
             if _wt:
                 _wt_marks.append((tag, round((time.time() - _wt0) * 1000, 1)))
+
+        def _wt_flush() -> None:
+            """锁内段跑完就打一行 w-mark（闭包留在 remember 里，总耗时口径与拆分前一致）。"""
+            if _wt:
+                log.warning("w-mark %s total=%.0fms", " ".join("%s=%.0f" % kv for kv in _wt_marks),
+                            (time.time() - _wt0) * 1000)
+
         # 2026-12-07（T-384）：运维报警是系统自己的工作记录，按库规第 20 条
         # 一律走 ops:*，不进她的检索池。
         # 之前这类单子默认落在 default，因为写得新，在按时间衰减的排序里
@@ -233,36 +284,117 @@ class WriteMixin:
         conf = round(float(confidence), 4) if confidence is not None else confidence_for_source(source)
         ts = now_iso()
 
+        # ---- 2026-12-13（0.6.38）：锁内那段搬进 _remember_insert，只把 A/B/C 产物收进 WriteCtx
+        ctx = WriteCtx(
+            content=content,
+            norm=norm,
+            chash=chash,
+            scope=scope,
+            kind=kind,
+            imp=imp,
+            conf=conf,
+            tags_l=tags_l,
+            ents=ents,
+            meta=meta,
+            ts=ts,
+            source=source,
+            actor=actor,
+            link=link,
+            defer_commit=defer_commit,
+            pol=pol,
+            pinned=pinned,
+            title=title,
+            quote=_quote,
+            src_ids=_src_ids,
+            embed=embed,
+            dedupe=dedupe,
+            timing=_wt,
+            mark=_wt_mark,
+            flush=_wt_flush,
+        )
+        early = self._remember_insert(ctx)
+        if early:
+            return early
+        mid, edges, judge_pair = ctx.mid, ctx.edges, ctx.judge_pair
+        # ---- 2c) 锁外语义判定 + 锁内处置（对调用方是同步语义）
+        judged: dict[str, Any] | None = None
+        if ctx.judge_pair:
+            from .judge import Judge, llm_verdict
+
+            old_row = self.db.q1("SELECT id, content FROM memory WHERE id=?", (ctx.judge_pair[0],))
+            if old_row:
+                # 2026-12-01：判官模型改为可配置（policy.judge.model），不传则用环境变量。
+                # 起因实测：12 次 judge-timeout-or-error 全挤在凌晨 2:44~3:00 批量判官时段，
+                # 免费池 agnes-3.0-flash 被同一批请求打满，12 秒超时直接返回 None。
+                # 单独发请求时它只要 1.1 秒 —— 排队是"并发打满"造成的，不是模型本身慢。
+                # 走配置表的好处在：换模型不用重建容器（docker 环境变量改不了）。
+                verdict = llm_verdict(self.s, old_row["content"], content, policy=self.db.policy())
+                with self._lock:
+                    try:
+                        judged = Judge(self).handle(ctx.mid, ctx.judge_pair[0], ctx.judge_pair[1], verdict)
+                    except Exception as exc:  # 判定失败不能影响写入本身
+                        log.warning("judge handle failed: %s", exc)
+                        judged = {"action": "error", "reason": str(exc)[:80]}
+
+        # ---- 3) 自我升级触发：写入累积到阈值就在后台跑一次"反思"
+        if trigger_grow:
+            self._maybe_background_grow()
+        out = {"id": ctx.mid, "created": True, "kind": kind, "scope": scope, "importance": imp, "edges": ctx.edges}
+        if judged:
+            out["judge"] = judged
+
+        # ---- P1-B2 写入旁路抽事实：后台线程，失败绝不影响这次写入
+        # 2026-12-03（第③件）：多一档 shadow。抽出来只落审计文件、不写 profile 表。
+        # 起因：抽取层关了这么久（profile.extract=off），现在准不准没人知道，
+        # 直接开 on 等于拿生产库试；shadow 先攒样本，人工核过准确率再转 on。
+        try:
+            _px = str(pol.get("profile.extract") or "off").strip().lower()
+            if _px in {"on", "true", "1", "shadow"}:
+                if self.s.llm_url and kind not in ("event", "doc_chunk") and len(content) >= int(pol.get("profile.extract_min_chars", 16) or 16):
+                    threading.Thread(
+                        target=self._bg_extract_profile, args=(ctx.mid, ctx.content, _px == "shadow"), daemon=True
+                    ).start()
+        except Exception:  # 线程都起不来也不影响主流程
+            pass
+        return out
+
+    def _remember_insert(self, ctx: WriteCtx) -> dict[str, Any] | None:
+        """锁内写入：精确去重 → 近似合并 → 灰区挑候选 → INSERT → fts/vec/oplog/link → 提交。
+
+        2026-12-13（0.6.38）：从 remember() 的 `with self._lock:` 整块搬出，只把
+        变量换成 ctx 字段，控制流与每一条 SQL 未改。返回 dict = 命中复用/合并，
+        调用方直接 return；返回 None = 已落库，结果写在 ctx.mid / ctx.edges / ctx.judge_pair。
+        """
         with self._lock:
             # ---- 1) 精确去重：同 scope 同指纹直接复用（Mem0 NOOP 语义）
             # 2026-12-05：dedupe=false 也不能把一模一样的正文再存一份。
             # 原来 hash 查重只在 dedupe=True 时跑，persona 日记 / EdgeEver 重导入
             # 因此各存了一份，同一段正文在库里最多出现 8 次（纯噪音，还顶高条数）。
-            _exact_on = dedupe or str(pol.get("dedupe.exact_always") or "on") != "off"
+            _exact_on = ctx.dedupe or str(ctx.pol.get("dedupe.exact_always") or "on") != "off"
             # T-429 P4-1：数值守卫开关（policy.dedupe.num_guard，默认 on，可一键关闭）
-            _num_guard = str(pol.get("dedupe.num_guard") or "on").strip().lower() not in {"off", "false", "0"}
+            _num_guard = str(ctx.pol.get("dedupe.num_guard") or "on").strip().lower() not in {"off", "false", "0"}
             if _exact_on and self.s.dedupe_exact:
                 row = self.db.q1(
                     "SELECT * FROM memory WHERE content_hash=? AND scope=? "
                     "AND state IN ('active','cold') ORDER BY updated_at DESC LIMIT 1",
-                    (chash, scope),
+                    (ctx.chash, ctx.scope),
                 )
                 if row:
-                    self._touch(row["id"], source=source)
+                    self._touch(row["id"], source=ctx.source)
                     return {
                         "id": row["id"],
                         "created": False,
                         "reason": "exact-duplicate",
                         "kind": row["kind"],
-                        "scope": scope,
+                        "scope": ctx.scope,
                     }
 
             # 2026-11-27（C04）：算相似度和建字面索引，用主人自己的原话（meta.raw）而不是判官改写稿。
             # 病根：他回忆时用自己说过的词（"不能碰"），改写稿换成了书面语（"禁止任何人访问"），
             # 等于拿别人的词去对他的指纹。content 列一个字节不动，展示仍走改写稿。
-            sim_text = content
+            sim_text = ctx.content
             try:
-                _raw = (meta or {}).get("raw") if isinstance(meta, dict) else None
+                _raw = (ctx.meta or {}).get("raw") if isinstance(ctx.meta, dict) else None
                 if isinstance(_raw, str) and _raw.strip():
                     sim_text = _raw.strip()
                     # 原话没走过 0a) 的脱敏，进向量/索引前补一次，别把凭据烤进索引
@@ -270,22 +402,22 @@ class WriteMixin:
                         sim_text, _ = redact_credentials(sim_text)
             except Exception as exc:                    # 原话不可用就退回改写稿，绝不因此写不进去
                 log.warning("sim_text fallback: %s", exc)
-                sim_text = content
-            sim_norm = norm if sim_text is content else normalize(sim_text)
+                sim_text = ctx.content
+            sim_norm = ctx.norm if sim_text is ctx.content else normalize(sim_text)
 
-            vec = self.embedder.encode_one(sim_text, is_query=False) if embed else None
-            _wt_mark("embed")
+            vec = self.embedder.encode_one(sim_text, is_query=False) if ctx.embed else None
+            ctx.mark("embed")
 
             # ---- 2) 近似去重：余弦 >= 阈值视为同一记忆，合并而不是叠加噪音
-            if dedupe and vec is not None:
-                cand = self._similar_in_scope(vec, scope, limit=1)
+            if ctx.dedupe and vec is not None:
+                cand = self._similar_in_scope(vec, ctx.scope, limit=1)
                 if cand and cand[0][1] >= self.s.dedupe_near:
                     # T-429 P4-1：过门槛还要过数值守卫——同一天两次体重（68.2 / 68.5）余弦 0.96，
                     # 但不是同一条事实，合并会把"那天量了几次"压成最后一条。
-                    if _num_guard and num_conflict(content, self._content_of(cand[0][0])):
+                    if _num_guard and num_conflict(ctx.content, self._content_of(cand[0][0])):
                         log.info("near-dup 不合并（数值不同）：新=%s | 旧=%s",
-                                 content[:40], self._content_of(cand[0][0])[:40])
-                    elif self._same_raw_other_body(cand[0][0], content, meta):
+                                 ctx.content[:40], self._content_of(cand[0][0])[:40])
+                    elif self._same_raw_other_body(cand[0][0], ctx.content, ctx.meta):
                         # 2026-12-10（S-1230）：同原话、不同正文 → 不许合并。
                         # 病根：调用方传了 raw（用户原话）时，索引向量用的是 raw 的向量，
                         # 于是「同一句话触发的两条不同记忆」向量完全相同（实测 cos=1.0000），
@@ -293,17 +425,17 @@ class WriteMixin:
                         # 实测全库 212 种 raw 被 ≥2 条共用、覆盖 488 条，最多的一句挂了 16 条。
                         log.info("near-dup 不合并（同原话不同正文）：%s", cand[0][0])
                     else:
-                        merged = self._merge_into(cand[0][0], content, imp, tags_l, source, meta)
+                        merged = self._merge_into(cand[0][0], ctx.content, ctx.imp, ctx.tags_l, ctx.source, ctx.meta)
                         if merged:
                             return merged
 
             # ---- 2b) 灰区候选：跨 scope、同 kind，留给锁外语义判定（P1）
             #     模型调用必须放在写锁之外，否则每次写入都会拖住全库 1–2 秒。
             judge_pair: tuple[str, float] | None = None
-            if dedupe and vec is not None:
-                for cid_, csim in self._similar_cross(vec, kind, limit=4):
+            if ctx.dedupe and vec is not None:
+                for cid_, csim in self._similar_cross(vec, ctx.kind, limit=4):
                     if self.s.merge_zone_min_sim <= csim < self.s.dedupe_near:
-                        if _num_guard and num_conflict(content, self._content_of(cid_)):
+                        if _num_guard and num_conflict(ctx.content, self._content_of(cid_)):
                             log.info("灰区跳过（数值不同）：%s", cid_)
                             continue
                         judge_pair = (cid_, csim)
@@ -317,13 +449,13 @@ class WriteMixin:
                 " stored_at, valid_from, deleted_at, embedding, embed_model, meta, quote, source_ids)"
                 " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
-                    mid, kind, scope, title or content[:40], content, norm, chash,
-                    json.dumps(tags_l, ensure_ascii=False), json.dumps(ents, ensure_ascii=False),
-                    source, actor, imp, conf, 1 if pinned else 0, 1, "active", 1.0,
-                    ts, ts, ts, ts, None, blob, self.embedder.name,
-                    json.dumps(meta or {}, ensure_ascii=False),
+                    mid, ctx.kind, ctx.scope, ctx.title or ctx.content[:40], ctx.content, ctx.norm, ctx.chash,
+                    json.dumps(ctx.tags_l, ensure_ascii=False), json.dumps(ctx.ents, ensure_ascii=False),
+                    ctx.source, ctx.actor, ctx.imp, ctx.conf, 1 if ctx.pinned else 0, 1, "active", 1.0,
+                    ctx.ts, ctx.ts, ctx.ts, ctx.ts, None, blob, self.embedder.name,
+                    json.dumps(ctx.meta or {}, ensure_ascii=False),
                     # 两列都是 NOT NULL DEFAULT '' / '[]'，传 None 会直接 IntegrityError
-                    _quote, json.dumps(_src_ids, ensure_ascii=False),
+                    ctx.quote, json.dumps(ctx.src_ids, ensure_ascii=False),
                 ),
             )
             rowid = cur.lastrowid
@@ -331,7 +463,7 @@ class WriteMixin:
             # vis.ok 变 false、上线第 6 步硬闸门被一条无辜笔记拦死（实测 2026-12-10 那次回滚）。
             # 不抛：清单写不进去也不能让记忆写不进去；owner 优先，只看第一个命中的档位。
             for _lv in ("owner", "sealed", "digest"):
-                if ("vis:" + _lv) in tags_l:
+                if ("vis:" + _lv) in ctx.tags_l:
                     try:
                         from .vis_filter import note_level
                         if note_level(_lv, mid):
@@ -339,76 +471,36 @@ class WriteMixin:
                     except Exception as exc:      # pragma: no cover - 只在磁盘异常时走
                         log.warning("档位清单补写失败（%s %s）：%r", _lv, mid, exc)
                     break
-            _wt_mark("insert")
+            ctx.mark("insert")
             self._index_fts(rowid, sim_norm)   # C04：字面索引也用原话
-            _wt_mark("fts")
+            ctx.mark("fts")
             self.db.vec_upsert(mid, blob)
-            _wt_mark("vec")
-            self.db.oplog("write", mid, {"kind": kind, "scope": scope, "imp": imp}, actor=source)
-            _wt_mark("oplog")
+            ctx.mark("vec")
+            self.db.oplog("write", mid, {"kind": ctx.kind, "scope": ctx.scope, "imp": ctx.imp}, actor=ctx.source)
+            ctx.mark("oplog")
             # 2026-12-04（#108）：link 开关。批量灌库（EdgeEver 400 篇、图库 832 条）
             # 每次写入都无条件建边，一天回涨 14654 条，把 12-03 清到 2154 的成果抹平。
             # 根因不是 trigger_grow —— 那个只关后台"反思"线程，_link 从来没被它管过。
             # 批量素材之间的 semantic/temporal 边是"同 scope 相邻"的巧合，不是真关联，
             # 却会被图扩展顺边拉进日常注入（#107 实测混入 25%）。需要时再显式建。
-            edges = self._link(mid, vec, ents, scope, content) if (vec is not None and link) else []
+            edges = self._link(mid, vec, ctx.ents, ctx.scope, ctx.content) if (vec is not None and ctx.link) else []
             # 2026-12-10（S5-5）：批量灌库路径可以「N 条一个事务」——defer_commit=True 时
             # 这条不提交，由调用方（/v1/memories/batch）循环结束后统一 commit 一次。
             # 实测单条写入 133ms（dedupe 关）、20 条串行 7.5 条/秒，瓶颈是每条一次 WAL 提交；
             # 语义不变：同一条连接里后续查询照样看得见本事务未提交的行。
-            if not defer_commit:
+            if not ctx.defer_commit:
                 self.db.commit()
             self._vec_dirty = True
             self.writes_since_grow += 1
             # S5-5：批量路径不逐条提交「写入计数」这行 meta —— 它是批提交最大的破坏者，
             # 每次 set_meta 都会把一个事务收口，实测 20 条从 7.5 掉到 3.5 条/秒。
-            self.db.set_meta("writes_since_grow", str(self.writes_since_grow), commit=not defer_commit)
-            _wt_mark("meta")
-            if _wt:
-                log.warning("w-mark %s total=%.0fms", " ".join("%s=%.0f" % kv for kv in _wt_marks),
-                            (time.time() - _wt0) * 1000)
-
-        # ---- 2c) 锁外语义判定 + 锁内处置（对调用方是同步语义）
-        judged: dict[str, Any] | None = None
-        if judge_pair:
-            from .judge import Judge, llm_verdict
-
-            old_row = self.db.q1("SELECT id, content FROM memory WHERE id=?", (judge_pair[0],))
-            if old_row:
-                # 2026-12-01：判官模型改为可配置（policy.judge.model），不传则用环境变量。
-                # 起因实测：12 次 judge-timeout-or-error 全挤在凌晨 2:44~3:00 批量判官时段，
-                # 免费池 agnes-3.0-flash 被同一批请求打满，12 秒超时直接返回 None。
-                # 单独发请求时它只要 1.1 秒 —— 排队是"并发打满"造成的，不是模型本身慢。
-                # 走配置表的好处在：换模型不用重建容器（docker 环境变量改不了）。
-                verdict = llm_verdict(self.s, old_row["content"], content, policy=self.db.policy())
-                with self._lock:
-                    try:
-                        judged = Judge(self).handle(mid, judge_pair[0], judge_pair[1], verdict)
-                    except Exception as exc:  # 判定失败不能影响写入本身
-                        log.warning("judge handle failed: %s", exc)
-                        judged = {"action": "error", "reason": str(exc)[:80]}
-
-        # ---- 3) 自我升级触发：写入累积到阈值就在后台跑一次"反思"
-        if trigger_grow:
-            self._maybe_background_grow()
-        out = {"id": mid, "created": True, "kind": kind, "scope": scope, "importance": imp, "edges": edges}
-        if judged:
-            out["judge"] = judged
-
-        # ---- P1-B2 写入旁路抽事实：后台线程，失败绝不影响这次写入
-        # 2026-12-03（第③件）：多一档 shadow。抽出来只落审计文件、不写 profile 表。
-        # 起因：抽取层关了这么久（profile.extract=off），现在准不准没人知道，
-        # 直接开 on 等于拿生产库试；shadow 先攒样本，人工核过准确率再转 on。
-        try:
-            _px = str(pol.get("profile.extract") or "off").strip().lower()
-            if _px in {"on", "true", "1", "shadow"}:
-                if self.s.llm_url and kind not in ("event", "doc_chunk") and len(content) >= int(pol.get("profile.extract_min_chars", 16) or 16):
-                    threading.Thread(
-                        target=self._bg_extract_profile, args=(mid, content, _px == "shadow"), daemon=True
-                    ).start()
-        except Exception:  # 线程都起不来也不影响主流程
-            pass
-        return out
+            self.db.set_meta("writes_since_grow", str(self.writes_since_grow), commit=not ctx.defer_commit)
+            ctx.mark("meta")
+            ctx.flush()
+        ctx.mid = mid
+        ctx.edges = edges
+        ctx.judge_pair = judge_pair
+        return None
     def update(
         self,
         mid: str,
