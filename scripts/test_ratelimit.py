@@ -140,12 +140,14 @@ class FallbackTest(unittest.TestCase):
         self.lf = llmfallback
         self.orig = extract_v2.urllib.request.urlopen
         self.lf._CACHE.clear()
+        self.lf.reset_preference()
         self.tmp = Path(tempfile.mkdtemp(prefix="mnemo-fb-"))
         self.calls = []
 
     def tearDown(self):
         self.ev.urllib.request.urlopen = self.orig
         self.lf._CACHE.clear()
+        self.lf.reset_preference()
         rl.reset()
 
     def _settings(self, fallbacks=None):
@@ -200,6 +202,21 @@ class FallbackTest(unittest.TestCase):
         with self.assertRaises(rl.RateLimited):
             self.ev._llm(settings, "p", "t")
         self.assertEqual(self.calls, ["primary"])
+
+    def test_fallback_is_sticky_for_a_while(self):
+        """降级成功一次之后就记着它：别每次调用都先撞正在限流的主模型。"""
+        self.ev.urllib.request.urlopen = self._fake({"primary"})
+        settings = self._settings(["group/never-stuck"])
+        self.ev._llm(settings, "p", "t")
+        self.ev._llm(settings, "p", "t")
+        self.assertEqual(self.calls, ["primary", "group/never-stuck", "group/never-stuck"])
+        self.assertEqual(self.lf.preferred_model(), "group/never-stuck")
+        # 偏好有时效（600 秒）：过期后回到"先打主模型"
+        self.lf._PREFER["until"] = 0.0
+        self.ev.urllib.request.urlopen = self._fake(set())
+        self.ev._llm(settings, "p", "t")
+        self.assertEqual(self.calls[-1], "primary")
+        self.assertEqual(self.lf.preferred_model(), "")
 
 
 if __name__ == "__main__":

@@ -39,6 +39,16 @@ $env:MNEMO_SCHEDULER = "0"
 $env:PYTHONUNBUFFERED = "1"
 
 try {
+    # 2026-12-14：先把端口判掉。这台机上别的活会占 7791 之类（实测是题库的 collect_server），
+    # 原来照样起服务、再冒烟打到别人身上：health 回了个不相干的 JSON、write 404，
+    # 报出来像"记忆库坏了"，还白跑一遍 40 秒单测。现在开跑前就判，并把人话写清楚。
+    $busy = @(Get-NetTCPConnection -State Listen -LocalPort $Port -ErrorAction SilentlyContinue)
+    if ($busy.Count -gt 0) {
+        $owner = Get-CimInstance Win32_Process -Filter "ProcessId=$($busy[0].OwningProcess)"
+        $cmd = if ($owner) { $owner.CommandLine } else { "(命令未知)" }
+        Die "端口 $Port 已被占用（PID $($busy[0].OwningProcess)：$cmd）。换一个 -Port，或先把那个服务停掉"
+    }
+
     # ---------- 1. 语法编译 ----------
     Step "1/5" "语法编译检查"
     & $Python -m compileall -q mnemo scripts

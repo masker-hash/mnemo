@@ -24,6 +24,7 @@ from fastapi import Depends
 
 from . import ratelimit as _rl
 from . import profile_backlog as _bl
+from . import llmfallback as _lf
 
 log = logging.getLogger("mnemo.api_health")
 
@@ -110,4 +111,7 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             # 事实补抽待办积压：写路径上抽失败（多数是限流）的记忆条数。
             # 冷却过后后台会一条条补；这个数长期不降说明模型一直打不通。
             "profile_backlog": _bl.count(st.db),
+            # 降级链当前优先用哪个模型（空串＝主模型；非空＝主模型刚被限流过，
+            # 这 10 分钟先走这个候选，省掉每次调用陪一次 429）。
+            "llm_preferred": _lf.preferred_model() or "",
         }

@@ -33,6 +33,41 @@ log = logging.getLogger("mnemo.llm")
 
 _CACHE: dict[str, tuple[float, list[str]]] = {}
 
+# 2026-12-14：换过一次之后记住谁还能用，别每次都先撞那个正在限流的主模型。
+# 线上主模型一整天 429，每次调用都先陪一次失败（0.5 秒 + 一条 429）纯属浪费。
+_PREFER = {"model": "", "until": 0.0}
+PREFER_SEC = 600.0
+
+
+def preferred_model() -> str:
+    if _PREFER["model"] and _PREFER["until"] > time.time():
+        return _PREFER["model"]
+    return ""
+
+
+def _ordered(primary: str, models: list[str]) -> list[str]:
+    out = [primary] + [m for m in models if m != primary]
+    pref = preferred_model()
+    if pref and pref in out:
+        return [pref] + [m for m in out if m != pref]
+    return out
+
+
+def reset_preference() -> None:
+    """清掉"先打谁"的记忆。单测与运维手工恢复时用。"""
+    _PREFER["model"] = ""
+    _PREFER["until"] = 0.0
+
+
+def _remember(model: str, primary: str) -> None:
+    if model and model != primary:
+        _PREFER["model"] = model
+        _PREFER["until"] = time.time() + PREFER_SEC
+    elif model == primary:
+        # 主模型又能用了：把偏好清掉，回到"先打主模型"
+        _PREFER["model"] = ""
+        _PREFER["until"] = 0.0
+
 
 def _path(settings):
     root = getattr(settings, "data_dir", None)
@@ -77,7 +112,7 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
     if not url or not primary:
         raise RuntimeError("没有配置 LLM（llm_url / llm_model 为空）")
     guard()
-    models = [primary] + [m for m in fallback_models(settings) if m != primary]
+    models = _ordered(primary, fallback_models(settings))
     key = getattr(settings, "llm_key", "") or ""
     last: Exception | None = None
     last_wait = DEFAULT_WAIT
@@ -93,13 +128,16 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
         )
         try:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8", "replace"))
+                data = json.loads(resp.read().decode("utf-8", "replace"))
+            _remember(model, primary)
+            return data
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 503):
                 last = exc
                 last_wait = retry_after_seconds(getattr(exc, "headers", None))
                 if i + 1 < len(models):
-                    log.info("llm %s 被限流（%s），改试 %s", model, exc.code, models[i + 1])
+                    log.info("llm %s 被限流（%s），改试 %s（当前偏好=%s）",
+                             model, exc.code, models[i + 1], preferred_model() or "-")
                     continue
                 sec = note(last_wait)
                 raise RateLimited("候选全部被限流，冷却 %.1f 秒" % max(
