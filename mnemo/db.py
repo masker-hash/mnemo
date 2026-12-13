@@ -319,7 +319,8 @@ MIGRATIONS: list[tuple[int, str]] = [
     (
         11,
         # 原话归档（2026-11-27，记忆分层阶段一）。
-        # 白板 short_talk 24 小时物理删除，原话永久消失——这是"进了门被吃掉"。
+        # 白板 short_talk 按 expire_at 物理删除（2026-12-13 实测：主人原话 4380 小时=半年、
+        # 助手回复 360 小时=15 天，见 storekit.SHORT_TTL_HOURS*；旧注释写的"24 小时"早已作废）。
         # 删之前先搬到这张表留 90 天（policy: short.archive_days 可调），到期真删。
         # 用处：①每条长期记忆能指回原话 ②以后换更好的模型/改判定标准，能把过去
         # 三个月的原话重新提一遍。字段照抄 short_talk，另加 archived_at 记入档时刻。
@@ -434,6 +435,23 @@ MIGRATIONS: list[tuple[int, str]] = [
         ");\n"
         "CREATE INDEX IF NOT EXISTS idx_ec_status ON extract_candidate(status, created_at DESC);\n"
         "CREATE INDEX IF NOT EXISTS idx_ec_session ON extract_candidate(session_id);\n",
+    ),
+
+    (
+        21,
+        # 2026-12-13（0.6.61）：把「记忆自己声明的问法」从 fts 的 questions 列里单独立一张表。
+        # 为什么要单立：questions 列是给 FTS5 trigram 用的，查的时候先 jieba 切词、再拼短语，
+        # 问「我身体有什么毛病」实际发出去的是 `"身体什么"`——索引里存着原句，查询却从不用原句去对。
+        # 这张表存的就是原句，让 alias 通道能拿「问句 vs 问法」直接比字面，绕开切词。
+        #
+        # 只存短语、不存正文；一条记忆可以有多行（问法里用「、」分开的每一段）。
+        # 派生数据，可从 memory.content 全文重建（scripts/reindex_questions.py 会一起刷）。
+        "CREATE TABLE IF NOT EXISTS mem_alias (\n"
+        "  mid TEXT NOT NULL,\n"
+        "  phrase TEXT NOT NULL,\n"
+        "  PRIMARY KEY (mid, phrase)\n"
+        ");\n"
+        "CREATE INDEX IF NOT EXISTS idx_mem_alias_mid ON mem_alias(mid);\n",
     ),
 ]
 
@@ -1132,6 +1150,13 @@ class Database:
                 self.conn.commit()
 
     def policy(self) -> dict[str, Any]:
+        # 2026-12-14：加 3 秒内存缓存。实测一次检索里 policy() 被调两次，
+        # 每次全表读 + 逐行最多剥三层 JSON，5 次检索合计 61 毫秒；配置项几分钟才改一次，
+        # 3 秒滞后对调参没有实际影响，set_policy 里会主动作废。
+        _pnow = time.time()
+        _pc = getattr(self, "_policy_cache", None)
+        if _pc is not None and _pnow - _pc[0] < 3.0:
+            return dict(_pc[1])
         out: dict[str, Any] = {}
         for row in self.q("SELECT key, value FROM policy"):
             v: Any = row["value"]
@@ -1154,9 +1179,11 @@ class Database:
                     break
                 v = nv
             out[row["key"]] = v
-        return out
+        self._policy_cache = (_pnow, out)
+        return dict(out)
 
     def set_policy(self, key: str, value: Any, note: str = "") -> None:
+        self._policy_cache = None          # 2026-12-14：改配置立刻作废缓存
         with self.lock:
             self.conn.execute(
                 "INSERT INTO policy(key, value, updated_at, note) VALUES(?,?,?,?) "

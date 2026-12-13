@@ -35,6 +35,7 @@ from .store import MemoryStore
 from .panel_ops import panel_agg as _panel_agg
 from .pages import register_pages
 from .api_ops import register_ops
+from .api_resume import register_resume
 from .api_auth import Identity
 from .api_short import register_short
 from .api_model import register_model
@@ -181,10 +182,36 @@ def create_app(settings: Settings | None = None, store: MemoryStore | None = Non
     register_admin(app, store=st, auth=auth)
     register_ops(app, store=st, auth=auth)
 
+    # 2026-12-13（0.6.57）：压缩后的「状态块 + 按序取回」2 条路由。纯新增，不挂既有链路。
+    register_resume(app, store=st, auth=auth)
+
     # 2026-12-12（第十五刀）：MCP over HTTP 2 条路由搬进 mnemo/api_mcp.py。
     register_mcp(app, store=st, scoped=scoped, ua_client=_ua_client, alias=_alias,
                  clean_source=_clean_source, client_of=client_of,
                  handle_rpc=handle_rpc, tools=TOOLS)
+
+    # 2026-12-14：冷启动预热。实测新进程第一枪 search 要 3210 毫秒
+    # （onnxruntime session 初始化 + tokenizer 加载 + 词表首次装载），第二枪只要 304 毫秒。
+    # 不加这一步的话，容器每次重启后主人的第一句话就得等三秒。
+    # 用裸线程而不是 FastAPI 的 startup 钩子，是因为 on_event 在新版已弃用、
+    # lifespan 又改不动已创建的 app 对象，这里只需要"进程起来后自己打一枪"。
+    def _warmup_once() -> None:
+        import time as _t
+
+        _t.sleep(6)                                  # 等端口真正开始接客
+        try:
+            st.search("预热", k=3, touch=False, trace=False)
+            # 2026-12-14 补：只热 search 不够 —— 重启后第一枪 memory_recall 实测 1226 毫秒，
+            # 第二枪就掉到 398，差的是 recall 自己那段（画像置顶、别名通道、轨迹落库）。
+            # 这里再打一枪完整的 turn 模式召回，把整条路都走热。
+            st.recall("预热启动", mode="turn", client="warmup", limit=2)
+            logging.getLogger("mnemo.warmup").info("warmup ok")
+        except Exception:                            # 预热失败绝不许影响服务
+            logging.getLogger("mnemo.warmup").warning("warmup failed", exc_info=True)
+
+    import threading as _threading
+
+    _threading.Thread(target=_warmup_once, daemon=True).start()
 
     return app
 

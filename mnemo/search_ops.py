@@ -220,6 +220,9 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
                 log.warning("vector channel failed: %s", exc)
         # --- 全文通道
         if mode in ("hybrid", "keyword"):
+            # 2026-12-13（0.6.61）：先走「声明式问法」通道——它比 fts 更硬，索引里存的是
+            # 记忆自己写的原句，不经过 jieba 切词。见 search_chan._chan_alias 的说明。
+            channels.update(self._chan_alias(q, where, params, scope, scopes, limit, policy))
             channels.update(self._chan_fts(q, where, scope, scopes, params, limit, policy, t0))
             channels.update(self._chan_like(q, where, params, limit, policy, t0))
             _tx_w = float(policy.get("title_exact_channel", 1.0) or 0.0)
@@ -290,8 +293,7 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
             _ids_title = self._chan_title_rare(q, where, params, scope, scopes, policy, None)
             if _ids_title:
                 channels["title"] = _ids_title
-        rk = float(policy.get("rrf_k") or self.s.rrf_k)
-        # P2.8 加权 RRF（默认关，rrf_score_weight=0 时行为与旧版完全一致）。
+        rk = float(policy.get("rrf_k") or self.s.rrf_k)        # P2.8 加权 RRF（默认关，rrf_score_weight=0 时行为与旧版完全一致）。
         # 起因：RRF 只看名次，w/(rk+rank)，会把"sim 0.6409 对 0.49"这种强信号
         # 压成"第1名对第2名"的固定差（1/9 对 1/10）。实测向量通道背景 sim 挤在
         # 0.37~0.41、正确条能到 0.45~0.64，这份置信度在融合时被完全丢掉，
@@ -346,6 +348,20 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
 
         # --- 图上扩散（联想）：限幅版，细节见 _graph_expand 的 docstring
         self._graph_expand(fused, chan_trace, policy)
+
+        # --- 2026-12-13（0.6.61）：声明式问法硬命中 → 融合分设下限。
+        # 为什么不用"加大通道权重"：融合分是所有通道之和，一条被多个通道命中的条目
+        # 能堆到 0.8 以上（实测「我身高体重多少」第 1 名 0.86），而单通道第 1 名只有
+        # 权重 1/(5+1)=0.167。想把声明命中的条稳在前 1，权重得开到 5~6，那就变成
+        # "一条通道顶五条"，别的题会被它带偏。
+        # 改成设下限：命中即令 fused ≥ alias.floor（默认 1.2，高于任何通道组合能到的水平）。
+        # 语义上说得通——用户问的话正是这条记忆自己写的入口，这不是"像"，是"对"。
+        _af = float(policy.get("alias.floor", 1.2) or 0.0)
+        if _af > 0 and channels.get("alias"):
+            for _mid in channels["alias"]:
+                if _mid in fused and fused[_mid] < _af:
+                    fused[_mid] = _af
+                    chan_trace.setdefault(_mid, {})["alias"] = chan_trace.get(_mid, {}).get("alias", 1)
 
         if not fused:
             return {"query": q, "results": [], "channels": {k: len(v) for k, v in channels.items()}, "took_ms": int((time.time() - t0) * 1000)}

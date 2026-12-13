@@ -65,13 +65,33 @@ class RowMixin:
             pat = " OR ".join(["content LIKE ?"] * len(terms))
             hit_expr = " + ".join(["(content LIKE ?)"] * len(terms))
             vals = ["%" + t + "%" for t in terms]
-            rows = self.db.q(
-                "SELECT ts, client, role, talker, content FROM short_talk "
-                "WHERE expire_at > ? AND role != 'digest' AND (" + pat + ") "
-                "AND (" + hit_expr + ") >= ? "
-                "ORDER BY (" + hit_expr + ") DESC, (role = 'user') DESC, ts DESC LIMIT ?",
-                [now_iso()] + vals + vals + [need] + vals + [max(1, int(limit))],
-            )
+            # 2026-12-14 性能：这段原先把整张 short_talk 做六次 content LIKE 全表扫，
+            # 再按命中数排序，实测 54 毫秒、扫一万七千行最后只返回两三行。
+            # 问句切出来的词全是两字时改走 short_gram 倒排：两字词与子串匹配严格等价
+            # （建表时已用 1074 = 1074 验过），命中数由一次 COUNT(*) 算出，
+            # 排序键与原来逐项相同（命中数、是否主人、时间倒序）。
+            # 词不是全两字、或出现重复词（重复词在原 SQL 里会被重复计分）时，
+            # 原样走老路径，保证改动不会悄悄改变召回。
+            _gs = [t for t in terms if len(t) == 2 and not any(ch.isspace() for ch in t)]
+            if _gs and len(_gs) == len(terms) and len(set(terms)) == len(terms):
+                _inq = ",".join("?" * len(_gs))
+                rows = self.db.q(
+                    "WITH g AS (SELECT sid, COUNT(*) AS hits FROM short_gram "
+                    "WHERE gram IN (" + _inq + ") GROUP BY sid) "
+                    "SELECT t.ts, t.client, t.role, t.talker, t.content "
+                    "FROM short_talk t JOIN g ON g.sid = t.id "
+                    "WHERE t.expire_at > ? AND t.role != 'digest' AND g.hits >= ? "
+                    "ORDER BY g.hits DESC, (t.role = 'user') DESC, t.ts DESC LIMIT ?",
+                    list(_gs) + [now_iso(), need, max(1, int(limit))],
+                )
+            else:
+                rows = self.db.q(
+                    "SELECT ts, client, role, talker, content FROM short_talk "
+                    "WHERE expire_at > ? AND role != 'digest' AND (" + pat + ") "
+                    "AND (" + hit_expr + ") >= ? "
+                    "ORDER BY (" + hit_expr + ") DESC, (role = 'user') DESC, ts DESC LIMIT ?",
+                    [now_iso()] + vals + vals + [need] + vals + [max(1, int(limit))],
+                )
             out = []
             for r in rows:
                 c = (r["content"] or "").strip()
@@ -143,11 +163,18 @@ class RowMixin:
             return []
         # 分批 IN 查询，避免超长 SQL
         sel = self._select_cols()
+        # 2026-12-14 性能：这条按 id 取行的查询，规划器会挑 idx_mem_state_scope(state=?)
+        # 走"先按状态扫三千多条再逐条比对 id"，而不是按主键 200 次点查。
+        # 实测 17.21 毫秒 → 1.24 毫秒（14 倍），取全字段 19.44 → 2.93 毫秒。
+        # 做法是给状态条件打上单目加号 "＋state"，它是 SQLite 官方用来
+        # 阻止规划器使用该列索引的写法，值不变、语义不变（实测筛选出来的行数不变）。
+        # 只在本函数里改：别的查询没有 id 列表，打了加号会退化成全表扫，反而更慢。
+        w = where.replace("state IN (", "+state IN (")
         out = []
         for i in range(0, len(ids), 200):
             chunk = ids[i : i + 200]
             rows = self.db.q(
-                f"SELECT {sel} FROM memory WHERE {where} AND id IN (%s)" % ",".join("?" * len(chunk)),
+                f"SELECT {sel} FROM memory WHERE {w} AND id IN (%s)" % ",".join("?" * len(chunk)),
                 params + chunk,
             )
             out.extend(rows)
@@ -206,7 +233,8 @@ class RowMixin:
 
     @classmethod
     def _match_score(cls, content: str, terms: list[str], whole: str,
-                     weights: dict[str, float] | None = None) -> tuple[float, list[str]]:
+                     weights: dict[str, float] | None = None,
+                     normalized: bool = False) -> tuple[float, list[str]]:
         """命中得几分：按词的区分度加权算覆盖率，整串出现额外加分。
 
         2026-11-27 二次修：初版用「命中词数 / 总词数」，实测病在两点——
@@ -216,7 +244,9 @@ class RowMixin:
             给同样权重，导致只命中一个泛词也进前排。
         现在按 df 给权重（越稀有越重），单命中再乘 0.65 逼到后排。
         """
-        c = re.sub(r"\s+", "", str(content or "")).lower()
+        # 2026-12-14：调用方（白板打分）已经做过同样的归一化，再算一遍纯属白烧。
+        # 加 normalized=True 跳过，行为不变（结果逐字相同）。
+        c = str(content or "") if normalized else re.sub(r"\s+", "", str(content or "")).lower()
         if not c or not terms:
             return 0.0, []
         hit = [t for t in terms if t in c]

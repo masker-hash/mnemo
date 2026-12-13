@@ -1313,6 +1313,21 @@ def _budget_fit(store, query, res, picked, total, out, cap_chars, floor, _fallba
         _d = _absent_eval(store, query, res.get("results") or [])
         _d["ms"] = int((time.time() - _t_ab) * 1000)
         out["absent"] = _d
+        if _amode == 1:
+            # 2026-12-13（0.6.59）：影子运行必须**留得下数据**，否则等于没跑。
+            # 原来只把结论塞进本次返回的 `absent` 字段，调用方不记就永久消失了——
+            # 「跑一到两周拿真库灰区占比」就无从谈起。现在落 oplog（op=absent_shadow，
+            # 30 天自动清），一条一条能事后统计分布：
+            #   SELECT detail FROM oplog WHERE op='absent_shadow'
+            # 只记判定与分数，不记问句原文（问句里有主人的私事，oplog 不做脱敏）。
+            try:
+                store.db.oplog("absent_shadow", "", {
+                    "v": _d.get("verdict"), "s": _d.get("stage"),
+                    "sim": round(float(_d.get("sim") or 0), 3),
+                    "ms": _d["ms"], "n": len(picked),
+                }, actor="inject")
+            except Exception:
+                log.debug("absent shadow log failed", exc_info=True)
         if _amode >= 2 and _d.get("verdict") == "absent":
             _d["rejected"] = True
             out["reason"] = "缺席判定（段%s）：%s" % (_d.get("stage"), _d.get("why") or "absent")

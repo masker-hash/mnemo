@@ -63,25 +63,91 @@ def make_client_names(settings) -> SimpleNamespace:
     _lat_lock = threading.Lock()
     _lat_recent: list[float] = []
     _lat_stat = {"n": 0, "busy": 0, "sum_ms": 0.0, "max_ms": 0.0, "slow": 0}
+    # 2026-12-13（接手第一刀·T-142）：检索体检按端名分开记。
+    # 起因：线上 p95 从 13:00 的 573ms 抬到 21:42 的 1721ms。翻日志发现 12 条慢查询
+    # 全是「隔一秒一个、连着十几二十个」的批跑：21:30–21:31 那串全是 client=pc
+    # （本机 Python-urllib 打的评测/冒烟脚本），17:32 那串同样成串。真实回话的
+    # persona 是零散单发。200 次的环形窗里塞进一次三十发的批跑，p95 就再也回不到
+    # 真实水位——指标没坏，是它把两种流量混在一个桶里。
+    # 所以分两池：真在用的端算 human，回放/评测/自测算 scaffold（判定复用
+    # storekit.is_scaffold_client，与「谁在用」那几张表同一个口径）；另按端名各留一条，
+    # 便于一眼看出是谁在拖。原有的 calls/avg/p50/p95/max/slow 一个字不改，仍算总盘。
+    _lat_human: list[float] = []
+    _lat_scaf: list[float] = []
+    _lat_by_client: dict[str, list[float]] = {}
+    _LAT_CLIENT_MAX = 10           # 最多记 10 个端：统计本身不该变成负担
+    _LAT_CLIENT_KEEP = 120         # 每个端只留最近 120 次
+
+    def _quantile(src: list[float], p: float) -> float:
+        if not src:
+            return 0.0
+        i = min(len(src) - 1, int(round((len(src) - 1) * p)))
+        return round(src[i], 1)
+
+    def _is_scaf(c: str) -> bool:
+        try:
+            from .storekit import is_scaffold_client
+            return is_scaffold_client(c)
+        except Exception:                    # noqa: BLE001
+            return not c                     # 退路：连端名都没有的不算 human
+
+    def _lat_record(ms: float, client: str = "") -> None:
+        """记一次检索耗时：总盘照旧，另进 human/scaffold 两池与端名桶。"""
+        c = (client or "").strip().lower()
+        with _lat_lock:
+            _lat_stat["n"] += 1
+            _lat_stat["sum_ms"] += ms
+            if ms > _lat_stat["max_ms"]:
+                _lat_stat["max_ms"] = ms
+            if ms >= 1500.0:
+                _lat_stat["slow"] += 1
+            _lat_recent.append(ms)
+            if len(_lat_recent) > 200:
+                del _lat_recent[:len(_lat_recent) - 200]
+            # 没端名的按 human 算：宁可把噪声算进「人」，也别把真实的等待藏进 scaffold
+            # —— 藏进去就再也看不见真慢了（is_scaffold_client 对空串是 True）。
+            pool = _lat_scaf if (c and _is_scaf(c)) else _lat_human
+            pool.append(ms)
+            if len(pool) > 200:
+                del pool[:len(pool) - 200]
+            if c:
+                bucket = _lat_by_client.get(c)
+                if bucket is None and len(_lat_by_client) < _LAT_CLIENT_MAX:
+                    bucket = _lat_by_client[c] = []
+                if bucket is not None:
+                    bucket.append(ms)
+                    if len(bucket) > _LAT_CLIENT_KEEP:
+                        del bucket[:len(bucket) - _LAT_CLIENT_KEEP]
 
     def _lat_snapshot() -> dict[str, Any]:
         with _lat_lock:
             n = _lat_stat["n"]
             recent = sorted(_lat_recent)
-            def _q(p: float) -> float:
-                if not recent:
-                    return 0.0
-                i = min(len(recent) - 1, int(round((len(recent) - 1) * p)))
-                return round(recent[i], 1)
+            human = sorted(_lat_human)
+            scaf = sorted(_lat_scaf)
+            by_client = [
+                {"client": _c, "n": len(_lst),
+                 "p50_ms": _quantile(sorted(_lst), 0.5),
+                 "p95_ms": _quantile(sorted(_lst), 0.95)}
+                for _c, _lst in sorted(_lat_by_client.items(), key=lambda kv: -len(kv[1]))[:6]
+            ]
             return {
                 "calls": n,
                 "busy": _lat_stat["busy"],
                 "slow": _lat_stat["slow"],
                 "avg_ms": round(_lat_stat["sum_ms"] / n, 1) if n else 0.0,
-                "p50_ms": _q(0.5),
-                "p95_ms": _q(0.95),
+                "p50_ms": _quantile(recent, 0.5),
+                "p95_ms": _quantile(recent, 0.95),
                 "max_ms": round(_lat_stat["max_ms"], 1),
                 "conc": _SEARCH_CONC,
+                # 分池：human 才是「人真的在等多久」，scaffold 是脚本自己打的噪声
+                "human": {"n": len(human), "p50_ms": _quantile(human, 0.5),
+                          "p95_ms": _quantile(human, 0.95),
+                          "max_ms": round(human[-1], 1) if human else 0.0},
+                "scaffold": {"n": len(scaf), "p50_ms": _quantile(scaf, 0.5),
+                             "p95_ms": _quantile(scaf, 0.95),
+                             "max_ms": round(scaf[-1], 1) if scaf else 0.0},
+                "by_client": by_client,
             }
     _allow = {x.strip().lower() for x in (settings.client_allowlist or "").split(",") if x.strip()}
     # 2026-12-03 加：来源地址 → 端名。主人自己的机器 IP 固定，认得出就别再拼 unknown-net-*。
@@ -230,8 +296,12 @@ def make_client_names(settings) -> SimpleNamespace:
             if tokens < 1.0:
                 raise HTTPException(status_code=429, detail=f"{name} 写入过快，请稍后重试")
             _rate_buckets[name] = (tokens - 1.0, now)
-    def gated(fn):
-        """过检索并发闸：拿不到名额就快速失败，不排队硬等；顺手记耗时体检。"""
+    def gated(fn, client: str = ""):
+        """过检索并发闸：拿不到名额就快速失败，不排队硬等；顺手记耗时体检。
+
+        client 是本条的端名（2026-12-13 起）：只用来把这次耗时归进 human / scaffold
+        与端名桶，闸门本身不看它，行为与之前逐字一致。
+        """
         if not _search_gate.acquire(timeout=_SEARCH_WAIT_S):
             with _lat_lock:
                 _lat_stat["busy"] += 1
@@ -244,18 +314,10 @@ def make_client_names(settings) -> SimpleNamespace:
         finally:
             _search_gate.release()
             ms = (time.time() - t0) * 1000.0
-            with _lat_lock:
-                _lat_stat["n"] += 1
-                _lat_stat["sum_ms"] += ms
-                if ms > _lat_stat["max_ms"]:
-                    _lat_stat["max_ms"] = ms
-                if ms >= 1500.0:
-                    _lat_stat["slow"] += 1
-                _lat_recent.append(ms)
-                if len(_lat_recent) > 200:
-                    del _lat_recent[:len(_lat_recent) - 200]
+            _lat_record(ms, client)
             if ms >= 1500.0:
-                log.warning("search 慢 %.0fms（并发上限 %d）", ms, _SEARCH_CONC)
+                log.warning("search 慢 %.0fms（并发上限 %d，端 %s）",
+                            ms, _SEARCH_CONC, client or "未知")
 
     return SimpleNamespace(
         alias=_alias,

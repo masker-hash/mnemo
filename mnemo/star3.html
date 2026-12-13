@@ -1,0 +1,1173 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆星图 · mnemo</title>
+<meta name="description" content="把本地记忆库画成一片星空：一类记忆一团星云，光点是记忆，越亮越常被想起。">
+<!--
+  记忆星图（mnemo 自研实现，2026-12-13）
+  ------------------------------------------------------------
+  为什么重写：原来的进站页是主人从抖音帖子里拿到的单文件，作者联系不上、
+  没有授权、也没有协议，不能留在要开源发布的仓库里。本文件从零写起，
+  只保留「星空 / 光点呼吸 / 联想连线 / 点开看详情」这类通用视觉母题。
+
+  排版：字号与落点对齐旧页（左上大标题、右上一行统计、左下分类、中下时间窗、
+  右侧详情卡），文案全部换成这页自己的说法，不再沿用旧页从别处抄来的句子。
+
+  技术取舍：
+  - 纯 Canvas 2D + 自己算透视投影，不引 three.js：单文件约 35KB，离线可用，
+    跟「本地优先、不联网」的定位一致。
+  - 只读：数据全部来自 /v1/panel/graph 与 /v1/search，页面自己不写库。
+-->
+<style>
+  :root{
+    --void:#03050a;
+    --ink:#e9e3d6;
+    --muted:#8b877e;
+    --gold:#d8b56e;
+    --line:rgba(216,181,110,.20);
+    --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif;
+    --sans:"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;overflow:hidden;background:var(--void);color:var(--ink);
+    font-family:var(--sans);-webkit-font-smoothing:antialiased}
+  #sky{position:fixed;inset:0;z-index:1;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+  #sky.dragging{cursor:grabbing}
+
+  /* ---------- 左上：刊头 ---------- */
+  .masthead{position:absolute;z-index:5;top:34px;left:44px;right:44px;
+    display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+  .brand{width:340px;pointer-events:auto}
+  .overline{font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .brand h1{font-family:var(--serif);font-weight:300;font-size:68px;line-height:.92;
+    letter-spacing:.08em;margin:12px 0 15px;color:#f0ebe0;text-shadow:0 0 40px rgba(216,181,110,.08)}
+  .brand p{margin:0;color:#9a958b;font-size:13.5px;line-height:1.9;letter-spacing:.03em;max-width:342px}
+
+  /* ---------- 右上：统计 + 工具 ---------- */
+  .meta{pointer-events:auto;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:13px}
+  .meta .stat{font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:#6d6a63;line-height:1.8}
+  .meta .stat b{color:#bdb5a5;font-weight:500;letter-spacing:.18em}
+  .sync{display:flex;align-items:center;gap:7px;font-size:11.5px;letter-spacing:.20em;
+    text-transform:uppercase;color:#5f646c;cursor:default}
+  .sync i{width:4px;height:4px;border-radius:50%;background:#8fbfa9;box-shadow:0 0 10px rgba(143,191,169,.8)}
+  .sync.error i{background:#d49a9f;box-shadow:0 0 10px rgba(212,154,159,.8)}
+  .tools{display:flex;gap:15px;margin-top:2px}
+
+  /* 细字按钮，跟左下分类同一套 */
+  .filter{appearance:none;border:0;background:none;padding:0;cursor:pointer;
+    color:#646971;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    position:relative;transition:.2s ease;font-family:inherit}
+  .filter:hover{color:#c4bcae}
+  .filter.active{color:var(--gold)}
+  .filter.active:after{content:"";position:absolute;left:0;right:0;bottom:-5px;height:1px;
+    background:var(--gold);opacity:.65}
+
+  /* ---------- 底部三栏 ---------- */
+  .footline{position:absolute;z-index:5;left:44px;right:44px;bottom:34px;
+    display:grid;grid-template-columns:minmax(300px,1fr) auto minmax(96px,auto);align-items:end;gap:28px;pointer-events:none}
+  .left-foot{pointer-events:auto}
+  .left-foot .overline{margin-bottom:13px}
+  .legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;
+    color:#61666e;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;column-gap:12px;row-gap:9px}
+  .legend span{display:flex;align-items:center;gap:6px;cursor:pointer;
+    transition:opacity .2s ease;opacity:.82}
+  .legend span:hover{opacity:1}
+  .legend span.on{opacity:1}
+  .legend span.on i{width:6px;height:6px}
+  .legend span.on span{color:#e8ddca !important}
+  .legend i{width:4px;height:4px;border-radius:50%;background:currentColor;
+    box-shadow:0 0 9px currentColor;flex:none}
+
+  .timeline{pointer-events:auto;width:300px;text-align:center}
+  .dayline{display:flex;align-items:baseline;justify-content:center;gap:9px;margin-bottom:9px}
+  .dayline .label{font-size:9.5px;letter-spacing:.26em;color:#5d626a;text-transform:uppercase}
+  .dayline output{font-family:var(--serif);font-size:21px;font-weight:300;letter-spacing:.08em;
+    color:#e7ddca;font-variant-numeric:tabular-nums;line-height:1}
+  .dayline .post{font-size:9.5px;letter-spacing:.2em;color:#5d626a;text-transform:uppercase}
+  .spans{display:flex;justify-content:center;gap:15px}
+
+  .right-foot{pointer-events:auto;text-align:right;color:#565b63;font-size:10px;
+    letter-spacing:.14em;line-height:1.9;white-space:nowrap}
+  .right-foot b{color:#8d877c;font-weight:400}
+  .hud{font-variant-numeric:tabular-nums}
+
+  /* ---------- 搜索：细线输入，不抢画面 ---------- */
+  .find{pointer-events:auto;display:flex;align-items:center;gap:9px;margin-bottom:13px;
+    border-bottom:1px solid rgba(255,255,255,.10);padding-bottom:6px;width:322px}
+  .find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);
+    font-size:12.5px;letter-spacing:.06em;outline:none;font-family:inherit}
+  .find input::placeholder{color:#5b6068;letter-spacing:.08em}
+  .find button{appearance:none;border:0;background:none;color:var(--gold);font-size:11px;
+    letter-spacing:.16em;cursor:pointer;padding:0;font-family:inherit}
+
+  /* ---------- 详情卡：左侧中部，跟旧页同一落点 ---------- */
+  .readout{position:absolute;z-index:7;left:44px;top:auto;bottom:200px;width:344px;max-height:calc(100% - 470px);overflow:auto;
+    padding:21px 21px 19px 22px;
+    background:linear-gradient(135deg,rgba(8,11,18,.90),rgba(8,11,18,.46));
+    border:1px solid rgba(216,181,110,.20);border-left:1px solid rgba(216,181,110,.58);
+    backdrop-filter:blur(16px);opacity:0;transform:translateY(12px);
+    pointer-events:none;transition:opacity .32s ease,transform .32s ease;
+    scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.12) transparent}
+  .readout.open{opacity:1;transform:none;pointer-events:auto}
+  .readout::-webkit-scrollbar{width:4px}
+  .readout::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12)}
+  .readout-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}
+  .readout .class{display:flex;align-items:center;gap:7px;font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:#a7a093}
+  .readout .class i{width:4px;height:4px;border-radius:50%;background:var(--c,var(--gold));
+    box-shadow:0 0 10px var(--c,var(--gold))}
+  .readout .close{appearance:none;border:0;background:none;color:#676c74;cursor:pointer;
+    font-size:17px;padding:0;line-height:1}
+  .readout .close:hover{color:#fff}
+  .readout h2{font-family:var(--serif);font-weight:300;font-size:22px;line-height:1.42;
+    letter-spacing:.03em;margin:0 0 11px;color:#f1eadd;overflow-wrap:anywhere}
+  .readout .tags{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 15px}
+  .readout .tag{font-size:10px;letter-spacing:.1em;color:#8e8b82;border:1px solid rgba(255,255,255,.10);
+    padding:3px 6px;background:rgba(255,255,255,.015)}
+  .readout .tag.k{color:#0b0d12;border-color:transparent;font-weight:600}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;
+    background:rgba(216,181,110,.12);border:1px solid rgba(216,181,110,.12);margin-bottom:12px}
+  .metrics div{background:rgba(5,7,11,.52);padding:10px 8px}
+  .metrics b{display:block;font-family:var(--serif);font-size:21px;font-weight:300;
+    color:#e8ddca;line-height:1}
+  .metrics span{display:block;font-size:9px;letter-spacing:.16em;color:#686c73;
+    margin-top:6px;text-transform:uppercase}
+  .readout .source{border-top:1px solid rgba(255,255,255,.08);padding-top:11px;
+    color:#5f646c;font-size:10px;letter-spacing:.08em;line-height:1.9;word-break:break-all}
+  .readout .source b{color:#8d877c;font-weight:400}
+  .readout .mem-ops{display:flex;gap:8px;margin-top:13px;
+    border-top:1px solid rgba(255,255,255,.08);padding-top:12px}
+  .readout .mem-btn{flex:1;appearance:none;border:1px solid rgba(255,255,255,.14);
+    background:rgba(255,255,255,.02);color:#b9b2a6;font-family:inherit;font-size:11px;
+    letter-spacing:.12em;padding:7px 0;cursor:pointer;transition:.15s}
+  .readout .mem-btn:hover{background:rgba(216,181,110,.10);
+    border-color:rgba(216,181,110,.42);color:#e8ddca}
+
+  /* 悬浮提示 */
+  #tip{position:fixed;z-index:8;pointer-events:none;padding:5px 9px;
+    background:rgba(8,10,16,.94);border:1px solid rgba(255,255,255,.10);
+    font-size:11.5px;letter-spacing:.06em;max-width:300px;color:#e2dbcc;
+    opacity:0;transition:opacity .12s;line-height:1.5}
+
+  /* 令牌弹窗 */
+  #gate{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(3,5,10,.90)}
+  #gate.open{display:grid}
+  .gate-box{width:360px;background:#080b12;border:1px solid rgba(216,181,110,.28);
+    border-left:1px solid rgba(216,181,110,.58);padding:24px}
+  .gate-box .overline{margin-bottom:12px}
+  .gate-box p{margin:0 0 14px;font-size:12.5px;color:#9a958b;line-height:1.85}
+  .gate-box input{width:100%;padding:9px 11px;background:rgba(5,7,11,.62);
+    border:1px solid rgba(255,255,255,.12);color:#e8ddca;font-size:13px;
+    outline:none;font-family:inherit}
+  .gate-box input:focus{border-color:rgba(216,181,110,.5)}
+  .gate-box button{margin-top:12px;width:100%;padding:9px;border:1px solid rgba(216,181,110,.42);
+    background:rgba(216,181,110,.12);color:#e8ddca;font-size:12px;letter-spacing:.16em;
+    cursor:pointer;font-family:inherit}
+  .gate-box button:hover{background:rgba(216,181,110,.22)}
+
+  /* 2026-12-13（0.6.69）：760–1000 这段原来最难看——底部三栏挤在一行里，
+     7 个图例要折两行、挤在 300px 的窄格里，右边还吊着一份「400 颗·487 条连线」
+     跟标题右上角重复。改成单栏：图例吃满整行（一行放得下 7 类），时间窗挪到下一行，
+     右下那份重复计数收掉。760 以下仍走原来那套更紧的规则。 */
+  @media (max-width:1000px) and (min-width:761px){
+    .footline{grid-template-columns:1fr;gap:14px}
+    .right-foot{display:none}
+    .find{width:100%;max-width:520px}
+    .legend{font-size:10.5px;gap:9px 12px;letter-spacing:.08em}
+    .timeline{width:auto;text-align:left}
+    .dayline,.spans{justify-content:flex-start}
+  }
+
+  @media (max-width:760px){
+    .masthead{top:20px;left:20px;right:20px}
+    .brand{width:auto}
+    .brand h1{font-size:40px}
+    .brand p{display:none}
+    .footline{left:20px;right:20px;bottom:20px;grid-template-columns:1fr;gap:14px}
+    .timeline{width:auto;text-align:left}
+    .dayline{justify-content:flex-start}
+    .spans{justify-content:flex-start}
+    .right-foot{display:none}
+    .find{width:auto}
+    .readout{left:20px;right:20px;width:auto;top:auto;bottom:120px;max-height:44vh;
+      transform:none;padding:16px}
+    .readout.open{transform:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<div class="masthead">
+  <div class="brand">
+    <div class="overline">MNEMO · MEMORY MAP</div>
+    <h1>记忆星图</h1>
+    <p>一类记忆一团星云。最老的一批压在团心，最新的长到团缘；越亮，越常被想起。点一颗，看它牵着谁。</p>
+  </div>
+  <div class="meta">
+    <div class="stat" id="hud">读取中…</div>
+    <div class="sync" id="sync"><i></i><span id="sync-text">连接中</span></div>
+    <div class="tools">
+      <button class="filter active" id="spin">自转</button>
+      <button class="filter" id="reset">复位</button>
+    </div>
+  </div>
+</div>
+
+<aside class="readout" id="card">
+  <div class="readout-head">
+    <div class="class"><i></i><span>记忆</span></div>
+    <button class="close" id="c-close">×</button>
+  </div>
+  <h2 id="c-title">—</h2>
+  <div class="tags" id="c-tags"></div>
+  <div class="metrics">
+    <div><b id="c-imp">—</b><span>重要度</span></div>
+    <div><b id="c-deg">—</b><span>联想</span></div>
+    <div><b id="c-born">—</b><span>写入</span></div>
+  </div>
+  <div class="source">更新 <b id="c-upd">—</b><br>标识 <b id="c-id">—</b></div>
+  <div class="mem-ops">
+    <button class="mem-btn" id="c-copy">复制标识</button>
+  </div>
+</aside>
+
+<div class="footline">
+  <div class="left-foot">
+    <div class="overline">分类</div>
+    <div class="find">
+      <input id="q" placeholder="唤醒一条记忆…（一句话或一个词）" autocomplete="off">
+      <button id="go">找</button>
+    </div>
+    <div class="legend" id="legend"></div>
+  </div>
+
+  <div class="timeline">
+    <div class="dayline">
+      <span class="label">时间窗</span>
+      <output id="span-label">全部</output>
+      <span class="post">天</span>
+    </div>
+    <div class="spans" id="spans">
+      <button class="filter active" data-d="0">全部</button>
+      <button class="filter" data-d="90">90 天</button>
+      <button class="filter" data-d="30">30 天</button>
+      <button class="filter" data-d="7">7 天</button>
+    </div>
+  </div>
+
+  <div class="right-foot">
+    <div id="hud2">— 颗 · — 条</div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<div id="gate">
+  <div class="gate-box">
+    <div class="overline">ACCESS</div>
+    <p>这个页面要读你自己的记忆库，需要一次访问令牌。令牌就是部署时写在 .env 里的 MNEMO_TOKEN，只存在这台浏览器的本地存储里。</p>
+    <input id="gate-input" placeholder="32 位十六进制串" autocomplete="off">
+    <button id="gate-save">保存并载入</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   0. 基础设施：地址、令牌、请求
+   ============================================================ */
+const qs = new URLSearchParams(location.search);
+const API = (qs.get("api") || "").replace(/\/$/, "");   // 留空＝同源；开发时可用 ?api=http://...
+const TOKEN_KEY = "mnemo_token";
+
+const store = {
+  token: qs.get("token") || localStorage.getItem(TOKEN_KEY) || "",
+  nodes: [], edges: [], byId: new Map(),
+  days: 0, hits: new Set(), sel: null, hover: null,
+  autoSpin: true, ready: false, spin: 0, sectors: null,
+  // 2026-12-13（接手第三刀）：「未分类 3」这种小团在 400 颗里根本找不到，
+  // 只加个常显团名会在画面上堆字。改成点图例聚焦：镜头不动，把别的团压暗，
+  // 想看哪一类就点它，再点一次取消。focus 存团名（跟 groupKey 同一个口径）。
+  focus: null,
+};
+if (qs.get("token")) localStorage.setItem(TOKEN_KEY, qs.get("token"));
+
+async function api(path, opt) {
+  const o = Object.assign({ headers: {} }, opt || {});
+  o.headers = Object.assign({ "Content-Type": "application/json" }, o.headers);
+  if (store.token) o.headers.Authorization = "Bearer " + store.token;
+  if (o.body && typeof o.body !== "string") o.body = JSON.stringify(o.body);
+  const r = await fetch(API + path, o);
+  if (r.status === 401 || r.status === 403) { openGate(); throw new Error("需要令牌"); }
+  if (!r.ok) throw new Error(path + " → " + r.status);
+  return r.json();
+}
+
+/* ============================================================
+   1. 相机与投影（自己算，不用任何 3D 库）
+   ============================================================ */
+const cam = { yaw: 0.5, pitch: -0.18, zoom: 1, dist: 1385, focal: 900 };
+const P = { x: 0, y: 0, z: 0, s: 0, ok: false };   // 投影结果复用，避免每帧造对象
+
+function project(p) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  let x = p.x * cy - p.z * sy;
+  let z = p.x * sy + p.z * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const y2 = p.y * cp - z * sp;
+  const z2 = p.y * sp + z * cp;
+  const zc = z2 + cam.dist / cam.zoom;
+  if (zc < 40) { P.ok = false; return P; }
+  const s = cam.focal / zc;
+  P.x = W * 0.5 + x * s;
+  P.y = H * 0.52 - y2 * s;
+  P.z = zc;
+  P.s = s;
+  P.ok = P.x > -400 && P.x < W + 400 && P.y > -400 && P.y < H + 400;
+  return P;
+}
+
+/* ============================================================
+   2. 画布与自适应
+   ============================================================ */
+const cvs = document.getElementById("sky");
+const ctx = cvs.getContext("2d", { alpha: false });
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = Math.round(W * DPR);
+  cvs.height = Math.round(H * DPR);
+  cvs.style.width = W + "px";
+  cvs.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  makeGalaxy();
+}
+window.addEventListener("resize", resize);
+
+/* 背景星尘：只生成一次，之后每帧贴图，别每帧画几千个点 */
+let dust = null, dustSeed = 20261213;
+function rnd() { dustSeed = (dustSeed * 1103515245 + 12345) & 0x7fffffff; return dustSeed / 0x7fffffff; }
+function makeDust() {
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+  const g = c.getContext("2d");
+  g.scale(DPR, DPR);
+  const n = Math.round((W * H) / 5200);
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * W, y = rnd() * H, a = 0.05 + rnd() * 0.3, r = rnd() < .93 ? 0.6 : 1.2;
+    g.fillStyle = "rgba(226,232,255," + a.toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+  }
+  return c;
+}
+
+/* ============================================================
+   3. 节点外观：颜色按类目，光斑用离屏 sprite 缓存
+   ============================================================ */
+const KIND_COLOR = {
+  conclusion: "#e6c98f", rule: "#7fd8cf", fact: "#86b6f2", pitfall: "#f2936f",
+  insight: "#b79ce8", decision: "#8fd694", doc_chunk: "#94a6bd", summary: "#d9c7a0",
+};
+// 库里的 kind 有十七种，铺成十七团就是一堆碎渣；默认按语义归成七族，
+// 想看原始 kind 就加 ?kinds=all。归族只影响这一页怎么摆，不改库里的数据。
+const FAMILY = {
+  rule: "规矩", lesson: "规矩",
+  insight: "知识", fact: "知识", note: "知识", doc_chunk: "知识", conclusion: "知识",
+  procedure: "流程",
+  event: "事件", diary: "事件", task: "事件",
+  preference: "偏好", identity: "偏好",
+  decision: "决定",
+};
+const FAM_COLOR = {
+  "规矩": "#7fd8cf", "知识": "#86b6f2", "流程": "#8fd694", "事件": "#e6c98f",
+  "偏好": "#b79ce8", "决定": "#f2936f", "未分类": "#9aa4b2",
+};
+const MERGE_KINDS = qs.get("kinds") !== "all";
+function groupKey(n) {
+  if (!MERGE_KINDS) return n.kind || "未分类";
+  return FAMILY[n.kind] || "未分类";
+}
+function colorOf(kind) { return FAM_COLOR[kind] || KIND_COLOR[kind] || "#c8c3b6"; }
+
+const spriteCache = new Map();
+function sprite(color, size) {
+  const key = color + "@" + size;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const r = size * 3;
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.ceil(r * 2 * DPR);
+  const g = c.getContext("2d");
+  g.scale(DPR, DPR);
+  const grd = g.createRadialGradient(r, r, 0, r, r, r);
+  grd.addColorStop(0, "#ffffff");
+  grd.addColorStop(0.05, color);
+  grd.addColorStop(0.14, color);
+  grd.addColorStop(0.20, hexA(color, .30));
+  grd.addColorStop(1, hexA(color, 0));
+  g.fillStyle = grd;
+  g.beginPath(); g.arc(r, r, r, 0, 6.2832); g.fill();
+  spriteCache.set(key, { c, r });
+  return { c, r };
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+
+/* 标签避让：按实测字宽做矩形相交判断，不是按固定格子。
+   原来用「水平差 <58px 就算撞」的土办法，可标签有 2 个字也有 15 个字，
+   58px 对短的太松、对长的太紧，结果长标题照样互相压。
+   现在每次量出真实宽高（w、h），记一个矩形，和已画的比 AABB；撞了就这颗不标。 */
+let labelSpots = [];
+function occluded(x, y, w, h) {
+  const r = { x0: x - w / 2 - 3, y0: y - h, x1: x + w / 2 + 3, y1: y + 3 };
+  for (const p of labelSpots) {
+    if (r.x0 < p.x1 && r.x1 > p.x0 && r.y0 < p.y1 && r.y1 > p.y0) return true;
+  }
+  labelSpots.push(r);
+  return false;
+}
+
+/* ============================================================
+   4. 载入数据 + 布局
+   ============================================================ */
+async function load(days) {
+  store.days = days;
+  document.getElementById("hud").textContent = "读取中…";
+  let g;
+  try {
+    g = await api("/v1/panel/graph?limit=400&days=" + (days || 0));
+  } catch (e) {
+    document.getElementById("hud").textContent = "读不到图：" + e.message;
+    const syn = document.getElementById("sync"), synT = document.getElementById("sync-text");
+    if (syn) syn.classList.add("error");
+    if (synT) synT.textContent = "连不上";
+    return;
+  }
+  // 球状星云群：一类记忆 = 一团星云，团心在球面上均匀散开，整体还是一个球。
+  // 团内仍然是「时间做半径」——最早的那批压在团心，最新的一条长到团的外缘，
+  // 所以每一团自己就在讲一件小事：这一类记忆是从什么时候开始长起来的。
+  const raw = (g.nodes || []).slice();
+  raw.sort((a, b) => String(a.created_at || "") < String(b.created_at || "") ? -1 : 1);
+
+  const groups = new Map();
+  for (const n of raw) {
+    const k = groupKey(n);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(n);
+  }
+  const kinds = [...groups.entries()].sort((a, b) => b[1].length - a[1].length).map(x => x[0]);
+  store.kinds = kinds;
+  const K = kinds.length || 1;
+
+  // 团心：斐波那契球面均分。故意不用 ±XYZ 那种轴向，轴向点会正好叠在投影中心。
+  const centers = [];
+  for (let i = 0; i < K; i++) {
+    const yy = 1 - 2 * (i + 0.5) / K;
+    const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+    const tt = i * 2.39996 + 0.6;
+    centers.push([Math.cos(tt) * rr * 476, yy * 352, Math.sin(tt) * rr * 476]);
+  }
+
+  // 团心分配：从球面上下两端交替往外排，最大的两族落在顶和底，
+  // 不然两个大团挤在同一侧，另一侧全是小团，画面就歪了。
+  const order = [];
+  for (let lo = 0, hi = K - 1; lo <= hi; lo++, hi--) {
+    order.push(lo);
+    if (lo < hi) order.push(hi);
+  }
+
+  const nodes = [];
+  kinds.forEach((k, gi) => {
+    const arr = groups.get(k);
+    const ci = order[gi] || 0;
+    const cx = centers[ci][0], cy = centers[ci][1], cz = centers[ci][2];
+    const tr = 96 + Math.sqrt(arr.length) * 3.4;      // 团的大小随条数长，但留一个下限：小类也得看得见
+    for (let j = 0; j < arr.length; j++) {
+      const n = arr[j];
+      const birth = arr.length > 1 ? j / (arr.length - 1) : 0.5;
+      const lr = Math.pow(birth, 0.75) * tr + Math.random() * 8;   // 团内：老的靠团心
+      const u = Math.random() * 1.9 - 0.95;
+      const ph = Math.acos(u);
+      const th = Math.random() * 6.2832;
+      const sp = Math.sin(ph);
+      const lx = sp * Math.cos(th) * lr;
+      const ly = Math.cos(ph) * lr * 0.95;
+      const lz = sp * Math.sin(th) * lr;
+      nodes.push(Object.assign({}, n, {
+        x: cx + lx, y: cy + ly, z: cz + lz,
+        lx: lx, ly: ly, lz: lz,
+        ccx: cx, ccy: cy, ccz: cz,
+        r: lr, th: th, ph: ph, birth: birth, grp: gi,
+        color: colorOf(k),
+        size: 1.70 + (n.importance || 0) * 3.1 + Math.min(n.degree || 0, 14) * 0.14,
+        phase: Math.random() * 6.2832,
+      }));
+    }
+  });
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const edges = (g.edges || [])
+    .map(e => ({ a: byId.get(e.s), b: byId.get(e.t), rel: e.rel, w: e.w || 0.5 }))
+    .filter(e => e.a && e.b);
+
+  // 每团的初始质心：用来在球上铺一层该分类的柔光，让「分成几块」是色块而不是散点
+  const secMap = new Map();
+  for (const n of nodes) {
+    const k = groupKey(n);
+    let s = secMap.get(k);
+    if (!s) { s = { kind: k, color: colorOf(k), x: 0, y: 0, z: 0, n: 0 }; secMap.set(k, s); }
+    s.x += n.x; s.y += n.y; s.z += n.z; s.n++;
+  }
+  store.sectors = [...secMap.values()].map(s => {
+    const ox = s.x / s.n, oy = s.y / s.n, oz = s.z / s.n;
+    return Object.assign(s, { x: ox, y: oy, z: oz, ox: ox, oy: oy, oz: oz });
+  });
+
+  store.nodes = nodes; store.edges = edges; store.byId = byId;
+  store.hits.clear(); store.sel = null; store.ready = true;
+  // 只给"联想最多的那十几颗"预置标签：400 个全标就是一张糊掉的参数表
+  store.labelIds = new Set([...nodes].sort((a, b) => (b.degree || 0) - (a.degree || 0))
+    .slice(0, 4).map(n => n.id));
+  closeCard();
+  renderLegend(nodes);
+  document.getElementById("hud").textContent =
+    nodes.length + " 颗 · " + edges.length + " 条连线" +
+    (g.span ? " · 跨度 " + g.span + " 天" : "");
+  const h2el = document.getElementById("hud2");
+  if (h2el) h2el.textContent = nodes.length + " 颗 · " + edges.length + " 条连线";
+  const syn = document.getElementById("sync"), synT = document.getElementById("sync-text");
+  if (syn) syn.classList.remove("error");
+  if (synT) synT.textContent = "已连上";
+}
+
+/* 力导向：斥力 O(n²)，n ≤ 400 时一帧几十万次浮点运算，够用；
+   每 3 帧算一次（step 里节流），视觉上察觉不到。 */
+/* 不再跑力导向。位置由时间（半径）、旋臂（角度）、重要度（厚度）给定，
+   每帧只做极小的整体自转与浮沉，保住布局不乱，也省掉原来 O(n²) 的斥力循环
+   （400 点时那圈循环每帧几十万次浮点，白烧 CPU，NAS 那台弱机会掉帧）。 */
+function step(dt) {
+  store.spin += 0.00006 * dt;                 // 整颗星云群极慢绕竖轴转
+  const c = Math.cos(store.spin), s = Math.sin(store.spin);
+  const N = store.nodes;
+  for (let i = 0; i < N.length; i++) {
+    const n = N[i];
+    n.x = (n.ccx + n.lx) * c - (n.ccz + n.lz) * s;
+    n.z = (n.ccx + n.lx) * s + (n.ccz + n.lz) * c;
+    n.y = n.ccy + n.ly;
+  }
+  const S = store.sectors;
+  if (S) for (let i = 0; i < S.length; i++) {
+    const q = S[i];
+    q.x = q.ox * c - q.oz * s;
+    q.z = q.ox * s + q.oz * c;
+  }
+}
+
+/* ============================================================
+   5. 绘制
+   ============================================================ */
+let frame = 0, lastT = 0, spinAcc = 0, introStart = 0, introK = 0;
+
+/* ---- 背景星尘：球状星团（球壳 + 球心核球），每帧逐颗投影 ----
+   为什么不用一张屏幕贴图：贴图不跟镜头走，转起来立刻露馅——星星不随远近
+   变大变小，整片像贴在玻璃上。真三维才有厚度，才有"走进去"的感觉。 */
+let gal = [];
+const TP = { x: 0, y: 0, z: 0 };
+const GAL_COL = [
+  "rgba(196,214,255,.16)", "rgba(206,224,255,.34)", "rgba(222,234,255,.55)", "rgba(246,250,255,.82)",
+  "rgba(255,214,160,.16)", "rgba(255,222,178,.34)", "rgba(255,232,198,.55)", "rgba(255,246,226,.85)",
+];
+
+function makeGalaxy() {
+  const area = Math.max(320 * 320, W * H);
+  const nHalo = Math.min(2600, Math.round(area / 560));
+  gal = [];
+  // 外层球壳：均匀分布在整个球面，撑出"球"的轮廓
+  for (let i = 0; i < nHalo; i++) {
+    gal.push({
+      r: 545 + Math.pow(Math.random(), 0.55) * 150,
+      th: Math.random() * 6.2832,
+      ph: Math.acos(Math.random() * 1.9 - 0.95),
+      w: Math.random() < .18,
+      b: 0.18 + Math.random() * 0.72,
+    });
+  }
+  // 核球：球心更密更亮，让中心不是空的，核才有分量
+  const nBulge = Math.round(nHalo * 0.10);
+  for (let i = 0; i < nBulge; i++) {
+    gal.push({
+      r: Math.pow(Math.random(), 0.45) * 168,
+      th: Math.random() * 6.2832,
+      ph: Math.acos(Math.random() * 2 - 1),
+      w: Math.random() < .5,
+      b: 0.42 + Math.random() * 0.58,
+    });
+  }
+}
+
+function drawParticles(t) {
+  const spin = t * 0.000012;
+  for (let i = 0; i < gal.length; i++) {
+    const p = gal[i];
+    const th = p.th + spin;
+    const sp = Math.sin(p.ph);
+    TP.x = sp * Math.cos(th) * p.r;
+    TP.y = Math.cos(p.ph) * p.r * 0.94;
+    TP.z = sp * Math.sin(th) * p.r;
+    const q = project(TP);
+    if (!q.ok) continue;
+    // 景深：远处压暗压小、近处才亮。这一条最出「空间感」，成本几乎为零。
+    const depth = 1.45 - q.z / 1500;
+    if (depth <= 0.06) continue;
+    const a = p.b * Math.min(1, depth) * introK * 0.17;
+    if (a <= 0.03) continue;
+    const sz = Math.max(0.7, Math.min(2.6, q.s * 3.2 * (0.6 + p.b)));
+    const k = Math.min(3, (a * 4) | 0);
+    ctx.fillStyle = GAL_COL[(p.w ? 4 : 0) + k];
+    ctx.fillRect(q.x, q.y, sz, sz);
+  }
+}
+
+/* ---- 中心核：这片星图的「本心锚点」，一涨一缩地呼吸 ---- */
+/* ---- 球体轮廓：一层几乎看不见的薄雾，把「球」的边勾出来 ---- */
+/* ---- 分瓣柔光：每一类铺一片自己的颜色，球才是「几块」而不是「一堆点」 ---- */
+function drawSectors(t) {
+  const S = store.sectors;
+  if (!S || !S.length) return;
+  for (const s of S) {
+    TP.x = s.x; TP.y = s.y; TP.z = s.z;
+    const q = project(TP);
+    if (!q.ok) continue;
+    // 雾的大小跟团的人数一起长：一个只有 3 条的小类，不该铺出 330 那么大一片紫
+    const grow = Math.min(1, 0.45 + s.n / 130);
+    const R = Math.max(46, (40 + Math.sqrt(s.n) * 34) * q.s);
+    const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, R);
+    g.addColorStop(0, hexA(s.color, 0.125 * grow * introK));
+    g.addColorStop(0.52, hexA(s.color, 0.052 * grow * introK));
+    g.addColorStop(1, hexA(s.color, 0));
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, 6.2832); ctx.fill();
+  }
+}
+
+function drawSectorNames(t) {
+  const S = store.sectors;
+  if (!S || introK < 0.7) return;
+  ctx.textAlign = "center";
+  // 团名：比星点标签先占位（团是分区的名字，先让它落地），共用同一套矩形避让
+  const list = [];
+  const F = store.focus;                       // 聚焦某个团时只标它，其余团名让位
+  for (const s of S) {
+    if (F && s.kind !== F) continue;
+    TP.x = s.x; TP.y = s.y; TP.z = s.z;
+    const q = project(TP);
+    if (!q.ok) continue;
+    const a = Math.max(0, Math.min(0.95, 0.95 - (q.z + 480) / 1000 * 0.42)) * introK;
+    const big = s.n >= 40;                          // 大族哪怕转到后半球也得有名：它占了半壁画面
+    if (!F) {                                        // 聚焦时不按前后半球压暗，点谁就给谁名字
+      if (a <= 0.22 && !big) continue;                // 后半球的小团不标，那些暗字只会跟前面的字叠成一团
+      if (s.n < 4 && a < 0.35) continue;              // 极小的团只在靠前时标
+    }
+    list.push({ x: q.x, y: q.y - 20, txt: s.kind + " " + s.n,
+                a: (F || big) ? Math.max(a, F ? 0.95 : 0.6) : a, c: s.color, z: q.z, pri: big ? 0 : 1 });
+  }
+  list.sort((p, q) => p.pri - q.pri || p.z - q.z);  // 大团先占位，再按靠前排序
+  ctx.font = '600 11.5px "Microsoft YaHei",sans-serif';
+  for (const it of list) {
+    const w = ctx.measureText(it.txt).width;
+    if (occluded(it.x, it.y, w, 13)) continue;
+    ctx.lineWidth = 3.6;
+    ctx.strokeStyle = "rgba(3,5,10,.92)";
+    ctx.strokeText(it.txt, it.x, it.y);
+    ctx.fillStyle = hexA(it.c, Math.min(1, it.a * 1.25));
+    ctx.fillText(it.txt, it.x, it.y);
+  }
+  ctx.textAlign = "left";
+}
+
+/* ---- 球外压暗：让星尘止于球壳，球才有一个边 ---- */
+function drawVignette(t) {
+  TP.x = 0; TP.y = 0; TP.z = 0;
+  const o = project(TP);
+  if (!o.ok) return;
+  const R = 640 * o.s;
+  const g = ctx.createRadialGradient(o.x, o.y, R * 0.80, o.x, o.y, R * 1.40);
+  g.addColorStop(0, "rgba(3,5,10,0)");
+  g.addColorStop(0.38, "rgba(3,5,10,0.52)");
+  g.addColorStop(1, "rgba(3,5,10,0.97)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(o.x, o.y, R * 1.44, 0, 6.2832); ctx.fill();
+}
+
+function drawHaze(t) {
+  TP.x = 0; TP.y = 0; TP.z = 0;
+  const o = project(TP);
+  if (!o.ok) return;
+  TP.x = 660; TP.y = 0; TP.z = 0;
+  const px = project(TP);
+  TP.x = 0; TP.y = 660; TP.z = 0;
+  const py = project(TP);
+  const Rx = Math.abs(px.x - o.x), Ry = Math.abs(py.y - o.y);
+  if (!isFinite(Rx) || !isFinite(Ry)) return;
+  const R = Math.max(Rx, Ry) * 1.02;
+  const g = ctx.createRadialGradient(o.x, o.y, R * 0.52, o.x, o.y, R);
+  g.addColorStop(0, "rgba(120,170,255,0)");
+  g.addColorStop(0.88, "rgba(126,172,255," + (0.030 * introK) + ")");
+  g.addColorStop(1, "rgba(140,182,255,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(o.x, o.y, R, 0, 6.2832); ctx.fill();
+}
+
+function drawCore(t) {
+  TP.x = 0; TP.y = 0; TP.z = 0;
+  const q = project(TP);
+  if (!q.ok) return;
+  const pulse = 0.88 + Math.sin(t * 0.00085) * 0.12;
+  const R = Math.max(22, 188 * q.s * pulse) * introK;
+  const g = ctx.createRadialGradient(q.x, q.y, 0, q.x, q.y, R);
+  g.addColorStop(0, "rgba(255,248,230,.82)");
+  g.addColorStop(.12, "rgba(255,222,168,.52)");
+  g.addColorStop(.40, "rgba(248,186,120,.11)");
+  g.addColorStop(1, "rgba(240,170,100,0)");
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(q.x, q.y, R, 0, 6.2832); ctx.fill();
+}
+
+function draw(t) {
+  const dt = lastT ? Math.min(2.4, (t - lastT) / 16.7) : 1;
+  lastT = t;
+
+  if (store.autoSpin && !drag.on) cam.yaw += 0.0012 * dt;
+
+  if (store.ready) {
+    if (frame % 3 === 0) step(dt);
+    frame++;
+  }
+
+  // 开场：0.45s 黑场 → 粒子逐档点亮 → 镜头从 1900 推近到 1250。
+  // 这一段不是装饰：先黑一下，眼睛才会觉得后面亮起来的是「光」。
+  if (!introStart) introStart = t;
+  const it = t - introStart;
+  introK = Math.min(1, Math.max(0, (it - 450) / 1500));
+  const push = Math.min(1, Math.max(0, (it - 1300) / 1600));
+  cam.dist = 1930 - 545 * (1 - Math.pow(1 - push, 3));
+
+  ctx.fillStyle = "#03050a";
+  ctx.fillRect(0, 0, W, H);
+  drawParticles(t);
+  drawVignette(t);
+  drawHaze(t);
+  drawSectors(t);
+
+  if (!store.ready) { requestAnimationFrame(draw); return; }
+
+  // ---- 连线：先画远的（用深度排序，宁可多排一次也不让近的被远的盖住）
+  const vis = [];
+  for (const n of store.nodes) {
+    const p = project(n);
+    if (!p.ok) continue;
+    vis.push({ n, x: p.x, y: p.y, z: p.z, s: p.s });
+  }
+  vis.sort((a, b) => b.z - a.z);                    // z 越大越远
+  const pos = new Map(vis.map(v => [v.n.id, v]));
+  const selId = store.sel;
+  labelSpots = [];
+
+  // 全网联想常态挂着：记忆本来是一张网，只留选中那一颗的线，看着就是一堆没关系的散点。
+  // 跨星云的线提亮一档 —— 那是「一类记忆摸到另一类记忆」的那几条，最容易看出门道；
+  // 同团的线更淡，免得团内糊成一摊。分 3 档深度 × 同团/跨团两组，共 6 次批量 stroke，
+  // 比每条线各建一次渐变便宜得多（400 点、上千条边也不掉帧）。
+  ctx.lineWidth = 0.5;
+  const TIER = [0.030, 0.020, 0.012];
+  const F = store.focus;                       // 聚焦时只留这一团的线，别让别的团抢注意力
+  for (let d = 0; d < 3; d++) {
+    for (let gi2 = 0; gi2 < 2; gi2++) {
+      const cross = gi2 === 1;
+      ctx.strokeStyle = "rgba(216,181,110," + (TIER[d] * (cross ? 1.55 : 1)).toFixed(3) + ")";
+      ctx.beginPath();
+      let any = false;
+      for (const e of store.edges) {
+        if ((e.a.grp !== e.b.grp) !== cross) continue;
+        if (F && groupKey(e.a) !== F) continue;
+        if (selId && (e.a.id === selId || e.b.id === selId)) continue;
+        const A = pos.get(e.a.id), B = pos.get(e.b.id);
+        if (!A || !B) continue;
+        const dn = ((1 - Math.min(1, Math.max(0, (A.z + 500) / 1000))) +
+                    (1 - Math.min(1, Math.max(0, (B.z + 500) / 1000)))) * 0.5;
+        const tier = dn > 0.667 ? 2 : (dn > 0.333 ? 1 : 0);
+        if (tier !== d) continue;
+        ctx.moveTo(A.x, A.y);
+        ctx.lineTo(B.x, B.y);
+        any = true;
+      }
+      if (any) ctx.stroke();
+    }
+  }
+
+  // 选中一颗：把它自己的联想拉到最亮，这才是「它的星座」。
+  ctx.lineWidth = 1.2;
+  if (selId) {
+    for (const e of store.edges) {
+      if (e.a.id !== selId && e.b.id !== selId) continue;
+      const A = pos.get(e.a.id), B = pos.get(e.b.id);
+      if (!A || !B) continue;
+      const grd = ctx.createLinearGradient(A.x, A.y, B.x, B.y);
+      grd.addColorStop(0, hexA(e.a.color, 0.62));
+      grd.addColorStop(1, hexA(e.b.color, 0.26));
+      ctx.strokeStyle = grd;
+      ctx.beginPath();
+      ctx.moveTo(A.x, A.y);
+      ctx.lineTo(B.x, B.y);
+      ctx.stroke();
+    }
+  }
+
+  // ---- 光点
+  for (const v of vis) {
+    const n = v.n;
+    // z 归一化到 0(近)~1(远)：后半球压暗压小，球体才有前后，不然只是平面点云
+    const dn = Math.max(0, Math.min(1, (v.z + 500) / 1000));
+    const depth = 1.0 - dn * 0.80;
+    const breathe = 1 + Math.sin(t * 0.0011 + n.phase) * 0.07;
+    const isSel = n.id === selId, isHit = store.hits.has(n.id), isHover = store.hover === n.id;
+    let size = n.size * v.s * 2.15 * breathe;
+    if (isSel) size *= 1.5; else if (isHit) size *= 1.28; else if (isHover) size *= 1.22;
+    if (size < 0.7) continue;
+    if (size > 90) size = 90;
+
+    const sp = sprite(n.color, Math.max(3, Math.round(Math.min(28, n.size))));
+    // 聚焦时：选中那一族不再按前后半球压暗（不然小团转到后半球就只剩个名字、星看不见），
+    // 别的族压到 0.16，等于退到背景里。
+    const inF = !F || groupKey(n) === F;
+    const a = (isSel || isHit || isHover) ? 1 : (F ? (inF ? Math.max(depth, 0.86) : 0.16) : depth);
+    if (F && inF && !isSel && !isHit && !isHover) size *= 1.15;
+    ctx.globalAlpha = a;
+    ctx.drawImage(sp.c, v.x - size, v.y - size, size * 2, size * 2);
+    ctx.globalAlpha = 1;
+
+    // 核心亮点：让"星星"有个实心核，不然只有光晕显糊
+    const core = Math.max(0.5, size * 0.085);
+    ctx.fillStyle = hexA(n.color, 0.55 + depth * 0.45);
+    ctx.beginPath(); ctx.arc(v.x, v.y, core, 0, 6.2832); ctx.fill();
+
+    // 选中环 / 命中脉冲
+    if (isSel || isHit) {
+      const pulse = (Math.sin(t * 0.004 + n.phase) * 0.5 + 0.5);
+      ctx.strokeStyle = hexA(n.color, isSel ? 0.72 : 0.24 + pulse * 0.3);
+      ctx.lineWidth = isSel ? 1.6 : 1;
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, size * (isSel ? 1.15 : 0.95 + pulse * 0.35), 0, 6.2832);
+      ctx.stroke();
+    }
+
+  }
+
+  // ---- 标签：先落团名（分区标识更重要），再画星点标题，重要的先占位
+  // （选中 > 唤醒命中 > 悬浮 > 联想最多），后来的撞上已占矩形就不标 ——
+  // 宁可少标一条，也不让两张字叠成一团。
+  drawSectorNames(t);
+  const want = [];
+  for (const v of vis) {
+    const n = v.n;
+    const isSel = n.id === selId, isHit = store.hits.has(n.id), isHover = store.hover === n.id;
+    const byDegree = store.labelIds && store.labelIds.has(n.id) && v.s > 0.66 && n.importance >= 0.6;
+    if (!(isSel || isHover || isHit || byDegree)) continue;
+    if (!(isSel || isHover || isHit) && v.z > 240) continue;   // 后半球不标标题：远处压暗后字也读不清
+    const breathe = 1 + Math.sin(t * 0.0011 + n.phase) * 0.07;
+    const sz = Math.min(90, n.size * v.s * 2.15 * breathe * (isSel ? 1.5 : (isHit ? 1.28 : (isHover ? 1.22 : 1))));
+    want.push({ x: v.x, y: v.y + sz + 13, n: n, isSel: isSel,
+                rank: isSel ? 0 : (isHit ? 1 : (isHover ? 2 : 3)) });
+  }
+  want.sort((a, b) => a.rank - b.rank);
+  ctx.textAlign = "center";
+  for (const w of want) {
+    const label = w.n.title || "";
+    if (!label) continue;
+    const text = label.length > 15 ? label.slice(0, 15) + "…" : label;
+    ctx.font = (w.isSel ? "600 12.5px" : "12px") + ' "Microsoft YaHei",sans-serif';
+    if (occluded(w.x, w.y, ctx.measureText(text).width, 13)) continue;
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = "rgba(4,6,12,.85)";         // 描边垫底，任何背景上都读得清
+    ctx.strokeText(text, w.x, w.y);
+    ctx.fillStyle = w.isSel ? "#fdf7ea" : "rgba(222,220,212,.66)";
+    ctx.fillText(text, w.x, w.y);
+  }
+  ctx.textAlign = "left";
+
+  drawCore(t);
+  requestAnimationFrame(draw);
+}
+
+/* ============================================================
+   6. 交互：拖拽旋转 / 滚轮缩放 / 悬浮 / 点选
+   ============================================================ */
+const drag = { on: false, x: 0, y: 0, moved: 0 };
+/* 2026-12-13（接手第二刀）：手机上要能放大。
+   原来只有鼠标那一套（pointerdown/move/up + 7px 阈值），触屏能拖但没法缩放——手机没有滚轮，
+   两指一捏浏览器就自己去放整页，星图跟着糊。这里补三件，桌面行为一字不改：
+   1. 两指捏合直接改 cam.zoom（同时不转视角，捏的时候盘面不该跟着晃）；
+   2. pointercancel 也收尾（手势被系统抢走后 drag.on 原来会永远挂着，之后点谁都没反应）；
+   3. 触屏按下就收掉悬浮提示（手指底下那个 tooltip 会一直停在屏幕上）。 */
+const ptrs = new Map();
+const pinch = { on: false, d0: 1, z0: 1 };
+function pinchDist() {
+  const v = Array.from(ptrs.values());
+  return Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y);
+}
+function endPointer(e, cancelled) {
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinch.on = false;
+  const wasDrag = drag.moved > 7;
+  drag.on = false; cvs.classList.remove("dragging");
+  if (!cancelled && !wasDrag && ptrs.size === 0) pickAt(e.clientX, e.clientY);
+}
+
+cvs.addEventListener("pointerdown", e => {
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (e.pointerType === "touch") hideTip();
+  if (ptrs.size === 2) {                       // 第二根手指落下 → 进捏合，退出旋转
+    pinch.on = true; pinch.d0 = Math.max(1, pinchDist()); pinch.z0 = cam.zoom;
+    drag.on = false; drag.moved = 99; cvs.classList.remove("dragging");
+    return;
+  }
+  drag.on = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0;
+  cvs.classList.add("dragging");
+  try { cvs.setPointerCapture(e.pointerId); } catch (_) {}
+});
+cvs.addEventListener("pointermove", e => {
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch.on && ptrs.size >= 2) {
+    cam.zoom = Math.max(0.45, Math.min(2.6, pinch.z0 * (pinchDist() / pinch.d0)));
+    return;
+  }
+  if (drag.on) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    drag.x = e.clientX; drag.y = e.clientY;
+    // 先过 7px 阈值再转视角：轻点一颗星不会把盘面转歪
+    if (drag.moved > 7) {
+      cam.yaw += dx * 0.0052;
+      cam.pitch = Math.max(-1.25, Math.min(1.25, cam.pitch + dy * 0.0042));
+    }
+    hideTip();
+  } else {
+    hoverAt(e.clientX, e.clientY);
+  }
+});
+cvs.addEventListener("pointerup", e => endPointer(e, false));
+cvs.addEventListener("pointercancel", e => endPointer(e, true));
+cvs.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.zoom = Math.max(0.45, Math.min(2.6, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+}, { passive: false });
+
+function nearest(x, y, maxPx) {
+  let best = null, bestD = maxPx * maxPx;
+  for (const n of store.nodes) {
+    const p = project(n);
+    if (!p.ok) continue;
+    const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  return best;
+}
+
+const tip = document.getElementById("tip");
+function hoverAt(x, y) {
+  const n = nearest(x, y, 22);
+  store.hover = n ? n.id : null;
+  if (!n) { hideTip(); return; }
+  tip.textContent = n.title || n.id;
+  tip.style.left = Math.min(W - 310, x + 14) + "px";
+  tip.style.top = Math.max(8, y - 34) + "px";
+  tip.style.opacity = "1";
+}
+function hideTip() { tip.style.opacity = "0"; }
+
+function pickAt(x, y) {
+  const n = nearest(x, y, 26);
+  if (!n) { store.sel = null; closeCard(); return; }
+  store.sel = n.id;
+  openCard(n);
+}
+
+/* ============================================================
+   7. 详情卡
+   ============================================================ */
+const card = document.getElementById("card");
+function openCard(n) {
+  document.getElementById("c-title").textContent = n.title || "（无标题）";
+  const tags = document.getElementById("c-tags");
+  tags.innerHTML = "";
+  const col = colorOf(n.kind);
+  const add = (txt, cls, bg) => {
+    const el = document.createElement("span");
+    el.className = "tag" + (cls ? " " + cls : "");
+    el.textContent = txt;
+    if (bg) el.style.background = bg;
+    tags.appendChild(el);
+  };
+  add(n.kind || "未分类", "k", col);
+  if (n.scope) add(n.scope);
+  if (n.state && n.state !== "active") add(n.state);
+  if (n.pinned) add("置顶");
+
+  document.getElementById("c-imp").textContent = (n.importance ?? 0).toFixed(2);
+  document.getElementById("c-deg").textContent = (n.degree ?? 0) + " 条";
+  document.getElementById("c-born").textContent = (fmt(n.created_at) || "—").slice(5, 10);
+  document.getElementById("c-upd").textContent = fmt(n.updated_at);
+  document.getElementById("c-id").textContent = n.id;
+  card.classList.add("open");
+  card.dataset.id = n.id;
+}
+function closeCard() { card.classList.remove("open"); card.dataset.id = ""; }
+
+function fmt(s) {
+  if (!s) return "—";
+  const t = String(s).replace("T", " ").replace("Z", "");
+  return t.slice(0, 16);
+}
+
+document.getElementById("c-close").onclick = () => { store.sel = null; closeCard(); };
+document.getElementById("c-copy").onclick = async () => {
+  const id = card.dataset.id;
+  if (!id) return;
+  try { await navigator.clipboard.writeText(id); document.getElementById("c-copy").textContent = "已复制"; }
+  catch { document.getElementById("c-copy").textContent = id; }
+  setTimeout(() => { document.getElementById("c-copy").textContent = "复制标识"; }, 1200);
+};
+
+/* ============================================================
+   8. 图例 / 工具条 / 时间窗
+   ============================================================ */
+function renderLegend(nodes) {
+  const seen = new Map();
+  for (const n of nodes) {
+    const k = groupKey(n);
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const box = document.getElementById("legend");
+  box.innerHTML = "";
+  [...seen.entries()].sort((a, b) => (store.kinds ? store.kinds.indexOf(a[0]) - store.kinds.indexOf(b[0]) : b[1] - a[1])).slice(0, 7).forEach(([k, c]) => {
+    const el = document.createElement("span");
+    el.style.color = colorOf(k);
+    el.dataset.k = k;
+    el.title = "点一下只看这一类，再点取消";
+    if (store.focus === k) el.className = "on";
+    el.innerHTML = '<i></i><span style="color:#8b877d">' + k + " " + c + "</span>";
+    box.appendChild(el);
+  });
+}
+
+document.getElementById("spin").onclick = e => {
+  store.autoSpin = !store.autoSpin;
+  e.currentTarget.classList.toggle("on", store.autoSpin);
+};
+document.getElementById("reset").onclick = () => {
+  cam.yaw = 0.5; cam.pitch = -0.18; cam.zoom = 1; introStart = 0;
+  store.sel = null; store.hits.clear(); closeCard();
+  if (store.focus) { store.focus = null; renderLegend(store.nodes); }   // 复位同时退出聚焦
+};
+// 点图例聚焦一类：别的团压暗、线只留这一团、团名只给这一团（小团靠这个才找得到）
+document.getElementById("legend").addEventListener("click", e => {
+  const el = e.target.closest("span[data-k]");
+  if (!el) return;
+  const k = el.dataset.k;
+  store.focus = (store.focus === k) ? null : k;
+  [...e.currentTarget.querySelectorAll("span[data-k]")].forEach(x => {
+    x.classList.toggle("on", x.dataset.k === store.focus);
+  });
+});
+document.getElementById("spans").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]");
+  if (!b) return;
+  [...e.currentTarget.querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b));
+  load(Number(b.dataset.d));
+});
+
+/* ============================================================
+   9. 搜索：命中的星亮起来（这就是"唤醒"）
+   ============================================================ */
+async function wake(text) {
+  const q = (text || "").trim();
+  if (!q) return;
+  document.getElementById("hud").textContent = "正在唤醒…";
+  try {
+    const r = await api("/v1/search", { method: "POST", body: { query: q, k: 8, touch: false } });
+    const arr = pickArray(r);
+    const ids = arr.map(x => x.id || x.mid || x.memory_id).filter(Boolean);
+    store.hits = new Set(ids.filter(id => store.byId.has(id)));
+    const first = ids.find(id => store.byId.has(id));
+    if (first) { store.sel = first; openCard(store.byId.get(first)); }
+    document.getElementById("hud").textContent = store.hits.size
+      ? "唤醒 " + store.hits.size + " / " + (store.nodes.length || 0) + " 颗"
+      : "这片星空里没有对得上的记忆";
+  } catch (e) {
+    document.getElementById("hud").textContent = "唤醒失败：" + e.message;
+  }
+}
+function pickArray(r) {
+  if (Array.isArray(r)) return r;
+  for (const k of ["results", "items", "hits", "data", "memories"]) {
+    if (Array.isArray(r && r[k])) return r[k];
+  }
+  if (r && r.result) return pickArray(r.result);
+  return [];
+}
+document.getElementById("go").onclick = () => wake(document.getElementById("q").value);
+document.getElementById("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") wake(e.currentTarget.value);
+});
+
+/* ============================================================
+   10. 令牌闸 + 启动
+   ============================================================ */
+const gate = document.getElementById("gate");
+function openGate() { gate.classList.add("open"); }
+document.getElementById("gate-save").onclick = () => {
+  const v = document.getElementById("gate-input").value.trim();
+  if (!v) return;
+  store.token = v;
+  localStorage.setItem(TOKEN_KEY, v);
+  gate.classList.remove("open");
+  load(store.days);
+};
+
+resize();
+requestAnimationFrame(draw);
+load(0);
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

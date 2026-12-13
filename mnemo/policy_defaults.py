@@ -17,42 +17,44 @@
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
 # ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
-# 共 216 键、137 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
-# （2026-12-13：0.6.49 删 state_seen.keep_days；0.6.50 删 large_pool / large_weight。）
+# 共 229 键、142 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
 #   extract                 28 键   extract.utility_judge … extract.promote_kinds
 #   profile                 13 键   profile.mode … profile.extract_min_chars
 #   like                     8 键   like.title_weight … like.anchor_weight
+#   absent                   6 键   absent.hard_sim … absent.cache_ttl
 #   distill                  5 键   distill.enabled … distill.lookback_days
 #   expand                   5 键   expand.enabled … expand.max_rows
 #   sim                      5 键   sim.rule_complement … sim.triage_dup
 #   term                     5 键   term.enabled … term.weight
+#   alias                    4 键   alias.on … alias.floor
 #   inject                   4 键   inject.alias_aug … inject.table_cap
+#   resume                   4 键   resume.budget … resume.ttl_s
+#   ctx                      3 键   ctx.on … ctx.head_bytes
 #   gate                     3 键   gate.mode … gate.min_chars
 #   ingest                   3 键   ingest.enabled … ingest.chunk_max
 #   short                    3 键   short.archive_days … short.capacity
 #   dedupe                   2 键   dedupe.exact_always … dedupe.num_guard
-#   absent                   6 键   absent.cache_ttl … absent_mode（0.6.55 加）
 #   judge                    2 键   judge.model … judge.timeout_ms
 #   trace                    2 键   trace.keep_days … trace.keep_rows
-#   ---- 只有一个键的前缀（122 个）----
-#   absent_mode, autocap_weight, ban_q_title_boost, channel_gate, channel_limit, channel_weights, channels
-#   chunk_parent_cap, chunk_recall_top, chunk_recall_weight, chunk_weight, core_risk_alert_n, core_risk_days
-#   coverage_boost, date_title_boost, debug, diary_cap, diary_date_scope, diary_intent_boost
-#   diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w, eval_meta_penalty, event_short_penalty, evict_batch
-#   explog_weight, ext_auto_gate, ext_titleless_penalty, ext_want_terms, fixhow_q_title_boost, forget
-#   fragment_penalty, fts_only_long_penalty, fts_only_long_title_cov, fts_only_short_len, fts_only_short_penalty, fts_questions_weight
-#   graph_bonus, graph_cap_ratio, graph_min_weight, graph_seeds, grow_auto_consolidate, grow_cluster_max
-#   grow_exclude_kinds, grow_min_chars, half_life_by_kind, hit_bump_scale, identity_head_boost, identity_rule_penalty
-#   idle_full_days, idle_immune_imp, idle_penalty, immunity_access_min_imp, important_casual_weight, inbox_ttl_days
-#   incident_title_penalty, inject_body_ratio, inject_fallback_cap, inject_port_aug, inject_rel_floor, inject_rule_ask_wide
-#   inject_rule_rescue, inject_typo_aug, kind_weight, length_penalty
-#   lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty, old_gen_w
-#   oplog, ops_gate_terms, opsd_rows, opsd_weight, owner_demote_w, owner_in_important
-#   owner_in_recent, path_q_title_boost, prewarm, proper_noun_boost, query, raw_echo
-#   raw_echo_n, raw_event_penalty, recency_discount, recency_enabled, recency_no_decay_kinds, recency_unseen_factor
-#   recover_intent_penalty, redact, rrf_k, rrf_score_weight, rule_core_weight, rule_value_q_penalty
-#   scene_open_w, scope_weight, short_vague_cov, short_vague_len, short_vague_penalty, source_weight
-#   stale_weight, state_audit, title_boost, title_cover_boost, title_exact_boost
+#   ---- 只有一个键的前缀（124 个）----
+#   absent_mode, alias_boost, autocap_weight, ban_q_title_boost, channel_gate, channel_limit
+#   channel_weights, channels, chunk_parent_cap, chunk_recall_top, chunk_recall_weight, chunk_weight
+#   core_risk_alert_n, core_risk_days, coverage_boost, date_title_boost, debug, diary_cap
+#   diary_date_scope, diary_intent_boost, diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w, eval_meta_penalty
+#   event_short_penalty, evict_batch, explog_weight, ext_auto_gate, ext_titleless_penalty, ext_want_terms
+#   fixhow_q_title_boost, forget, fragment_penalty, fts_only_long_penalty, fts_only_long_title_cov, fts_only_short_len
+#   fts_only_short_penalty, fts_questions_weight, graph_bonus, graph_cap_ratio, graph_min_weight, graph_seeds
+#   grow_auto_consolidate, grow_cluster_max, grow_exclude_kinds, grow_min_chars, half_life_by_kind, hit_bump_scale
+#   identity_head_boost, identity_rule_penalty, idle_full_days, idle_immune_imp, idle_penalty, immunity_access_min_imp
+#   important_casual_weight, inbox_ttl_days, incident_title_penalty, inject_body_ratio, inject_fallback_cap, inject_port_aug
+#   inject_rel_floor, inject_rule_ask_wide, inject_rule_rescue, inject_typo_aug, kind_weight, length_penalty
+#   lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty, now_q_old_title_penalty
+#   old_gen_w, oplog, ops_gate_terms, opsd_rows, opsd_weight, owner_demote_w
+#   owner_in_important, owner_in_recent, path_q_title_boost, prewarm, proper_noun_boost, query
+#   raw_echo, raw_echo_n, raw_event_penalty, recency_discount, recency_enabled, recency_no_decay_kinds
+#   recency_unseen_factor, recover_intent_penalty, redact, rrf_k, rrf_score_weight, rule_core_weight
+#   rule_value_q_penalty, scene_open_w, scope_weight, short_vague_cov, short_vague_len, short_vague_penalty
+#   source_weight, stale_weight, state_audit, title_boost, title_cover_boost, title_exact_boost
 #   title_exact_channel, title_rare_boost, title_rare_df_max, touch_on_inject, touch_skip_clients, tune_auto_apply
 #   uncertain_mean_sim, uncertain_sim, value_q_meta_penalty, vec, verbatim_meta_penalty, verbatim_query_penalty
 #   weak_match_mean_sim, weak_match_sim, weak_match_sim_cap, when_q_title_boost
@@ -66,7 +68,7 @@ DEFAULT_POLICY: dict[str, object] = {
     # 这两路与语义无关，却给库里每一条都排了个名次，会把真正对的那条挤下去。
     # 想恢复旧行为（越新/越重要优先）：PUT /v1/policy/channel_weights?value=<json>，
     # 或页面上选「也看新鲜度」（recent=0.3、important=0）；老库已存的值不受影响。
-    "channel_weights": {"vector": 1.0, "fts": 0.95, "like": 0.6, "recent": 0.0, "important": 0.0},
+    "channel_weights": {"vector": 1.0, "fts": 0.95, "like": 0.6, "recent": 0.0, "important": 0.0, "alias": 1.0, "alias_soft": 0.8},
     "chunk_weight": 0.85,
     # 2026-12-11（题库线体检 21ah）：凭据脱敏的开关正式入表。
     # 写入路径（write_ops）早就在读 policy["redact.mode"]，但默认表里没有这个键，
@@ -147,7 +149,7 @@ DEFAULT_POLICY: dict[str, object] = {
     "extract.queue_promote": 1,
     "extract.queue_promote_limit": 5,
     # 2026-12-12（第32层）：抽取只认主人自己的话。qq 群/私聊对象说的话
-    # 一旦入队就会被抽成"主人的事实"（实测 32 条候选、2 条进库，内容涉及某人那条链）。
+    # 一旦入队就会被抽成"主人的事实"（实测 32 条候选、2 条进库，内容涉及某角色那条链）。
     # 设 0 退回"凡是白板都抽"，只在明确要分析别人对话时才这么开。
     "extract.queue_owner_only": 1,
     "extract.owner_only": 1,
@@ -491,6 +493,19 @@ DEFAULT_POLICY: dict[str, object] = {
     "core_risk_alert_n": 3,
     "core_risk_days": 90,
     "coverage_boost": 0.2,
+    # 2026-12-13（0.6.61）：声明式问法通道（见 mnemo/alias.py 与 search_chan._chan_alias）。
+    # alias.on=0 整条关；alias.cov 是"二元组覆盖率"门槛（问法被改字时靠它兜）；
+    # alias_boost 是命中后乘在总分上的加成（1.0＝不加）；alias.ttl_s 是 mem_alias 表的内存缓存秒数。
+    "alias.on": 1,
+    "alias.cov": 0.75,
+    "alias.ttl_s": 60,
+    # 硬命中（一字不差 / 问法整段在问句里）时给融合分设的下限。1.2 高于任何通道组合
+    # 能堆到的水平（实测最高 0.86），所以命中的条必落最前——**默认关**。
+    # 2026-12-13 实测：把它开到 1.2 时留出尺子 44→42、注入 88→87（都在噪声内，但没有净收益），
+    # 关掉后同样的问句靠 alias 通道 1.0 权重 + 向量就已是第 1，不需要"钉死"。
+    # 想强制钉死一条自报问法的记忆时，再 PUT /v1/policy/alias.floor?value=1.2。
+    "alias.floor": 0,
+    "alias_boost": 1.0,
     "debug.timing": "off",
     "dedupe.num_guard": "on",
     "evict_batch": 500,
@@ -537,6 +552,12 @@ DEFAULT_POLICY: dict[str, object] = {
     "sim.short_dedup_minutes": 10,
     "sim.triage_dup": 0.82,
     "stale_weight": 0.55,
+    # 2026-12-13（0.6.70）：问「现在还…吗」，标题写着旧状态的条让一档（1.0＝关）。
+    # 治的是题库 90→100 新增的时态题（扫地机/路由器那三例）：抢第一的都是「原计划/退役/
+    # 中间那代」这类旧状态条，真答案「新时间/型号」排在第 3–4。缺陷在语义模型被问句里的
+    # 「原来/早先/还」带偏，不在排序权重，所以只收「标题自己写着过去」这一个窄信号。
+    # 默认 1.0：先在夹具上量（改这个键就能 A/B），量出净收益再改默认值。
+    "now_q_old_title_penalty": 1.0,
     # 2026-12-13（0.6.55）：缺席判定（库敢说「这条我没有」）—— 见 mnemo/absent.py 模块注释。
     # absent_mode：0 关 / 1 影子（只记结论不动内容）/ 2 开（判缺席就清空注入并明说）。
     #   默认 0 的理由：判缺席会让真题注入也变空（96 道实测 3/82），是产品行为；
@@ -553,6 +574,22 @@ DEFAULT_POLICY: dict[str, object] = {
     "absent.model": "",
     "absent.timeout_ms": 0,
     "absent.cache_ttl": 600,
+    # 2026-12-13（0.6.57）：压缩后的「状态块 + 按序取回」—— 见 mnemo/resume.py 模块注释。
+    # 这四个键只决定「块多大、单条取回多大、块活多久、最多几行」，都不改既有链路：
+    # 不调 /v1/resume 就完全不存在，注入/检索/写入不受影响。
+    # resume.budget / resume.row_cap 取 2048 是抄 mksglu/context-mode 的 STATE_BUDGET / RESUME_CAP；
+    # 为什么不更大：状态块是给「压缩之后重建现场」用的，2048 B 约 600 汉字，
+    # 够放 10~12 条标题级结论；再大就会把压缩省下来的地方又填回去。
+    "resume.budget": 2048,
+    "resume.row_cap": 2048,
+    "resume.max_rows": 12,
+    "resume.ttl_s": 3600,
+    # 2026-12-13（0.6.58）：单条正文超过 16 KB 就只给开头，剩下的用指针续取
+    # （mksglu/context-mode 的另一个参数，见 mnemo/ctxgate.py 模块注释）。
+    # ctx.on=0 是总闸：出问题一句话退回旧行为（整段回传）。
+    "ctx.on": 1,
+    "ctx.gate_bytes": 16384,
+    "ctx.head_bytes": 1024,
     "term.enabled": "True",
     "term.max_hits": "40",
     "term.max_rows": "12",

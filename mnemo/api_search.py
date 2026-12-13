@@ -73,6 +73,8 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
     def search(body: SearchBody, request: Request,
                info: dict[str, Any] = Depends(scoped)) -> dict[str, Any]:
         body.scope = guard_read(info, body.scope)
+        # 2026-12-13：端名先算好，检索耗时按它进 human / scaffold 两池（见 api_client.gated）
+        _cli = _alias(body.client) if body.client else client_of(request)
         _o = _gated(lambda: st.search(
             body.query, k=(body.limit or body.k), scope=body.scope, kinds=body.kinds,
             include_archived=body.include_archived, include_superseded=body.include_superseded,
@@ -80,8 +82,8 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
             include_raw=body.include_raw, as_of=body.as_of,
             include_ext=body.include_ext,
             # 2026-12-04（W1-#072）：显式要了才落轨迹，见 SearchBody 里的说明
-            trace=body.trace, client=(_alias(body.client) if body.client else client_of(request)),
-            with_profile=True))
+            trace=body.trace, client=_cli,
+            with_profile=True), client=_cli)
         return _mark_conf(_o)
 
     @app.get("/v1/search")
@@ -95,7 +97,7 @@ def register_search(app, *, store, auth, scoped, guard_read, gated, alias, clien
         if limit is not None:
             k = max(1, int(limit))
         _out = _gated(lambda: st.search(q, k=k, scope=scope, mode=mode, with_profile=True,
-                                        include_ext=include_ext))
+                                        include_ext=include_ext), client=client_of(request))
         _mark_conf(_out)
         return _note_ignored(_out, request,
                              {"q", "k", "limit", "scope", "mode", "include_ext"}, {})

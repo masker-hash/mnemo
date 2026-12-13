@@ -16,6 +16,7 @@ import json
 import logging
 import os
 import re
+from functools import lru_cache
 import sqlite3
 import time
 import uuid
@@ -160,7 +161,10 @@ _SPEC_WORDS = ("型号", "规格", "品牌", "牌子", "版本")
 _GENERIC_SUBJECTS = {"用户", "主人"}
 
 
+@lru_cache(maxsize=16384)
 def norm(text: str) -> str:
+    # 2026-12-14：加 lru_cache。画像匹配每轮对同一批属性名反复归一化，
+    # 实测单次检索 2954 次调用，输入集合很小，命中率接近 100%。
     return _WS.sub("", (text or "").strip().lower())
 
 

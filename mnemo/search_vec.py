@@ -68,11 +68,16 @@ class VecMixin:
                     # 分批 IN 又要扫全表。缓存命中后两者都归零。
                     allowed = set()
                     _ids = [i for i, _ in ids]
+                    # 2026-12-14 性能：这条按 id 取可见性的查询，规划器会挑
+                    # idx_mem_state_scope(state=?) 先扫活跃全集再逐条比对 id，
+                    # 单次 6~10 毫秒。给它状态条件打单目加号阻断该索引，
+                    # 走主键点查。与 search_row._fetch_rows 同一处方，实测筛选结果不变。
+                    _w = where.replace("state IN (", "+state IN (")
                     for _i in range(0, len(_ids), 200):
                         _chunk = _ids[_i:_i + 200]
                         allowed |= {r["id"] for r in self.db.q(
                             "SELECT id FROM memory WHERE id IN (" +
-                            ",".join("?" * len(_chunk)) + ") AND " + where,
+                            ",".join("?" * len(_chunk)) + ") AND " + _w,
                             _chunk + params)}
                     while len(_slots) >= 4:
                         _slots.pop(next(iter(_slots)))

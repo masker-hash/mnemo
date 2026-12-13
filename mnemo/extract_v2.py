@@ -106,7 +106,7 @@ _CRED = re.compile(
 # 所以加一层**确定性规则**：命中就强制 NOOP，理由写进 gate_json 的 process_report 字段，
 # 可审计、可回滚；不依赖模型心情。
 # 反向保护（不能误杀的真事实）：
-#   「主仓路径是 <repo>\repo」   —— 有路径无时间词，不动
+#   「主仓路径是 <repo>」   —— 有路径无时间词，不动
 #   「令牌只从 ... 读取，禁止打印」          —— 规则类，不动
 #   「GitHub 私有仓是 masker-hash/mnemo」    —— 命名事实，不动
 _PROCESS = [

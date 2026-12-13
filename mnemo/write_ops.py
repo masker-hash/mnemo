@@ -1379,14 +1379,31 @@ class WriteMixin:
         if not rowid:
             return
         qs = ""
+        aliases: list[str] = []
         try:
             r = self.db.q1("SELECT title, content, tags, entities FROM memory WHERE rowid=?", (rowid,))
             if r:
-                from .questions import build_questions
+                from .questions import build_questions, _declared_questions
                 qs = build_questions(r["title"] or "", r["content"] or norm_text or "",
                                      r["tags"], r["entities"])
+                # 2026-12-13（0.6.61）：自己声明的问法同时落 mem_alias 表，给 alias 通道用。
+                # fts 那份是给 trigram 切词查的，这份是给「拿原句直接比」用的，两回事。
+                aliases = _declared_questions(r["content"] or "")
         except Exception as exc:                     # 生成失败不影响索引本身
             log.warning("questions build failed: %s", exc)
+        try:
+            mid_row = self.db.q1("SELECT id FROM memory WHERE rowid=?", (rowid,))
+            mid = str((mid_row or {}).get("id") or "")
+            if mid:
+                self.db.execute("DELETE FROM mem_alias WHERE mid=?", (mid,))
+                for ph in aliases:
+                    try:
+                        self.db.execute("INSERT OR IGNORE INTO mem_alias(mid, phrase) VALUES(?,?)",
+                                        (mid, ph))
+                    except Exception:
+                        pass
+        except Exception as exc:                     # 老库没这张表时静默跳过
+            log.warning("alias index failed: %s", exc)
         try:
             self.db.execute("DELETE FROM fts WHERE rowid=?", (rowid,))
             try:

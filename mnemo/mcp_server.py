@@ -27,11 +27,12 @@ except ImportError:  # pragma: no cover - 仅"python mnemo/mcp_server.py"这种�
 
 log = logging.getLogger("mnemo.mcp")
 
-# 白板「按问句捞原话」这条腿的窗口（2026-11-29）。
-# 与 store.SHORT_TTL_HOURS 对齐——白板保留期改成一整年以后，捞原话不能还卡在 72 小时，
-# 否则用户问"上周我提过那个"照样捞不到。这里不 import store 的常量，是因为 mcp_server
+# 白板「按问句捞原话」这条腿的窗口（2026-11-29 加的，2026-12-13 对齐到实际保留期）。
+# 与 store.SHORT_TTL_HOURS 对齐：保留期是主人原话半年（4380 小时），窗口不能还卡在 72 小时，
+# 否则用户问"上周我提过那个"照样捞不到；也没必要比保留期更长——比 TTL 长的部分库里根本没有。
+# 这里不 import store 的常量，是因为 mcp_server
 # 也要能被独立当脚本拉起，避免包上下文的耦合。
-BOARD_HOT_HOURS = 8760.0
+BOARD_HOT_HOURS = 4380.0
 
 SERVER_INFO = {"name": "mnemo", "version": _VERSION}
 PROTOCOL_VERSION = "2025-06-18"
@@ -142,6 +143,28 @@ TOOLS: list[dict[str, Any]] = [
                 },
             },
             "required": ["id", "evidence"],
+        },
+    },
+    # 2026-12-13（0.6.57）：压缩之后接现场用。不给 seq 就回一块 ≤2KB 的状态块；
+    # 给了 block_id + seq 就回那一条原文（单次 ≤2KB，超了给 next_offset 续页）。
+    {
+        "name": "memory_resume",
+        "description": "【上下文被压缩之后用这个接上】不带参数：返回一块不超过 2KB 的「状态块」"
+        "（当前的铁律/决策、近一天的新结论、白板最后一句主人原话、还有几件没收的事），"
+        "块里每行是一个 #seq 指针。带 block_id + seq：把那一行对应的原文取回来，"
+        "单次最多 2KB，长了会给 next_offset，按需续取——别一次要全文，"
+        "一条两万字的记忆倒进上下文比不知道它更糟。"
+        "带 id（记忆 id，来自被拦下的那一行或 gated 的搜索结果）+ offset：按记忆 id 续取，"
+        "指针永久有效，隔天回来也能接上。",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "block_id": {"type": "string", "description": "状态块 id；不传就新建一块"},
+                "seq": {"type": "integer", "description": "块内的 #序号，从 1 开始"},
+                "id": {"type": "string", "description": "记忆 id；给了它就按 id 取，不用 block_id/seq"},
+                "offset": {"type": "integer", "description": "续页偏移，取上一次返回的 next_offset"},
+                "budget": {"type": "integer", "description": "新建块时的字节预算，默认 2048"},
+            },
         },
     },
     # 2026-12-07 T-303：以下 8 个工具从模型侧退役，只留 HTTP：
@@ -483,7 +506,18 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
                 if len(content) > 300:
                     hit["content"] = content[:300] + "…"
                     hit["truncated"] = True
-            res["hint"] = "content 默认截断到 300 字；要全文用 memory_get(id)"
+            res["hint"] = "content 默认截断到 300 字；要全文用 memory_resume(id=..., offset=0)"
+        else:
+            # 2026-12-13（0.6.58，抄 context-mode 的 16 KB 闸）：要全文时也逐条过闸，
+            # 单条超过 ctx.gate_bytes 只给开头 + 指针。整包几千字×8 条倒进窗口，
+            # 比拿不到更糟——模型读不完还想接着读。
+            from . import ctxgate as _ctxgate
+            _n = _ctxgate.apply_all(store, res.get("results") or [])
+            if _n:
+                res["gated"] = _n
+                res["hint"] = ("有 %d 条正文超过 %d KB，只给了开头；"
+                               "剩下的用 memory_resume(id=..., offset=next_offset) 按需续取"
+                               % (_n, _ctxgate.cfg(store)["gate_bytes"] // 1024))
         return res
     if name == "short_add":
         items = args.get("items") or []
@@ -511,7 +545,13 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
             res["hint"] = "text 是最近 20 条的人话版；items 是完整结构化数据"
         return res
     if name == "memory_get":
-        return store.get(args["id"]) or {"error": "not found"}
+        # 2026-12-13（0.6.58）：取全文也要过 16 KB 闸。以前这里整段回传，
+        # 一条两万字的画像卡/长文分块倒进窗口，模型读不完，下一轮还要再读一遍。
+        res = store.get(args["id"]) or {"error": "not found"}
+        from . import ctxgate as _ctxgate
+        if _ctxgate.apply(store, res):
+            res["hint"] = "正文过长，只给了开头；用 memory_resume(id=..., offset=next_offset) 续取"
+        return res
     if name == "memory_associate":
         return store.associate(args["id"], hops=int(args.get("hops", 1)), limit=int(args.get("limit", 20)))
     if name == "memory_feedback":
@@ -536,6 +576,24 @@ def call_tool(store, name: str, args: dict[str, Any]) -> Any:
         return store.gc(apply=bool(args.get("apply", True)))
     if name == "memory_stats":
         return store.stats()
+    if name == "memory_resume":
+        from . import resume as _resume
+        # 2026-12-13（0.6.58）：给 id 就直接按记忆 id 取——这是 16 KB 闸门给的指针形态，
+        # 不依赖进程内存里的块，隔天回来也还能续上。
+        if str(args.get("id") or "").strip():
+            try:
+                return _resume.fetch_by_id(store, str(args["id"]).strip(),
+                                           offset=int(args.get("offset") or 0))
+            except KeyError as e:
+                return {"error": str(e).strip("'\"")}
+        block_id = str(args.get("block_id") or "").strip()
+        if not block_id:
+            return _resume.build_block(store, budget=args.get("budget"))
+        try:
+            return _resume.fetch_row(store, block_id, int(args.get("seq") or 1),
+                                     offset=int(args.get("offset") or 0))
+        except KeyError as e:
+            return {"error": str(e).strip("'\"")}
     raise ValueError(f"unknown tool: {name}")
 
 
@@ -564,14 +622,15 @@ def handle_rpc(store, payload: dict[str, Any]) -> dict[str, Any] | None:
                 "protocolVersion": params.get("protocolVersion") or PROTOCOL_VERSION,
                 "capabilities": {"tools": {"listChanged": False}, "resources": {}},
                 "serverInfo": SERVER_INFO,
-                "instructions": "mnemo 自托管记忆库，分两层：白板（短期流水，存各入口最近 72 小时的原话）+ 长期库（提炼过的事实与做法）。"
+                "instructions": "mnemo 自托管记忆库，分两层：白板（短期流水，存各入口最近的原始对话，主人原话留半年、助手回复留 15 天）+ 长期库（提炼过的事实与做法）。"
                 "用户问『刚才』『上次』『上午』『新装的那个』『今天聊的』这类回顾性问题时，必须先调 short_read 读白板，再调 memory_recall 查长期库，两步都要跑："
                 "刚发生的事只在白板里，长期库是提炼后的结论、每小时才落一次地，只查长期库一定答不上来，会说『不知道』。"
                 "每轮结束用 short_add 把这一轮的原话记进白板，下一个入口才看得到。"
                 "写入纪律（2026-11-28）：memory_write 只写主人需要长期知道的——约束/铁律、主人拍板、稳定事实、教训坑；"
                 "上线/部署/改了什么这类操作过程不要写长期库（写入闸会转待审），过程细节用 short_add 写白板就够了。"
                 "其余检索优先用 memory_recall（省 token 且会记 trace）；"
-                "需要按 scope/kinds 精确筛或拿结构化结果时再用 memory_search；需要完整正文用 memory_get。"
+                "需要按 scope/kinds 精确筛或拿结构化结果时再用 memory_search；需要完整正文用 memory_get"
+                "（2026-12-13 起单条超过 16 KB 只给开头，余下用 memory_resume(id=..., offset=next_offset) 续取）。"
                 # 2026-12-06（T-250）：外部端（CodeBuddy/WorkBuddy/MiniMax 这类）常见毛病是
                 # 不调工具、凭对话上下文硬答，看着像查过其实没查。这里把话说死。
                 "【硬规矩】凡涉及主人的个人事实——身份、健康、体重、家人、习惯、项目、联系人、偏好——"

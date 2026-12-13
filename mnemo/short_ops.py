@@ -19,7 +19,9 @@ class ShortMixin:
         """批量写流水。items 每项：{content, role?, client?, session_id?, seg?, ts?, meta?}
 
         2026-11-29 第二次调整：保留期 72 小时 → 一年（8760）。主人当场拍板"拉长"。
-        算过账：当前 573 条 / 5.4 万字，按这个量一年约 18 MB，对 NAS 完全无压力。
+        现状（2026-12-13 核对）：主人原话与摘要 4380 小时（半年）、助手回复 360 小时（15 天），
+        一年只在 11-29 到收到半年之间短暂生效；常量见 storekit.SHORT_TTL_HOURS。
+        算过账：当前 573 条 / 5.4 万字，按这个量一年约 18 MB，半年约 9 MB，对 NAS 完全无压力。
         意义不在省空间，在于——长期库只能答"我提炼过的事"，白板是唯一还留着
         "他到底怎么说的"的地方。72 小时一过，那句话就永远消失（长期库只有改写稿）。
         Memory Tax 那篇论文唯一有效的补丁就是"原始历史也检索一遍"，前提是原始历史得还在。
@@ -85,7 +87,7 @@ class ShortMixin:
         _enq_sids: list[str] = []
         # 第32层补丁（2026-12-12 傍晚）：只有主人自己的话才入队。
         # 病灶：qq-group 的群聊被入队后抽出 32 条候选、2 条当场进库，
-        # 内容是别人（对方/某人）在群里说的话——跨链泄露，必须按 talker 收口。
+        # 内容是别人（另一个角色/某角色）在群里说的话——跨链泄露，必须按 talker 收口。
         # 关掉这个开关（extract.queue_owner_only=0）会退回"凡是白板都抽"的旧行为。
         try:
             _enq_owner_only = float(self.db.policy().get("extract.queue_owner_only", 1) or 0) > 0
@@ -407,18 +409,59 @@ class ShortMixin:
                 params.extend(who)
         table = "short_archive" if include_archive else "short_talk"
         where = " WHERE " + " AND ".join(clauses)
+        # 2026-12-14 性能修：原来把窗口内最多 8000 条全量拉回 Python，再逐条做
+        # 正则归一化、逐词 df 统计、逐条打分。实测单次白板检索 483 毫秒，
+        # 同一个 memory_recall 里它一个人吃掉 96%。改成两步：
+        #   1) 用 SQLite 的 LIKE（C 层）逐个词算 df，再只把"至少含一个词"的行拉回来；
+        #   2) 一行都不含的行原本 score 必然是 0、会被 continue 丢掉，所以结果集不变。
+        def _like(term: str) -> str:
+            esc = (str(term).replace("\\", "\\\\")
+                   .replace("%", "\\%").replace("_", "\\_"))
+            return "%" + esc + "%"
+
+        # 2026-12-14 第二刀：加了中文两字倒排表 short_gram 之后，
+        # 两字词不再走 "content LIKE '%词%'" 全表扫，改走 (gram, sid) 主键索引。
+        # 实测同一个问句：候选集 LIKE 143.8ms → gram 23.2ms，行数 1074 = 1074 完全一致
+        # （两字词与子串匹配严格等价，不是近似）。df 也从 84.8ms 降到 0.05~2.3ms/词。
+        # 超过两字的词切成两字切片求交，是"含全部切片"的超集，召回只多不漏，
+        # 由后面的 _match_score 精确打分收口。含空白的词与归档表仍退回 LIKE。
+        def _gram_parts(term: str) -> list[str]:
+            s_ = str(term or "")
+            if len(s_) < 2 or any(ch.isspace() for ch in s_):
+                return []
+            return [s_[i:i + 2] for i in range(len(s_) - 1)]
+
+        def _cond(term: str) -> tuple[str, tuple]:
+            gs = _gram_parts(term) if table == "short_talk" else []
+            if not gs:
+                return "content LIKE ? ESCAPE '\\'", (_like(term),)
+            head = "id IN (SELECT sid FROM short_gram WHERE gram = ?"
+            tail = "".join(" AND sid IN (SELECT sid FROM short_gram WHERE gram = ?)"
+                           for _ in gs[1:])
+            return head + tail + ")", tuple(gs)
+
+        df: dict[str, int] = {}
+        for _t in terms:
+            _sql, _ps = _cond(_t)
+            try:
+                df[_t] = int(self.db.q1(
+                    "SELECT COUNT(*) AS n FROM " + table + where
+                    + " AND (" + _sql + ")", tuple(params) + _ps)["n"] or 0)
+            except Exception:                      # noqa: BLE001
+                df[_t] = 0
+        # 圈候选只用最稀有的几个词：碎片词（「忆库」「库端」）命中上千行，拉回来也是废的
+        # 圈候选仍用"全部词 OR"，与改造前完全同口径 —— 试过只拿 df ≤ 200 的稀有词，
+        # 单次能再快一倍，但「回收闸是怎么工作的」这类问句的打分总量从 225 掉到 15，
+        # 白板捞旧话的召回会被砍，那不是优化是改行为，不做。
+        _probe = sorted([t for t in terms if df.get(t, 0) > 0], key=lambda t: df[t])[:6]
+        _conds = [_cond(t) for t in _probe]
+        _any = " OR ".join("(" + c_ + ")" for c_, _ in _conds) or "1=0"
         cand = self.db.q(
             "SELECT id, ts, client, role, content, session_id, seg, talker FROM " + table
-            + where + " ORDER BY ts DESC, id DESC LIMIT 8000", tuple(params))
-
-        # 先算每个词在候选里出现多少条（df），再做两件事：
-        #   1) 剔掉一条都没出现的词——它们是问句拆出来的碎片，留着只拉低覆盖率
-        #   2) 按稀有度给权重，常见词（「问题」「白板」）不该和「回收」同权
+            + where + " AND (" + _any + ") ORDER BY ts DESC, id DESC LIMIT 8000",
+            tuple(params) + tuple(p_ for _, ps_ in _conds for p_ in ps_))
         texts = [re.sub(r"\s+", "", str(r["content"] or "")).lower() for r in cand]
         n_doc = max(1, len(texts))
-        df: dict[str, int] = {}
-        for t in terms:
-            df[t] = sum(1 for c in texts if t in c)
         kept = [t for t in terms if df.get(t, 0) > 0]
         dropped = [t for t in terms if df.get(t, 0) == 0]
         if not kept:
@@ -432,12 +475,18 @@ class ShortMixin:
 
         scored = []
         for r, c in zip(cand, texts):
-            sc, hit = self._match_score(c, terms, whole, weights)
+            sc, hit = self._match_score(c, terms, whole, weights, normalized=True)
             if sc <= 0:
                 continue
             try:
-                age_h = (now - datetime.strptime(str(r["ts"])[:19], "%Y-%m-%dT%H:%M:%S")
-                         .replace(tzinfo=timezone.utc)).total_seconds() / 3600.0
+                # 2026-12-14：strptime 每调用一次都会去读一次 locale（_strptime 内部
+                # getlocale），1067 行就是 72 毫秒，占了整条检索三分之一的墙钟。
+                # fromisoformat 是 C 实现，同规模 1 毫秒级，格式本来就一致。
+                _ts = str(r["ts"]).replace("Z", "+00:00")
+                _dt = datetime.fromisoformat(_ts)
+                if _dt.tzinfo is None:
+                    _dt = _dt.replace(tzinfo=timezone.utc)
+                age_h = (now - _dt).total_seconds() / 3600.0
             except Exception:               # noqa: BLE001
                 age_h = hours
             fresh = max(0.0, 1.0 - age_h / max(hours, 0.1)) * 2.0

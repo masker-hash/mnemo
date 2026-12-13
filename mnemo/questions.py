@@ -14,8 +14,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from .config import data_root
+
+# 「问法（怎么问都答这条）：…」这类声明行。问法与冒号之间允许 14 字的括号说明。
+# 放宽到「只要出现问法就算」会把 372 条随口提到问法的正文全切进索引（见 _declared_questions）。
+_DECL_RE = re.compile(r"问法[^：:\n]{0,14}[：:]")
 
 # ---------------------------------------------------------------------------
 # 类别口语词表
@@ -85,6 +90,11 @@ _TOPIC_HINTS: list[tuple[tuple[str, ...], str]] = [
      "后台 任务 窗口 运行 当前窗口"),
     (("映射", "盘符", "挂载", "目录"),
      "映射 盘符 挂载 目录 e盘 c盘 d盘"),
+    # 2026-12-13（0.6.60）：健康类。加之前实测问「我身体有什么毛病」，
+    # 画像卡正文里写着高血压/高血糖/打鼾/口干，却进不了前五——因为「身体」「毛病」
+    # 这两个词在全库任何一条的正文里都没出现过，词法层没有入口。
+    (("高血压", "高血糖", "三高", "血压", "血糖", "打鼾", "老花", "口干", "口苦", "体重"),
+     "身体 身体怎么样 毛病 有什么毛病 哪里不舒服 健康状况 健康 体检 三高 血压 血糖 老毛病 病"),
 ]
 
 
@@ -122,7 +132,7 @@ def _clean_list(raw: str | None, limit: int = 12) -> list[str]:
             continue
         if s.count(".") >= 1 and not any("\u4e00" <= c <= "\u9fff" for c in s):
             continue
-        # 纯数字（年份、端口、C:\path\to\user 的目录号）和内部可见性标记，
+        # 纯数字（年份、端口、C:\Users\somebody 的目录号）和内部可见性标记，
         # 对检索没有区分度，写进索引只会让每条都互相命中
         if s.isdigit():
             continue
@@ -131,6 +141,38 @@ def _clean_list(raw: str | None, limit: int = 12) -> list[str]:
         out.append(s)
         if len(out) >= limit:
             break
+    return out
+
+
+def _declared_questions(content: str) -> list[str]:
+    """把正文里**自己声明的问法**捞出来，原样进索引（2026-12-13，0.6.60）。
+
+    起因：画像卡「画像｜人物与生活基本面」正文里明明写了
+    「问法（怎么问都答这条）：我多大、我今年多大、我干什么工作…」，
+    但这行只是给人看的字，从来没进过索引——用户真按它问，检索也不认。
+
+    约定（认声明行，不认随口提到）：一行里「问法」后面 14 字之内出现冒号，
+    才把冒号后面的部分按 、，,；; 切开，每段 2~24 字、不是纯数字的，都收下来，上限 20 条。
+    这样做的好处是「一条记忆自己声明自己怎么被问」变成可用机制，
+    而不是靠人往 _TOPIC_HINTS 里一条条加词。
+    """
+    out: list[str] = []
+    for line in (content or "").splitlines():
+        # 只认「声明行」：问法 后面紧跟着（可含括号说明、最多 14 字）一个冒号。
+        # 不加这个约束时，正文里随口提到「问法」的句子（实测全库 372 条含这个词）
+        # 也会被当成声明，把后半句话切成垃圾问法塞进索引。
+        m = _DECL_RE.search(line)
+        if not m:
+            continue
+        tail = line[m.end():]
+        for seg in tail.replace("；", "、").replace(";", "、").replace("，", "、").replace(",", "、").split("、"):
+            s = seg.strip().strip("。.（）()「」")
+            if not s or len(s) < 2 or len(s) > 24 or s.isdigit():
+                continue
+            if s not in out:
+                out.append(s)
+            if len(out) >= 20:
+                return out
     return out
 
 
@@ -144,6 +186,9 @@ def build_questions(title: str, content: str,
 
     parts.extend(_clean_list(tags))
     parts.extend(_clean_list(entities))
+
+    # 2026-12-13（0.6.60）：记忆自己声明的问法优先于猜。
+    parts.extend(_declared_questions(content))
 
     blob = ((title or "") + " " + (content or "")).lower()
 

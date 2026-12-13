@@ -20,16 +20,18 @@ def register_pages(app: FastAPI, *, store: Any, tools: list[dict[str, Any]]) -> 
     _PANEL_FILE = base / "panel.html"
     _HELP_FILE = base / "help.html"
     _WHO_FILE = base / "who.html"
-    _STAR_FILE = base / "star.html"
-    # 星图的两个第三方脚本：白名单，别让它变成任意文件读取
+    # 进站门面：2026-12-13 起是自研的 star3.html（纯 Canvas 2D、不引三方库）。
+    # 旧的 star.html 与 lib/ 里两个脚本留在仓库里只为回滚，路由不再指它们。
+    _STAR_FILE = base / "star3.html"
+    # 旧页用的两个第三方脚本：白名单，别让它变成任意文件读取
     _STAR_LIB_ALLOW = {"three.min.js", "OrbitControls.js"}
 
     @app.get("/", response_class=HTMLResponse)
     def root() -> str:
-        """进站首页＝星图（2026-12-12 决定：主人要的是"3D 星图当门面"）。
+        """进站首页＝星图（2026-12-12 决定：主人要的是"星图当门面"）。
 
         原来的文字版首页没删，挪到 /start：给排障用（一眼看条数、向量后端、接口清单），
-        也给 star.html 万一缺失时当兜底。
+        也给 star3.html 万一缺失时当兜底。
         """
         try:
             return _STAR_FILE.read_text(encoding="utf-8")
@@ -87,12 +89,12 @@ h1{{font-size:22px}}code{{background:#f4f4f5;padding:1px 5px;border-radius:4px}}
 
     @app.get("/star", response_class=HTMLResponse)
     def star_page() -> str:
-        """3D 星图（进站首页）。页面与 lib/ 里的 three.js 都是原样带过来的单页，
+        """星图（进站首页，同一份 star3.html）。单页自包含：
         数据只打 /v1/panel/graph（只读、走 auth），页面自己不写库。"""
         try:
             return _STAR_FILE.read_text(encoding="utf-8")
         except FileNotFoundError:
-            raise HTTPException(status_code=500, detail="star.html 缺失")
+            raise HTTPException(status_code=500, detail="star3.html 缺失")
 
     # ---------------------------------------------------------------- 题库（只读静态，21cy）
     # 题库是三个单文件网页 + 题目语料（v2/）+ 实测结果（results/），放在 mnemo/bench_site/。
@@ -141,7 +143,7 @@ h1{{font-size:22px}}code{{background:#f4f4f5;padding:1px 5px;border-radius:4px}}
         return FileResponse(str(p), media_type=_bench_media(p.name))
     @app.get("/lib/{name}")
     def star_lib(name: str) -> FileResponse:
-        """星图用的两个第三方脚本。名字必须命中白名单，否则 404。"""
+        """旧星图页用的两个第三方脚本（现仅回滚时用）。名字必须命中白名单，否则 404。"""
         if name not in _STAR_LIB_ALLOW:
             raise HTTPException(status_code=404, detail="not found")
         path = _STAR_FILE.with_name("lib") / name

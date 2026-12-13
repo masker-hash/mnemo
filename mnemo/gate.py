@@ -78,7 +78,7 @@ def rule_verdict(content: str, kind: str = "", min_chars: int = 12) -> tuple[str
 
     # 2026-12-07（T-398）：印象（insight）是 imprint 提炼过的长描写，天生带不出数字、
     # 路径、决策词，原来一律栽在下面的 flow-like（">60 字且无具体信息"）上——151 字的
-    # 「印象·米团」就是被这么判成流水、卡在待审池里没人捞。印象这一类不该再走流水闸。
+    # 「印象·某产品」就是被这么判成流水、卡在待审池里没人捞。印象这一类不该再走流水闸。
     if kind == "insight" and len(core) >= 20:
         return "keep", 0.85, "insight"
 

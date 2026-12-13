@@ -41,6 +41,10 @@ mnemo = "mnemo.cli:main"
 # 只打包服务本体；scripts/ 是"装之前用的脚本"，不进 wheel。
 packages = ["mnemo"]
 include-package-data = true
+# 许可三件套随包分发：代码 MIT + 第三方声明 + 文档 CC BY 说明，缺一份都算信息不全。
+# 放这里而不是 [project]，是因为 PEP 639 的 license-files 要 setuptools>=77，
+# 这里的构建链没锁那么高，用工具层的老写法能兼容 60+。
+license-files = ["LICENSE", "NOTICE", "docs/LICENSE-CONTENT.md"]
 
 [tool.setuptools.dynamic]
 version = { attr = "mnemo.version.VERSION" }

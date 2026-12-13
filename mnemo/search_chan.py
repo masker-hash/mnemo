@@ -56,6 +56,58 @@ class ChanMixin:
             if applied < bonus:
                 chan_trace[mid]["graph_capped"] = 1
 
+    def _chan_alias(self, q: str, where: str, params: list[Any], scope: str | None,
+                    scopes: list[str] | None, limit: int, policy: dict) -> dict:
+        """声明式问法通道（0.6.61）：拿问句直接比「记忆自己写的问法」。
+
+        为什么非要单开一条：0.6.60 把「问法：A、B」搬进了 fts 的 questions 列，索引里
+        确实有原句（实测卡片 questions 里就有「我身体有什么毛病」），但查的时候
+        `fts_query` 会 jieba 切词再拼短语，实际发出去的是 `"身体什么"`——索引存的是原句，
+        查询从不拿原句去对。于是这条通道绕过切词，直接比字面（alias.score: 3 一字不差 /
+        2 问法整段在问句里 / 1 二元组覆盖率达标）。
+
+        数据源 mem_alias 很小（只有自己声明过问法的记忆才有行），整表缓存 `alias.ttl_s`
+        秒（默认 60）；写完一条记忆时 write_ops 会顺手刷表，所以最多滞后一分钟。
+        `alias.on=0` 整条通道关。
+
+        返回 `{"alias": [...]}`，顺序就是档位顺序（catch 由 RRF 权重 `channel_weights.alias`
+        决定，默认 3.0——它比向量近邻硬：用户问的话正是库自己写的入口）。
+        """
+        if str(policy.get("alias.on", 1) or 0) in ("0", "false", "off"):
+            return {}
+        ttl = float(policy.get("alias.ttl_s", 60) or 60)
+        cov = float(policy.get("alias.cov", 0.75) or 0.75)
+        now = time.time()
+        cache = getattr(self, "_alias_cache", None)
+        if not cache or now - cache[0] > ttl:
+            rows: list[tuple[str, str]] = []
+            try:
+                rows = [(r["mid"], r["phrase"]) for r in
+                        self.db.q("SELECT mid, phrase FROM mem_alias")]
+            except Exception as exc:              # 老库没这张表 → 通道静默停用
+                log.warning("alias channel skipped: %s", exc)
+                rows = []
+            cache = (now, rows)
+            self._alias_cache = cache
+        from .alias import best
+        hits = best(q, cache[1], cov=cov, cap=min(int(limit or 150), 40))
+        if not hits:
+            return {}
+        # 分两档给：
+        #   alias      —— 档位 3/2（一字不差、或问法整段在问句里）：**硬命中**，
+        #                 融合层会给它们设一个分数下限（alias.floor），落在结果最前。
+        #   alias_soft —— 档位 1（二元组覆盖率达标）：只当一条低权重通道投票，不许抢位。
+        # 为什么不一锅端：覆盖率 0.75 是"改了一两个字"的兜底，宽松就必然误伤；
+        # 而「我身体有什么毛病」这种一字不差的声明，是库自己在说"就问这句"。
+        hard = [mid for mid, s in hits if s >= 2]
+        soft = [mid for mid, s in hits if s < 2]
+        out = {}
+        if hard:
+            out["alias"] = hard[:limit]
+        if soft:
+            out["alias_soft"] = soft[:limit]
+        return out
+
     def _chan_fts(self, q: str, where: str, scope: str | None, scopes: list[str] | None,
                   params: list[Any], limit: int, policy: dict, t0: float) -> dict:
         """全文通道（FTS5 trigram 子串/型号精确）+ 口头日子直查。

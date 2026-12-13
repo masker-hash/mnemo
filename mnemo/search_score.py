@@ -15,6 +15,8 @@ from typing import Any  # noqa: F401
 
 from .storekit import *  # noqa: F401,F403
 from .storekit import RULE_INTENT_Q_RE  # noqa: F401
+# 2026-12-13：时态题用的两个正则也显式导入（storekit.__all__ 不含它们，star 带不出来）。
+from .storekit import NOW_Q_RE, OLD_STATE_TITLE_RE  # noqa: F401
 # 2026-12-13：`_score_params` 返回 SimpleNamespace。原来这行在 search_ops.py 的文件头，
 # 拆文件时漏搬，上线后 /v1/search 直接 500（NameError: SimpleNamespace）。
 # storekit 的 __all__ 不含它，star import 带不出来，必须显式导入。
@@ -134,6 +136,16 @@ class ScoreMixin:
         # 10 句 = 1400 多次系统取时（实测 0.12s 纯花在这上面），而这批行的时间差
         # 只按「天」比，同一轮里差几毫秒没有任何意义。提到循环外一次算好。
         _utc_now = datetime.utcnow()
+        # 2026-12-13（0.6.61）：声明式问法命中集合。命中的条**豁免**下面两道
+        # 「只靠字面命中就折价」的刀（fts_only_short / fts_only_long）：
+        # 那两道刀治的是「trigram 把问句切碎后误命中短条」，而这里命中的是
+        # 记忆自己写的问法原句——不是像，是对。折价会把画像卡这类聚合条按到前五之外。
+        _alias_set: set[str] = set(channels.get("alias") or [])
+        _ab_w = float(policy.get("alias_boost", 1.2) or 1.2)
+        # 2026-12-13：问「现在还…吗」时，标题写着旧状态的条让一档（1.0＝关）。
+        # 复现见 storekit.NOW_Q_RE 上方的注释（时态题三例：扫地机/路由器）。
+        _now_w = float(policy.get("now_q_old_title_penalty", 1.0) or 1.0)
+        _now_q = bool(NOW_Q_RE.search(q or "")) if _now_w < 1.0 else False
         return SimpleNamespace(
             kind_w=kind_w,
             src_w=src_w,
@@ -177,6 +189,10 @@ class ScoreMixin:
             _raw_quote_q=_raw_quote_q,
             _ddw_scope=_ddw_scope,
             _utc_now=_utc_now,
+            alias_set=_alias_set,
+            _ab_w=_ab_w,
+            _now_w=_now_w,
+            _now_q=_now_q,
         )
 
     def _score_rows(self, rows: list[Any], fused: dict[str, float], sim_of: dict[str, float],
@@ -278,6 +294,10 @@ class ScoreMixin:
             # 「最近一次备份成功是什么时候」这种具体问句的真答案压下去。
             if (not _sp._want_diary) and str(row["kind"] or "") == "diary":
                 mult *= float(policy.get("diary_offtopic_penalty", 1.0) or 1.0)
+            # 2026-12-13：问「现在还…吗」，标题写着「原计划/退役/中间那代」的旧状态条让一档。
+            # 只认标题、只在这种问句上生效——正文里「原来」两个字到处都是，按正文判必然误伤。
+            if _sp._now_q and OLD_STATE_TITLE_RE.search(str(row["title"] or "")):
+                mult *= _sp._now_w
             # 2026-12-07（T-279）：问值的时候，复盘的坑/结论条让位给事实条。
             if _sp._is_value_q and str(row["kind"] or "") in ("pitfall", "lesson", "conclusion"):
                 mult *= _sp._vqm_w
@@ -332,10 +352,10 @@ class ScoreMixin:
             # 会把一批本来正常的候选压到相关度地板以下（实测「助手是谁」返回条数从 46 掉到 6）。
             #
             # 2026-12-11（R6）：标题**以主题开头**的规矩条不吃这一刀。
-            # 起因：问「某人是谁」，答案本身就是一条 kind=rule 的人格卡，标题「某人是谁｜傲娇鱼…」；
+            # 起因：问「某角色是谁」，答案本身就是一条 kind=rule 的人格卡，标题「某角色是谁｜傲娇鱼…」；
             # 它既吃到 identity_head_boost×1.6，又被这条 ×0.7 打回去（净 1.12），
-            # 结果被「持续优化某人，让它更像人」（sim 0.717）和「登录「某人」抖音号」压到第 2、第 3；
-            # 换个说法「某人是谁呀」甚至掉到第 4。
+            # 结果被「持续优化某角色，让它更像人」（sim 0.717）和「登录「某角色」抖音号」压到第 2、第 3；
+            # 换个说法「某角色是谁呀」甚至掉到第 4。
             # 这条折价的本意是压「顺带提到主角的规矩条」，标题以主题开头的条是"讲它的那条"，不是顺带。
             if _sp._idw > 1.0 and _sp._id_topic and str(row["kind"] or "") in ("rule", "pitfall"):
                 _irt = normalize(row["title"] or "")
@@ -466,7 +486,9 @@ class ScoreMixin:
             # 只在「语义完全不沾」+「短」两个条件同时成立时打折，lexical 正解打不到
             # （正解正文长，或语义也能命中）。
             fsp = float(policy.get("fts_only_short_penalty", 1.0) or 1.0)
-            if mid not in _sp.vec_set:
+            # 0.6.61：声明式问法命中的条不走这两道刀（见 _score_params 里的说明）。
+            _alias_hit = mid in _sp.alias_set
+            if (not _alias_hit) and mid not in _sp.vec_set:
                 fsl = int(policy.get("fts_only_short_len", 120) or 120)
                 _clen = len(row["content"] or "")
                 if fsp < 1.0 and _clen < fsl:
@@ -498,12 +520,18 @@ class ScoreMixin:
                 if float(row["importance"] or 0.0) < idle_immune_importance:
                     _la = (row["last_access_at"] or row["created_at"] or "")[:19]
                     try:
-                        _t = datetime.strptime(_la, "%Y-%m-%dT%H:%M:%S")
+                        # 2026-12-14：同 short_search，strptime 每次都读 locale，
+                        # 这里是纯 ISO 串，fromisoformat 结果一模一样、快一个量级。
+                        _t = datetime.fromisoformat(_la)
                         if (_sp._utc_now - _t).days > idle_full_days:
                             mult *= max(0.5, 1.0 - idle_penalty)
                     except Exception:
                         pass
             score = fused[mid] * mult
+            # 2026-12-13（0.6.61）：声明式问法命中给一档加成（`alias_boost`，默认 1.2，1.0＝关）。
+            # 放在最后、乘在总分上，和别的折价互不干扰：折价是"可能不对"，这条是"库自己说就是这么问"。
+            if _alias_hit and _sp._ab_w != 1.0:
+                score *= _sp._ab_w
             # 2026-12-07（T-336）：只要 tags，别为了它把整行 dict 化。
             # 原来写 _to_dict(row)["tags"] —— 每个候选行都 dict(row) 复制一遍整行
             # （content 动辄几千字），再对 tags/entities/meta 三个字段各跑一次 json.loads，

@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 *.bak
 *.bak-*
+*.bak[0-9]*
 *.before-*
 
 # 运行时数据与模型：绝不进版本库

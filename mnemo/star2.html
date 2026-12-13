@@ -1,0 +1,691 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记忆星图 · mnemo</title>
+<meta name="description" content="把本地记忆库画成一片星空：光点是记忆，连线是联想，越亮越常被想起。">
+<!--
+  记忆星图（mnemo 自研实现，2026-12-13）
+  ------------------------------------------------------------
+  为什么重写：原来的进站页是主人从抖音帖子里拿到的单文件，作者联系不上、
+  没有授权、也没有协议，不能留在要开源发布的仓库里。本文件从零写起，
+  只保留「星空 / 光点呼吸 / 联想连线 / 点开看详情」这类通用视觉母题，
+  不复制原页的配色数值、类名、变量名与动效曲线。
+
+  技术取舍：
+  - 纯 Canvas 2D + 自己算透视投影，不引 three.js：单文件约 30KB，离线可用，
+    跟「本地优先、不联网」的定位一致。
+  - 只读：数据全部来自 /v1/panel/graph 与 /v1/search，页面自己不写库。
+-->
+<style>
+  :root{
+    --void:#04060c;
+    --ink:#eae4d8;
+    --dim:#8b877d;
+    --line:rgba(234,228,216,.14);
+    --gold:#e6c98f;
+    --card:rgba(10,13,20,.92);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--void);color:var(--ink);
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",-apple-system,sans-serif;
+    overflow:hidden;-webkit-font-smoothing:antialiased}
+  #sky{position:fixed;inset:0;display:block;cursor:grab;touch-action:none}
+  #sky.dragging{cursor:grabbing}
+
+  /* 顶部：品牌 + 搜索 + 工具 */
+  header{position:fixed;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;gap:14px;
+    padding:14px 18px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(4,6,12,.86),rgba(4,6,12,0))}
+  header > *{pointer-events:auto}
+  .brand{display:flex;align-items:baseline;gap:9px;white-space:nowrap}
+  .brand b{font-size:15px;font-weight:600;letter-spacing:.06em}
+  .brand span{font-size:11.5px;color:var(--dim);letter-spacing:.14em}
+  .search{flex:1;max-width:420px;display:flex;align-items:center;gap:8px;
+    border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    background:rgba(255,255,255,.035);backdrop-filter:blur(6px)}
+  .search input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);
+    font-size:13px;outline:none;font-family:inherit}
+  .search input::placeholder{color:#6f6b62}
+  .search button{border:0;background:transparent;color:var(--gold);font-size:12px;cursor:pointer;padding:0}
+  .tools{display:flex;gap:6px;margin-left:auto}
+  .tbtn{border:1px solid var(--line);background:rgba(255,255,255,.03);color:var(--dim);
+    font-size:12px;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;
+    transition:color .18s,border-color .18s}
+  .tbtn:hover{color:var(--ink);border-color:rgba(234,228,216,.3)}
+  .tbtn.on{color:#1b1408;background:var(--gold);border-color:var(--gold)}
+
+  /* 右侧详情卡 */
+  aside{position:fixed;top:64px;right:18px;width:320px;max-height:calc(100% - 150px);z-index:7;
+    background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 16px 14px;
+    backdrop-filter:blur(12px);overflow:auto;opacity:0;transform:translateX(12px);
+    transition:opacity .22s,transform .22s;pointer-events:none}
+  aside.open{opacity:1;transform:none;pointer-events:auto}
+  aside h3{margin:0 0 4px;font-size:14.5px;font-weight:600;line-height:1.55;
+    overflow-wrap:anywhere;word-break:break-word}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0 12px}
+  .tag{font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .tag.k{color:#1b1408;border-color:transparent;font-weight:600}
+  dl{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;margin:0;font-size:12.5px}
+  dt{color:var(--dim)}
+  dd{margin:0;color:var(--ink);word-break:break-all}
+  .card-foot{margin-top:13px;display:flex;gap:7px}
+  .card-foot button{flex:1;border:1px solid var(--line);background:transparent;color:var(--dim);
+    font-size:12px;padding:6px;border-radius:8px;cursor:pointer;font-family:inherit}
+  .card-foot button:hover{color:var(--ink);border-color:rgba(234,228,216,.3)}
+
+  /* 底部：图例 + 计数 + 时间窗 */
+  footer{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:center;gap:12px;
+    padding:11px 18px;font-size:12px;color:var(--dim);pointer-events:none;flex-wrap:nowrap;
+    background:linear-gradient(0deg,rgba(4,6,12,.9),rgba(4,6,12,0))}
+  footer > *{pointer-events:auto}
+  .legend{display:flex;flex-wrap:nowrap;gap:10px;align-items:center;flex:0 1 auto;
+    min-width:0;overflow:hidden;white-space:nowrap}
+  .legend span{flex:0 0 auto}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;
+    vertical-align:1px;box-shadow:0 0 7px currentColor;background:currentColor}
+  .spans{margin-left:auto;display:flex;align-items:center;gap:7px;flex:0 0 auto;white-space:nowrap}
+  .spans button{border:1px solid var(--line);background:transparent;color:var(--dim);
+    font-size:11.5px;padding:3px 9px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .spans button.on{color:var(--gold);border-color:rgba(230,201,143,.55)}
+  .hud{font-variant-numeric:tabular-nums;white-space:nowrap;flex:0 0 auto;margin-left:auto}
+
+  /* 悬浮提示 */
+  #tip{position:fixed;z-index:8;pointer-events:none;padding:5px 9px;border-radius:7px;
+    background:rgba(8,10,16,.94);border:1px solid var(--line);font-size:12px;max-width:300px;
+    opacity:0;transition:opacity .12s;line-height:1.5}
+
+  /* 令牌弹窗 */
+  #gate{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(4,6,12,.88)}
+  #gate.open{display:grid}
+  .gate-box{width:340px;background:#0a0d14;border:1px solid var(--line);border-radius:14px;padding:20px}
+  .gate-box p{margin:0 0 12px;font-size:12.5px;color:var(--dim);line-height:1.7}
+  .gate-box input{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);
+    background:rgba(255,255,255,.04);color:var(--ink);font-size:13px;outline:none;font-family:inherit}
+  .gate-box button{margin-top:11px;width:100%;padding:9px;border-radius:9px;border:0;
+    background:var(--gold);color:#1b1408;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+
+  @media (max-width:720px){
+    .brand span{display:none}
+    .search{max-width:none}
+    aside{left:12px;right:12px;width:auto;top:auto;bottom:64px;max-height:46%}
+    .legend{display:none}
+  }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+
+<header>
+  <div class="brand"><b>记忆星图</b><span>MEMORY CONSTELLATION</span></div>
+  <div class="search">
+    <input id="q" placeholder="唤醒一条记忆…（输入一句话或一个词）" autocomplete="off">
+    <button id="go">找</button>
+  </div>
+  <div class="tools">
+    <button class="tbtn on" id="spin">自转</button>
+    <button class="tbtn" id="reset">复位</button>
+  </div>
+</header>
+
+<aside id="card">
+  <h3 id="c-title">—</h3>
+  <div class="tags" id="c-tags"></div>
+  <dl>
+    <dt>重要度</dt><dd id="c-imp">—</dd>
+    <dt>联想数</dt><dd id="c-deg">—</dd>
+    <dt>写入</dt><dd id="c-born">—</dd>
+    <dt>更新</dt><dd id="c-upd">—</dd>
+    <dt>标识</dt><dd id="c-id">—</dd>
+  </dl>
+  <div class="card-foot">
+    <button id="c-copy">复制标识</button>
+    <button id="c-close">收起</button>
+  </div>
+</aside>
+
+<footer>
+  <div class="legend" id="legend"></div>
+  <div class="spans" id="spans">
+    <span>时间窗</span>
+    <button data-d="0" class="on">全部</button>
+    <button data-d="90">90 天</button>
+    <button data-d="30">30 天</button>
+    <button data-d="7">7 天</button>
+  </div>
+  <div class="hud" id="hud">读取中…</div>
+</footer>
+
+<div id="tip"></div>
+
+<div id="gate">
+  <div class="gate-box">
+    <p>这个页面要读你自己的记忆库，需要一次访问令牌。令牌就是部署时写在 .env 里的 MNEMO_TOKEN，只存在这台浏览器的本地存储里。</p>
+    <input id="gate-input" placeholder="32 位十六进制串" autocomplete="off">
+    <button id="gate-save">保存并载入</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* ============================================================
+   0. 基础设施：地址、令牌、请求
+   ============================================================ */
+const qs = new URLSearchParams(location.search);
+const API = (qs.get("api") || "").replace(/\/$/, "");   // 留空＝同源；开发时可用 ?api=http://...
+const TOKEN_KEY = "mnemo_token";
+
+const store = {
+  token: qs.get("token") || localStorage.getItem(TOKEN_KEY) || "",
+  nodes: [], edges: [], byId: new Map(),
+  days: 0, hits: new Set(), sel: null, hover: null,
+  autoSpin: true, ready: false,
+};
+if (qs.get("token")) localStorage.setItem(TOKEN_KEY, qs.get("token"));
+
+async function api(path, opt) {
+  const o = Object.assign({ headers: {} }, opt || {});
+  o.headers = Object.assign({ "Content-Type": "application/json" }, o.headers);
+  if (store.token) o.headers.Authorization = "Bearer " + store.token;
+  if (o.body && typeof o.body !== "string") o.body = JSON.stringify(o.body);
+  const r = await fetch(API + path, o);
+  if (r.status === 401 || r.status === 403) { openGate(); throw new Error("需要令牌"); }
+  if (!r.ok) throw new Error(path + " → " + r.status);
+  return r.json();
+}
+
+/* ============================================================
+   1. 相机与投影（自己算，不用任何 3D 库）
+   ============================================================ */
+const cam = { yaw: 0.5, pitch: -0.25, zoom: 1, dist: 1500, focal: 900 };
+const P = { x: 0, y: 0, z: 0, s: 0, ok: false };   // 投影结果复用，避免每帧造对象
+
+function project(p) {
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+  let x = p.x * cy - p.z * sy;
+  let z = p.x * sy + p.z * cy;
+  const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const y2 = p.y * cp - z * sp;
+  const z2 = p.y * sp + z * cp;
+  const zc = z2 + cam.dist / cam.zoom;
+  if (zc < 40) { P.ok = false; return P; }
+  const s = cam.focal / zc;
+  P.x = W * 0.5 + x * s;
+  P.y = H * 0.52 - y2 * s;
+  P.z = zc;
+  P.s = s;
+  P.ok = P.x > -400 && P.x < W + 400 && P.y > -400 && P.y < H + 400;
+  return P;
+}
+
+/* ============================================================
+   2. 画布与自适应
+   ============================================================ */
+const cvs = document.getElementById("sky");
+const ctx = cvs.getContext("2d", { alpha: false });
+let W = 0, H = 0, DPR = 1;
+
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = Math.round(W * DPR);
+  cvs.height = Math.round(H * DPR);
+  cvs.style.width = W + "px";
+  cvs.style.height = H + "px";
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  dust = makeDust();
+}
+window.addEventListener("resize", resize);
+
+/* 背景星尘：只生成一次，之后每帧贴图，别每帧画几千个点 */
+let dust = null, dustSeed = 20261213;
+function rnd() { dustSeed = (dustSeed * 1103515245 + 12345) & 0x7fffffff; return dustSeed / 0x7fffffff; }
+function makeDust() {
+  const c = document.createElement("canvas");
+  c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
+  const g = c.getContext("2d");
+  g.scale(DPR, DPR);
+  const n = Math.round((W * H) / 5200);
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * W, y = rnd() * H, a = 0.05 + rnd() * 0.3, r = rnd() < .93 ? 0.6 : 1.2;
+    g.fillStyle = "rgba(226,232,255," + a.toFixed(3) + ")";
+    g.beginPath(); g.arc(x, y, r, 0, 6.2832); g.fill();
+  }
+  return c;
+}
+
+/* ============================================================
+   3. 节点外观：颜色按类目，光斑用离屏 sprite 缓存
+   ============================================================ */
+const KIND_COLOR = {
+  conclusion: "#e6c98f", rule: "#7fd8cf", fact: "#86b6f2", pitfall: "#f2936f",
+  insight: "#b79ce8", decision: "#8fd694", doc_chunk: "#94a6bd", summary: "#d9c7a0",
+};
+function colorOf(kind) { return KIND_COLOR[kind] || "#c8c3b6"; }
+
+const spriteCache = new Map();
+function sprite(color, size) {
+  const key = color + "@" + size;
+  if (spriteCache.has(key)) return spriteCache.get(key);
+  const r = size * 3;
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.ceil(r * 2 * DPR);
+  const g = c.getContext("2d");
+  g.scale(DPR, DPR);
+  const grd = g.createRadialGradient(r, r, 0, r, r, r);
+  grd.addColorStop(0, color);
+  grd.addColorStop(0.12, color);
+  grd.addColorStop(0.34, hexA(color, .22));
+  grd.addColorStop(1, hexA(color, 0));
+  g.fillStyle = grd;
+  g.beginPath(); g.arc(r, r, r, 0, 6.2832); g.fill();
+  spriteCache.set(key, { c, r });
+  return { c, r };
+}
+function hexA(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+}
+
+/* 标签避让：同一屏内两条标签水平差 <58px、垂直差 <15px 就认为会撞，后画的让路 */
+let labelSpots = [];
+function occluded(x, y) {
+  for (const p of labelSpots) {
+    if (Math.abs(p.x - x) < 58 && Math.abs(p.y - y) < 15) return true;
+  }
+  labelSpots.push({ x, y });
+  return false;
+}
+
+/* ============================================================
+   4. 载入数据 + 布局
+   ============================================================ */
+async function load(days) {
+  store.days = days;
+  document.getElementById("hud").textContent = "读取中…";
+  let g;
+  try {
+    g = await api("/v1/panel/graph?limit=400&days=" + (days || 0));
+  } catch (e) {
+    document.getElementById("hud").textContent = "读不到图：" + e.message;
+    return;
+  }
+  const nodes = (g.nodes || []).map((n, i, arr) => {
+    // 斐波那契球均匀撒点：比随机撒更均匀，也不会有明显的"团块"
+    const k = i + 0.5, phi = Math.acos(1 - 2 * k / arr.length);
+    const theta = Math.PI * (1 + Math.sqrt(5)) * k;
+    const R = 165 + (1 - (n.importance || 0)) * 55;
+    return Object.assign({}, n, {
+      x: R * Math.sin(phi) * Math.cos(theta),
+      y: R * Math.cos(phi) * 0.72,
+      z: R * Math.sin(phi) * Math.sin(theta),
+      vx: 0, vy: 0, vz: 0,
+      color: colorOf(n.kind),
+      size: 3.4 + (n.importance || 0) * 9 + Math.min(n.degree || 0, 14) * 0.5,
+      phase: Math.random() * 6.2832,
+    });
+  });
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const edges = (g.edges || [])
+    .map(e => ({ a: byId.get(e.s), b: byId.get(e.t), rel: e.rel, w: e.w || 0.5 }))
+    .filter(e => e.a && e.b);
+
+  store.nodes = nodes; store.edges = edges; store.byId = byId;
+  store.hits.clear(); store.sel = null; store.ready = true;
+  // 只给"联想最多的那十几颗"预置标签：400 个全标就是一张糊掉的参数表
+  store.labelIds = new Set([...nodes].sort((a, b) => (b.degree || 0) - (a.degree || 0))
+    .slice(0, 14).map(n => n.id));
+  closeCard();
+  renderLegend(nodes);
+  document.getElementById("hud").textContent =
+    nodes.length + " 颗 · " + edges.length + " 条连线" +
+    (g.span ? " · 跨度 " + g.span + " 天" : "");
+}
+
+/* 力导向：斥力 O(n²)，n ≤ 400 时一帧几十万次浮点运算，够用；
+   每 3 帧算一次（step 里节流），视觉上察觉不到。 */
+function step(dt) {
+  const N = store.nodes;
+  if (!N.length) return;
+  const kRep = 36000, damp = 0.885, kSpring = 0.016, rest = 76, kCenter = 0.0020;
+
+  for (let i = 0; i < N.length; i++) {
+    const a = N[i];
+    for (let j = i + 1; j < N.length; j++) {
+      const b = N[j];
+      let dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+      let d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < 1) { dx = (Math.random() - .5); dy = (Math.random() - .5); dz = (Math.random() - .5); d2 = 1; }
+      if (d2 > 260000) continue;                    // 远的直接跳过，省算力
+      const f = kRep / d2;
+      const d = Math.sqrt(d2), ux = dx / d, uy = dy / d, uz = dz / d;
+      a.vx += ux * f; a.vy += uy * f; a.vz += uz * f;
+      b.vx -= ux * f; b.vy -= uy * f; b.vz -= uz * f;
+    }
+  }
+  for (const e of store.edges) {
+    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, dz = e.b.z - e.a.z;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
+    const f = (d - rest) * kSpring * (0.5 + e.w * 0.8);
+    const ux = dx / d, uy = dy / d, uz = dz / d;
+    e.a.vx += ux * f; e.a.vy += uy * f; e.a.vz += uz * f;
+    e.b.vx -= ux * f; e.b.vy -= uy * f; e.b.vz -= uz * f;
+  }
+  for (const n of N) {
+    n.vx -= n.x * kCenter; n.vy -= n.y * kCenter; n.vz -= n.z * kCenter;
+    n.vx *= damp; n.vy *= damp; n.vz *= damp;
+    n.x += n.vx * dt; n.y += n.vy * dt; n.z += n.vz * dt;
+    // 硬边界：力导向偶尔会把少数节点甩出去，飞出去就按比例拉回球内，
+    // 比反复调斥力系数稳（调参数会把整体缩小，连带标签挤在一起）。
+    const r2 = n.x * n.x + n.y * n.y + n.z * n.z;
+    if (r2 > 360000) {
+      const k = 600 / Math.sqrt(r2);
+      n.x *= k; n.y *= k; n.z *= k; n.vx *= .3; n.vy *= .3; n.vz *= .3;
+    }
+  }
+}
+
+/* ============================================================
+   5. 绘制
+   ============================================================ */
+let frame = 0, lastT = 0, spinAcc = 0;
+
+function draw(t) {
+  const dt = lastT ? Math.min(2.4, (t - lastT) / 16.7) : 1;
+  lastT = t;
+
+  if (store.autoSpin && !drag.on) cam.yaw += 0.0012 * dt;
+
+  if (store.ready) {
+    if (frame % 3 === 0) step(dt);
+    frame++;
+  }
+
+  ctx.fillStyle = "#04060c";
+  ctx.fillRect(0, 0, W, H);
+  if (dust) ctx.drawImage(dust, 0, 0, W, H);
+
+  if (!store.ready) { requestAnimationFrame(draw); return; }
+
+  // ---- 连线：先画远的（用深度排序，宁可多排一次也不让近的被远的盖住）
+  const vis = [];
+  for (const n of store.nodes) {
+    const p = project(n);
+    if (!p.ok) continue;
+    vis.push({ n, x: p.x, y: p.y, z: p.z, s: p.s });
+  }
+  vis.sort((a, b) => b.z - a.z);                    // z 越大越远
+  const pos = new Map(vis.map(v => [v.n.id, v]));
+  const selId = store.sel;
+  labelSpots = [];
+
+  ctx.lineWidth = 1;
+  for (const e of store.edges) {
+    const A = pos.get(e.a.id), B = pos.get(e.b.id);
+    if (!A || !B) continue;
+    const near = selId && (e.a.id === selId || e.b.id === selId);
+    const alpha = near ? 0.5 : 0.085 + e.w * 0.11;
+    const depth = 1 - Math.min(1, ((A.z + B.z) / 2 - 600) / 2600);
+    ctx.strokeStyle = near ? hexA(e.a.color, Math.min(0.62, alpha + 0.34)) : "rgba(180,196,225," + (alpha * depth).toFixed(3) + ")";
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y);
+    ctx.lineTo(B.x, B.y);
+    ctx.stroke();
+  }
+
+  // ---- 光点
+  for (const v of vis) {
+    const n = v.n;
+    const depth = Math.max(0.12, Math.min(1, 1.5 - (v.z - 600) / 2000));
+    const breathe = 1 + Math.sin(t * 0.0011 + n.phase) * 0.07;
+    const isSel = n.id === selId, isHit = store.hits.has(n.id), isHover = store.hover === n.id;
+    let size = n.size * v.s * 2.3 * breathe;
+    if (isSel) size *= 1.5; else if (isHit) size *= 1.28; else if (isHover) size *= 1.22;
+    if (size < 0.7) continue;
+    if (size > 90) size = 90;
+
+    const sp = sprite(n.color, Math.max(3, Math.round(Math.min(28, n.size))));
+    const a = (isSel || isHit || isHover) ? 1 : depth;
+    ctx.globalAlpha = a;
+    ctx.drawImage(sp.c, v.x - size, v.y - size, size * 2, size * 2);
+    ctx.globalAlpha = 1;
+
+    // 核心亮点：让"星星"有个实心核，不然只有光晕显糊
+    const core = Math.max(0.5, size * 0.085);
+    ctx.fillStyle = hexA(n.color, 0.55 + depth * 0.45);
+    ctx.beginPath(); ctx.arc(v.x, v.y, core, 0, 6.2832); ctx.fill();
+
+    // 选中环 / 命中脉冲
+    if (isSel || isHit) {
+      const pulse = (Math.sin(t * 0.004 + n.phase) * 0.5 + 0.5);
+      ctx.strokeStyle = hexA(n.color, isSel ? 0.72 : 0.24 + pulse * 0.3);
+      ctx.lineWidth = isSel ? 1.6 : 1;
+      ctx.beginPath();
+      ctx.arc(v.x, v.y, size * (isSel ? 1.15 : 0.95 + pulse * 0.35), 0, 6.2832);
+      ctx.stroke();
+    }
+
+    // 标签：选中/悬浮/唤醒一定标；其余只标"联想最多的那几颗"，且互相避让，
+    // 免得 400 个标题压成一团看不清（上一版就是满屏字）。
+    const wantLabel = isSel || isHover || (store.labelIds && store.labelIds.has(n.id) && v.s > 0.5);
+    if (wantLabel) {
+      const label = n.title || "";
+      if (label && !occluded(v.x, v.y + size + 12)) {
+        ctx.font = (isSel ? "600 12.5px" : "12px") + ' "Microsoft YaHei",sans-serif';
+        ctx.textAlign = "center";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = "rgba(4,6,12,.85)";         // 描边垫底，任何背景上都读得清
+        const text = label.length > 15 ? label.slice(0, 15) + "…" : label;
+        const ly = v.y + size + 13;
+        ctx.strokeText(text, v.x, ly);
+        ctx.fillStyle = isSel ? "#fdf7ea" : "rgba(222,220,212,.66)";
+        ctx.fillText(text, v.x, ly);
+        ctx.textAlign = "left";
+      }
+    }
+  }
+
+  requestAnimationFrame(draw);
+}
+
+/* ============================================================
+   6. 交互：拖拽旋转 / 滚轮缩放 / 悬浮 / 点选
+   ============================================================ */
+const drag = { on: false, x: 0, y: 0, moved: 0 };
+
+cvs.addEventListener("pointerdown", e => {
+  drag.on = true; drag.x = e.clientX; drag.y = e.clientY; drag.moved = 0;
+  cvs.classList.add("dragging");
+  cvs.setPointerCapture(e.pointerId);
+});
+cvs.addEventListener("pointermove", e => {
+  if (drag.on) {
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    cam.yaw += dx * 0.0052;
+    cam.pitch = Math.max(-1.25, Math.min(1.25, cam.pitch + dy * 0.0042));
+    drag.x = e.clientX; drag.y = e.clientY;
+    hideTip();
+  } else {
+    hoverAt(e.clientX, e.clientY);
+  }
+});
+cvs.addEventListener("pointerup", e => {
+  const wasDrag = drag.moved > 7;
+  drag.on = false; cvs.classList.remove("dragging");
+  if (!wasDrag) pickAt(e.clientX, e.clientY);
+});
+cvs.addEventListener("wheel", e => {
+  e.preventDefault();
+  cam.zoom = Math.max(0.45, Math.min(2.6, cam.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
+}, { passive: false });
+
+function nearest(x, y, maxPx) {
+  let best = null, bestD = maxPx * maxPx;
+  for (const n of store.nodes) {
+    const p = project(n);
+    if (!p.ok) continue;
+    const d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y);
+    if (d < bestD) { bestD = d; best = n; }
+  }
+  return best;
+}
+
+const tip = document.getElementById("tip");
+function hoverAt(x, y) {
+  const n = nearest(x, y, 18);
+  store.hover = n ? n.id : null;
+  if (!n) { hideTip(); return; }
+  tip.textContent = n.title || n.id;
+  tip.style.left = Math.min(W - 310, x + 14) + "px";
+  tip.style.top = Math.max(8, y - 34) + "px";
+  tip.style.opacity = "1";
+}
+function hideTip() { tip.style.opacity = "0"; }
+
+function pickAt(x, y) {
+  const n = nearest(x, y, 20);
+  if (!n) { store.sel = null; closeCard(); return; }
+  store.sel = n.id;
+  openCard(n);
+}
+
+/* ============================================================
+   7. 详情卡
+   ============================================================ */
+const card = document.getElementById("card");
+function openCard(n) {
+  document.getElementById("c-title").textContent = n.title || "（无标题）";
+  const tags = document.getElementById("c-tags");
+  tags.innerHTML = "";
+  const col = colorOf(n.kind);
+  const add = (txt, cls, bg) => {
+    const el = document.createElement("span");
+    el.className = "tag" + (cls ? " " + cls : "");
+    el.textContent = txt;
+    if (bg) el.style.background = bg;
+    tags.appendChild(el);
+  };
+  add(n.kind || "未分类", "k", col);
+  if (n.scope) add(n.scope);
+  if (n.state && n.state !== "active") add(n.state);
+  if (n.pinned) add("置顶");
+
+  document.getElementById("c-imp").textContent = (n.importance ?? 0).toFixed(2);
+  document.getElementById("c-deg").textContent = (n.degree ?? 0) + " 条";
+  document.getElementById("c-born").textContent = fmt(n.created_at);
+  document.getElementById("c-upd").textContent = fmt(n.updated_at);
+  document.getElementById("c-id").textContent = n.id;
+  card.classList.add("open");
+  card.dataset.id = n.id;
+}
+function closeCard() { card.classList.remove("open"); card.dataset.id = ""; }
+
+function fmt(s) {
+  if (!s) return "—";
+  const t = String(s).replace("T", " ").replace("Z", "");
+  return t.slice(0, 16);
+}
+
+document.getElementById("c-close").onclick = () => { store.sel = null; closeCard(); };
+document.getElementById("c-copy").onclick = async () => {
+  const id = card.dataset.id;
+  if (!id) return;
+  try { await navigator.clipboard.writeText(id); document.getElementById("c-copy").textContent = "已复制"; }
+  catch { document.getElementById("c-copy").textContent = id; }
+  setTimeout(() => { document.getElementById("c-copy").textContent = "复制标识"; }, 1200);
+};
+
+/* ============================================================
+   8. 图例 / 工具条 / 时间窗
+   ============================================================ */
+function renderLegend(nodes) {
+  const seen = new Map();
+  for (const n of nodes) {
+    const k = n.kind || "未分类";
+    seen.set(k, (seen.get(k) || 0) + 1);
+  }
+  const box = document.getElementById("legend");
+  box.innerHTML = "";
+  [...seen.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).forEach(([k, c]) => {
+    const el = document.createElement("span");
+    el.style.color = colorOf(k);
+    el.innerHTML = '<i></i><span style="color:#8b877d">' + k + " " + c + "</span>";
+    box.appendChild(el);
+  });
+}
+
+document.getElementById("spin").onclick = e => {
+  store.autoSpin = !store.autoSpin;
+  e.currentTarget.classList.toggle("on", store.autoSpin);
+};
+document.getElementById("reset").onclick = () => {
+  cam.yaw = 0.5; cam.pitch = -0.25; cam.zoom = 1;
+  store.sel = null; store.hits.clear(); closeCard();
+};
+document.getElementById("spans").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]");
+  if (!b) return;
+  [...e.currentTarget.querySelectorAll("button")].forEach(x => x.classList.toggle("on", x === b));
+  load(Number(b.dataset.d));
+});
+
+/* ============================================================
+   9. 搜索：命中的星亮起来（这就是"唤醒"）
+   ============================================================ */
+async function wake(text) {
+  const q = (text || "").trim();
+  if (!q) return;
+  document.getElementById("hud").textContent = "正在唤醒…";
+  try {
+    const r = await api("/v1/search", { method: "POST", body: { query: q, k: 8, touch: false } });
+    const arr = pickArray(r);
+    const ids = arr.map(x => x.id || x.mid || x.memory_id).filter(Boolean);
+    store.hits = new Set(ids.filter(id => store.byId.has(id)));
+    const first = ids.find(id => store.byId.has(id));
+    if (first) { store.sel = first; openCard(store.byId.get(first)); }
+    document.getElementById("hud").textContent = store.hits.size
+      ? "唤醒 " + store.hits.size + " 颗"
+      : "这片星空里没有对得上的记忆";
+  } catch (e) {
+    document.getElementById("hud").textContent = "唤醒失败：" + e.message;
+  }
+}
+function pickArray(r) {
+  if (Array.isArray(r)) return r;
+  for (const k of ["results", "items", "hits", "data", "memories"]) {
+    if (Array.isArray(r && r[k])) return r[k];
+  }
+  if (r && r.result) return pickArray(r.result);
+  return [];
+}
+document.getElementById("go").onclick = () => wake(document.getElementById("q").value);
+document.getElementById("q").addEventListener("keydown", e => {
+  if (e.key === "Enter") wake(e.currentTarget.value);
+});
+
+/* ============================================================
+   10. 令牌闸 + 启动
+   ============================================================ */
+const gate = document.getElementById("gate");
+function openGate() { gate.classList.add("open"); }
+document.getElementById("gate-save").onclick = () => {
+  const v = document.getElementById("gate-input").value.trim();
+  if (!v) return;
+  store.token = v;
+  localStorage.setItem(TOKEN_KEY, v);
+  gate.classList.remove("open");
+  load(store.days);
+};
+
+resize();
+requestAnimationFrame(draw);
+load(0);
+</script>
+</body>
+</html>
+
+
+
