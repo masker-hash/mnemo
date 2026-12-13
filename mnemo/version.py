@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.39"
+VERSION = "0.6.40"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "搜索侧有了对拍：15 条固定查询 × 固定新库，响应逐字节一致（recent 位次与时间已归一）"
+STAGE = "_search_finalize 556→约 45 行：按阶段切成 7 个 _tail_*，15 条固定查询逐字节不变"
 
 
 

@@ -46,17 +46,40 @@ class TailMixin:
         _id_topic = ctx._id_topic
         t0 = ctx.t0
         _t_ch = ctx._t_ch
+
+        # 2026-12-13（0.6.40）：按阶段切块。每块只吃 results、只吐 results，
+        # 块内代码逐行未改；ctx 的字段经下面这 10 行显式传参，不再隐式共享局部变量。
+        results = self._tail_promote(results, k, policy, prefetch_where, params_promote, _id_topic)
+        results = self._tail_guard(results, q, k, policy, prefetch_where, params_promote,
+                                   include_archived, scope, scopes, as_of, include_ops)
+        results = self._tail_diary(results, q, policy, prefetch_where, params_promote)
+        results = self._tail_demote(results, q, policy)
+        results = results[:k]
+        if include_raw:
+            self._attach_raw(results)
+        if touch:
+            self._touch_many([item["id"] for item in results], policy=policy)
+        trace_id = self._tail_trace(results, q, client, channels, ctx.chan_trace, trace)
+        results = self._tail_profile_card(results, q, k, policy, scope, with_profile)
+        return self._tail_pack(results, trace_id, q, q_raw, typo_applied, expanded_ids,
+                              k, channels, policy, t0, _t_ch)
+
+    def _tail_promote(self, results, k, policy, where, params, id_topic):
+        """父条提升 + 定义型标题钉第 1（P1-C / T-285）
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         # --- P1-C：命中的是分块时，把父条一起顶上来（父摘要给上下文，块给细节）
-        results = self._chunk_parent_promote(results, k, policy, where=prefetch_where, params=params_promote)
+        results = self._chunk_parent_promote(results, k, policy, where=where, params=params)
         # 2026-12-07（T-285）：定义型问句（「X 是谁 / X 是什么」）把「标题开头就是 X 是/｜」的条钉到第 1。
         # 起因：「助手是谁」的第 1 名一直是「助手发的视频配音用女声」（preference，0.158）——
         # 一条 15 字的指令，靠向量排第 2 就拿下冠军；真正的身份条靠加成只到 0.090 排第 3。
         # 判据很硬：标题必须以主题词开头、紧跟一个字是「是/｜/（/:」。命中就钉第 1，
         # 分数补到榜首 1.02 倍（不是伪造高分，只是让「问它是什么」这个问题由它来答）。
-        if _id_topic:
+        if id_topic:
             for _ix, _it in enumerate(results):
                 _tit2 = normalize(_it.get("title") or "")
-                if _tit2.startswith(_id_topic) and _tit2[len(_id_topic):len(_id_topic) + 1] in ("是", "｜", "（", "(", ":", "："):
+                if _tit2.startswith(id_topic) and _tit2[len(id_topic):len(id_topic) + 1] in ("是", "｜", "（", "(", ":", "："):
                     if _ix > 0:
                         _pin = results.pop(_ix)
                         _base = float(results[0].get("score") or 0.0) if results else 0.0
@@ -66,8 +89,15 @@ class TailMixin:
                         results.insert(0, _pin)
                     break
         # --- P1-B：事实层命中 → 把来源记忆顶到头部（不替代向量，只在前面压一条）
+        return results
+
+    def _tail_guard(self, results, q, k, policy, where, params, include_archived, scope, scopes, as_of, include_ops):
+        """档案置顶 + 出口总闸（越域/失效统一在出口挡）+ ops 帽子
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         if str(policy.get("profile.mode") or "off").strip().lower() not in {"off", "0", "false", "no", ""}:
-            results = self._profile_prepend(results, q, k, policy, where=prefetch_where, params=params_promote)
+            results = self._profile_prepend(results, q, k, policy, where=where, params=params)
         # 2026-12-01（本轮）：出口总闸。前面两处（档案置顶、分块父条）已各修了源头，
         # 这里是保险丝：不管哪个通道、哪段后处理把已归档/已删的条目塞回来，统一在出口挡。
         # 起因是实测发现两处 `_fetch_rows(..., "1=1", ...)` 能把 archived 甚至 deleted 的条目
@@ -111,6 +141,13 @@ class TailMixin:
             if len(_o) > 2:
                 _dk = set(_o[2:])
                 results = [x for i, x in enumerate(results) if i not in _dk]
+        return results
+
+    def _tail_diary(self, results, q, policy, where, params):
+        """「问日记没说哪天」→ 最新一篇顶到前面；日记帽子只留 diary_cap 篇
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         # 2026-12-07（T-396）：问「日记」又没说哪天，答案就是最新那一篇。
         # 起因：问「最近的日记」「日记」，第 1 名一直是「日记类记忆一次只给一篇」这条规则——
         # 它是「怎么给日记」的技术结论，不是日记内容。而下面的出口帽子只留「分数最高的那一篇」，
@@ -128,7 +165,7 @@ class TailMixin:
                     _lid = _lr[0]["id"]
                     _pos = next((i for i, x in enumerate(results) if x.get("id") == _lid), None)
                     if _pos is None:
-                        _fr = self._fetch_rows([_lid], prefetch_where, params_promote or [])
+                        _fr = self._fetch_rows([_lid], where, params or [])
                         if _fr:
                             _r0 = _fr[0]
                             results.insert(0, {
@@ -161,6 +198,13 @@ class TailMixin:
             if len(_di) > _dcap:
                 _dk = set(_di[_dcap:])
                 results = [x for i, x in enumerate(results) if i not in _dk]
+        return results
+
+    def _tail_demote(self, results, q, policy):
+        """三档降权：同义回声 / 场景开场 / 所有者与旧代（每档只改 score 并记 trace）
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         # 2026-12-11（S17）：同义回声降权——短条被长条"覆盖"时，短条不该压过长条。
         # 病因实测：Q36「什么事该写进记忆 什么事该写进人格」第 1 名是一条 29 字原始回声
         # （imp 0.20，就是主人的原话「记住」），第 2 名才是策展原则（imp 1.00、238 字、带授权背景）；
@@ -246,11 +290,13 @@ class TailMixin:
                     _changed += 1
             if _changed:
                 results.sort(key=lambda t: float(t.get("score") or 0), reverse=True)
-        results = results[:k]
-        if include_raw:
-            self._attach_raw(results)
-        if touch:
-            self._touch_many([item["id"] for item in results], policy=policy)
+        return results
+
+    def _tail_trace(self, results, q, client, channels, chan_trace, trace):
+        """落召回轨迹（只记最终 k 条：首命中通道 top / 最好名次 / 各通道候选数）
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         # 2026-12-01：search 也落召回轨迹。此前只有 recall 写 trace，
         # 于是"用 memory_search 找到答案"的客户端调 memory_feedback 会被护栏拒掉
         # （理由：该 id 不在最近召回记录里）。默认 False，评测脚本不受影响；
@@ -263,7 +309,7 @@ class TailMixin:
             _chan_stats: dict[str, Any] = {}
             try:
                 for _it in results:
-                    for _nm, _rk in ((ctx.chan_trace or {}).get(_it.get("id")) or {}).items():
+                    for _nm, _rk in ((chan_trace or {}).get(_it.get("id")) or {}).items():
                         _k2 = str(_nm)
                         if _k2 == "graph_capped":
                             continue
@@ -284,6 +330,13 @@ class TailMixin:
                 trace_id = self._record_trace("search", client, q, results, chan=_chan_stats)
             except Exception:
                 log.warning("record search trace failed", exc_info=True)
+        return trace_id
+
+    def _tail_profile_card(self, results, q, k, policy, scope, with_profile):
+        """档案直查卡：取事实 → 补全多属性 → 排序过滤 → 插卡 → 按 id 去重截断
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         # 2026-12-04（#113）：档案直查——search 出口补一条独立事实行。
         # 病灶：_profile_prepend 只给「已被召回的源记忆」挂事实，源条没被召回时，
         # profile 表里的精确答案一条也出不来。实测：「点读笔是哪款」search 前 3 名
@@ -467,9 +520,16 @@ class TailMixin:
                         _seen.add(_xid)
                     _ded.append(_x)
                 results = _ded[:k]
+        return results
+
+    def _tail_pack(self, results, trace_id, q, q_raw, typo_applied, expanded_ids, k, channels, policy, t0, t_ch):
+        """组响应：timing / pack / confidence 两档提示 / 原话旁路
+
+        2026-12-13（0.6.40）：从 _search_finalize 原样搬出，只把 ctx 展开名换成形参。
+        """
         if str(policy.get("debug.timing") or "") == "on":
             log.warning("search-timing ch=%dms fetch_score=%dms total=%dms q=%s",
-                        int((_t_ch - t0) * 1000), int((time.time() - _t_ch) * 1000),
+                        int((t_ch - t0) * 1000), int((time.time() - t_ch) * 1000),
                         int((time.time() - t0) * 1000), q[:18])
         pack = {
             "query": q,
@@ -574,7 +634,6 @@ class TailMixin:
         if _truthy(policy.get("raw_echo", True)) and not _low_info_q:
             pack["raw_echo"] = self._raw_echo(q, limit=int(policy.get("raw_echo_n", 3) or 3))
         return pack
-
     def _profile_prepend(self, results: list[dict[str, Any]], query: str, k: int,
                          policy: dict[str, Any] | None = None,
                          where: str = "", params: list[Any] | None = None) -> list[dict[str, Any]]:

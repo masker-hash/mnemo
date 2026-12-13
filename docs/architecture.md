@@ -131,6 +131,7 @@
 | `api_boot.register_boot()` | 386 行 | 10 行 + 4 个装配函数 | 74 路由 / 63 path 一致、中间件 6 层顺序一致、只读闸 403/200 |
 | `panel_ops.panel_agg()` | 260 行 | 5 个 `_panel_*` + 分派 | 线上库副本七组调用，graph 输出 65,611 字节逐字节相同 |
 | `write_ops.remember()` | 375 行 | 279 行 + `_remember_insert(ctx)` 143 行 | `golden_write.py` 12 用例归一化库状态逐字节一致 + 单测 23 + 冒烟 5/5 |
+| `search_tail._search_finalize()` | 556 行 | 约 45 行编排 + 7 个 `_tail_*`（最大 183 行） | `golden_search.py` 15 查询 / 72 条结果逐字节一致 + 单测 23 + 冒烟 11/11 |
 
 `remember()` 怎么拆的（0.6.38）：先把 A/B/C 段的产物收进 `WriteCtx`（内容、归一化文本、指纹、
 scope、kind、重要度、置信度、tags、实体、meta、时间戳、来源、link、defer_commit、策略快照、
@@ -151,7 +152,12 @@ tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的
 
 2026-12-13（0.6.39）：搜索侧补上同类手段 `scripts/ops/golden_search.py`——固定 12 条铺库、
 15 条查询，响应归一化后逐字节比对（时间抹成 `<ts>`，`recent` 位次只记有无）。
-下一刀拆 `_search_finalize`（556 行）之前，先用它证明"改前改后同输入同输出"。
+
+2026-12-13（0.6.40）：用它兜住 `_search_finalize` 的拆分。切法不按行数砍，按**阶段**：
+父条提升 → 出口闸 → 日记帽 → 三档降权 → 轨迹 → 档案卡 → 组响应，每块只吃 results、
+只吐 results（`_tail_pack` 吐响应包）。子方法签名显式接收 ctx 字段，不再靠 26 个局部变量隐式共享。
+切完先跑一个静态检查（每个 `_tail_*` 里"既不是形参、也没在方法内赋值"的名字；star import 的
+名字从 `storekit.__all__` 取）——第一次切时 `trace` 忘了进签名，15 个查询全 NameError，就是它抓出来的。
 
 ## 7. 红线（改代码前先看这几条）
 
