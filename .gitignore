@@ -29,3 +29,12 @@ err.log
 o.log
 e.log
 server.log
+
+# 安装与打包产物（2026-12-14 补：按 README 跑 pip install -e . 之后，
+# egg-info 会直接躺在仓库根，工作区立刻变脏，别人一看就不像干净项目）
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
