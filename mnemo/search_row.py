@@ -73,6 +73,18 @@ class RowMixin:
             # 词不是全两字、或出现重复词（重复词在原 SQL 里会被重复计分）时，
             # 原样走老路径，保证改动不会悄悄改变召回。
             _gs = [t for t in terms if len(t) == 2 and not any(ch.isspace() for ch in t)]
+            # 2026-12-14 修：short_gram 的建表迁移还没落地，表不在时上面那段会抛
+            # no such table，整条旁路被 except 吞成 []。实测日志里就是
+            # "raw_echo failed: no such table: short_gram"。缺表时退回 LIKE 老路径。
+            if _gs:
+                try:
+                    _has_gram = int(self.db.q1(
+                        "SELECT COUNT(*) AS n FROM sqlite_master "
+                        "WHERE type='table' AND name='short_gram'")["n"] or 0) > 0
+                except Exception:              # noqa: BLE001
+                    _has_gram = False
+                if not _has_gram:
+                    _gs = []
             if _gs and len(_gs) == len(terms) and len(set(terms)) == len(terms):
                 _inq = ",".join("?" * len(_gs))
                 rows = self.db.q(

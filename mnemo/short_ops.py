@@ -64,7 +64,10 @@ class ShortMixin:
                 str(it.get("seg") or "")[:40],
                 expire_asst if _role == "assistant" else expire,
                 json.dumps(it.get("meta") or {}, ensure_ascii=False)[:2000],
-                str(it.get("talker") or "")[:64],
+                # 2026-12-14 修：写入侧把空 talker 归一成 "owner"，与 short_recent /
+                # short_probe / short_search 三处「空就按 owner 查」对齐。原来写空、查 owner
+                # 的行永远匹配不上，表现为「刚写进去的话自己搜不到」。
+                (str(it.get("talker") or "").strip() or "owner")[:64],
                 # 2026-11-30：调用方可以直接报项目（比如豆包侧知道自己在哪个项目里），
                 # 没报才退回按 session_id 查映射表。这样新入口不用先登记映射就能归对项目。
                 str(it.get("proj") or "")[:40],
@@ -431,8 +434,23 @@ class ShortMixin:
                 return []
             return [s_[i:i + 2] for i in range(len(s_) - 1)]
 
+        # 2026-12-14 修：上面那刀要用的 short_gram 表，建表迁移还没落地（全仓搜不到
+        # CREATE TABLE short_gram）。表不在时原来每条 term 都抛 no such table，被下面
+        # 的 `except Exception: df[_t] = 0` 吞成 0 —— df 全 0 就让 _probe 空、_any 变成
+        # "1=0"、候选集恒空，最后返回「问句里的实词在本次范围内一条都没出现过」。
+        # 实测：白板写了 4 条，问「空调温度」「路由器」「体检」全是 count=0 scanned=0。
+        # 慢总比错好，所以先探测，缺表就整段退回 content LIKE（正确性优先，慢 140 毫秒）。
+        _has_gram = False
+        if table == "short_talk":
+            try:
+                _has_gram = int(self.db.q1(
+                    "SELECT COUNT(*) AS n FROM sqlite_master "
+                    "WHERE type='table' AND name='short_gram'")["n"] or 0) > 0
+            except Exception:                 # noqa: BLE001
+                _has_gram = False
+
         def _cond(term: str) -> tuple[str, tuple]:
-            gs = _gram_parts(term) if table == "short_talk" else []
+            gs = _gram_parts(term) if (table == "short_talk" and _has_gram) else []
             if not gs:
                 return "content LIKE ? ESCAPE '\\'", (_like(term),)
             head = "id IN (SELECT sid FROM short_gram WHERE gram = ?"
