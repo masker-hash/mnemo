@@ -528,6 +528,8 @@ $readme = @'
   以后你问，它按意思找回来。数据只在这台电脑上，不上网。
 
 【怎么用】
+  0. 解压出来是一个叫 mnemo-win64 的文件夹，进去再双击（别在压缩包里直接点，
+     也别把里面的文件挑出来单独放，那样分不清哪个是入口）
   1. 双击"启动.bat"（这台电脑不需要装 Python，包里已经是完整的）
   2. 等十来秒——第一次启动最慢（要建库、载模型），之后几秒就好；
      好了浏览器会自己打开一个页面
@@ -648,11 +650,24 @@ if ($NoZip) {
     Remove-Item $zipPath -Force -ErrorAction SilentlyContinue
     $sw = [Diagnostics.Stopwatch]::StartNew()
     # 用 .NET ZipFile 而不是 Compress-Archive：后者对 2171 个小文件要按对象逐个处理，
-    # 实测 90MB 包要 3-4 分钟；ZipFile.CreateFromDirectory 走原生流，几十秒。
-    # includeBaseDirectory=$false 与原来 -Path "$pkg\*" 的行为一致：包里没有顶层目录名。
+    # 实测 90MB 包要 3-4 分钟；ZipFile 走原生流，几秒。
+    # 2026-12-14：包内改成带顶层目录 mnemo-win64\（实测同样 5.9 秒 / 70.7MB，无额外代价）。
+    # 起因：原来包里没有顶层目录，用户用 7-Zip「解压到当前文件夹」会把两千九百个文件
+    # 直接撒进下载目录，还不知道哪个是入口。CreateFromDirectory 没法指定顶层名，
+    # 所以改成逐条加前缀。
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory(
-        $pkg, $zipPath, [System.IO.Compression.CompressionLevel]::Optimal, $false)
+    $zipBase = "mnemo-win64"
+    $zsw = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        $rootPath = $pkg.TrimEnd('\')
+        Get-ChildItem -LiteralPath $pkg -Recurse -File -Force | ForEach-Object {
+            $rel = $_.FullName.Substring($rootPath.Length + 1).Replace('\', '/')
+            [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $zsw, $_.FullName, "$zipBase/$rel", [System.IO.Compression.CompressionLevel]::Optimal)
+        }
+    } finally {
+        $zsw.Dispose()
+    }
     $sw.Stop()
     $mb = [math]::Round((Get-Item $zipPath).Length / 1MB, 1)
     Say ("  $zipPath  ({0:N1} MB，{1:N0} 秒)" -f $mb, $sw.Elapsed.TotalSeconds)

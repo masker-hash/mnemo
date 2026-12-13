@@ -46,6 +46,52 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
+def zip_prefix(names: list[str]) -> str:
+    """整个包如果都装在一个顶层目录里（`mnemo-win64/...`），返回 `mnemo-win64/`，否则空串。
+
+    2026-12-14：为了让用户用 7-Zip「解压到当前文件夹」时不把两千多个文件撒进下载目录，
+    包改成带顶层目录。但验收里的关键条目是按「包根」写的，于是所有检查都得先剥掉这一层，
+    否则会冒出一堆「关键条目 启动.bat 不存在」的假红。
+    """
+    files = [n for n in names if n.strip("/")]
+    if not files:
+        return ""
+    tops = {n.split("/")[0] for n in files}
+    if len(tops) == 1:
+        top = tops.pop()
+        if all(n.startswith(top + "/") for n in files):
+            return top + "/"
+    return ""
+
+
+def inspect_zip(names: list[str]) -> tuple[list[tuple[str, bool, str]], str]:
+    """只看条目名的静态检查（不起服务、不解压），返回（检查结果, 顶层目录前缀）。
+
+    拆成纯函数是为了能被单测直接喂假条目：这个脚本本身就是发布闸门，
+    闸门自己出过一次「死数字」和一次「/logs/ 假红」，都不该再靠人肉撞出来。
+    """
+    res: list[tuple[str, bool, str]] = []
+    prefix = zip_prefix(names)
+    rel = [n[len(prefix):] if prefix and n.startswith(prefix) else n for n in names]
+    rel = [n for n in rel if n.strip("/")]
+
+    def ck(name: str, ok: bool, detail: str = "") -> None:
+        res.append((name, ok, detail))
+
+    # 2026-12-14：原来是死数字 `>3000`。去掉包内 mnemo\.git（388 个条目）后变成 2921，
+    # 于是一个"越瘦越好"的改动反而把验收判红了——这类断言该写"范围"，不该写当年那次的数字。
+    ck("条目数在合理区间（2500~4000）", 2500 < len(rel) < 4000, "实际 %d" % len(rel))
+    git_bad = [n for n in rel if ".git/" in n or n.endswith("/.git") or n.split("/")[0] == ".git"]
+    ck("无 .git 仓库", not git_bad, "混进：%s" % ", ".join(git_bad[:3]))
+    for n in NEED:
+        ck("关键条目 %s" % n, n in rel)
+    bad = [n for n in rel if BAD_RE.search(n)]
+    ck("无 *.bak/*.orig/*.log", not bad, "混进：%s" % ", ".join(bad[:5]))
+    priv = [n for n in rel if PRIVATE_RE.search(n)]
+    ck("无 .env / 测试库 / 运行日志", not priv, "混进：%s" % ", ".join(priv[:3]))
+    return res, prefix
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 2:
         print("用法：python verify_package.py <zip> [--keep]")
@@ -62,22 +108,13 @@ def main(argv: list[str]) -> int:
 
     zf = zipfile.ZipFile(zp)
     names = zf.namelist()
-    # 2026-12-14：原来是死数字 `>3000`。去掉包内 mnemo\.git（388 个条目）后变成 2921，
-    # 于是一个"越瘦越好"的改动反而把验收判红了——这类断言该写"范围"，不该写当年那次的数字。
-    ck("条目数在合理区间（2500~4000）", 2500 < len(names) < 4000, "实际 %d" % len(names))
-    git_bad = [n for n in names if ".git/" in n or n.endswith("/.git") or n.startswith(".git/")]
-    ck("无 .git 仓库", not git_bad, "混进：%s" % ", ".join(git_bad[:3]))
-    for n in NEED:
-        ck("关键条目 %s" % n, n in names)
-    bad = [n for n in names if BAD_RE.search(n)]
-    ck("无 *.bak/*.orig/*.log", not bad, "混进：%s" % ", ".join(bad[:5]))
-    priv = [n for n in names if PRIVATE_RE.search(n)]
-    ck("无 .env / 测试库 / 运行日志", not priv, "混进：%s" % ", ".join(priv[:3]))
+    stat, prefix = inspect_zip(names)
+    res.extend(stat)
 
     # 版本号：包名里的 0.6.xx 必须与 mnemo/version.py 一致
     m = re.search(r"mnemo-win64-(\d+\.\d+\.\d+)\.zip$", zp.name)
-    if m and "mnemo/version.py" in names:
-        src = zf.read("mnemo/version.py").decode("utf-8", "replace")
+    if m and (prefix + "mnemo/version.py") in names:
+        src = zf.read(prefix + "mnemo/version.py").decode("utf-8", "replace")
         vm = re.search(r'VERSION\s*=\s*"([^"]+)"', src)
         ck("包名版本 == version.py", bool(vm) and vm.group(1) == m.group(1),
            "包名 %s / 文件 %s" % (m.group(1), vm.group(1) if vm else "?"))
@@ -89,29 +126,30 @@ def main(argv: list[str]) -> int:
         zf = zipfile.ZipFile(zp)
         zf.extractall(tmp)
         zf.close()
-        py = tmp / "runtime" / "python.exe"
+        root = tmp / prefix.rstrip("/") if prefix else tmp
+        py = root / "runtime" / "python.exe"
         r = subprocess.run([str(py), "-c", "import sys;print(sys.version.split()[0])"],
-                           capture_output=True, text=True, cwd=str(tmp))
+                           capture_output=True, text=True, cwd=str(root))
         ck("自带 runtime 能起来", r.returncode == 0,
            (r.stdout or r.stderr).strip()[:80])
 
         # 起服务（空库 + 自带 runtime），只用来打 health 与一次写入
-        data = tmp / "data"
+        data = root / "data"
         data.mkdir(exist_ok=True)
         port = free_port()
         env = dict(os.environ)
         env.update({
             "MNEMO_DATA_DIR": str(data),
-            "MNEMO_LOG_DIR": str(tmp / "logs"),
-            "MNEMO_MODEL_DIR": str(tmp / "models"),
+            "MNEMO_LOG_DIR": str(root / "logs"),
+            "MNEMO_MODEL_DIR": str(root / "models"),
             "MNEMO_PORT": str(port),
             "MNEMO_HOST": "127.0.0.1",
             "MNEMO_TOKEN": "verify",
             "MNEMO_AUTH": "1",
         })
-        (tmp / "logs").mkdir(exist_ok=True)
+        (root / "logs").mkdir(exist_ok=True)
         # 用 -I（隔离）避免读到本机已装的 mnemo；包里自带依赖由 runtime 的 site-packages 提供
-        proc = subprocess.Popen([str(py), "-m", "mnemo.api"], cwd=str(tmp),
+        proc = subprocess.Popen([str(py), "-m", "mnemo.api"], cwd=str(root),
                                 env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         base = "http://127.0.0.1:%d" % port
         hdr = {"Authorization": "Bearer verify", "Content-Type": "application/json"}

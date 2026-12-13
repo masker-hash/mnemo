@@ -117,6 +117,12 @@ class LauncherTemplateTest(unittest.TestCase):
         self.assertIn("不需要装 Python", readme, "说明里没告诉用户不用装 Python，容易被劝退")
         self.assertIn("诊断报告.txt", readme, "说明里没提诊断报告，出问题用户不知道拿什么")
 
+    def test_readme_points_into_wrapper_dir(self):
+        """2026-12-14：包改成带顶层 mnemo-win64\\ 目录，说明书得先说清楚"解压出文件夹、进去再双击"。
+        不然用户会像以前一样在下载目录里找"启动.bat"，或者直接把 exe 拖出来单独放。"""
+        readme = _here_string(self.src, "readme")
+        self.assertIn("mnemo-win64", readme, "包有顶层目录了，使用说明却没提，用户会在解压目录里迷路")
+
 
 if __name__ == "__main__":
     unittest.main()
