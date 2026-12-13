@@ -26,9 +26,12 @@ import json
 import logging
 import re
 import time
+import urllib.error
 import urllib.request
 import uuid
 from typing import Any
+
+from .ratelimit import RateLimited, guard, note as rl_note, retry_after_seconds
 
 log = logging.getLogger("mnemo.extract_v2")
 
@@ -158,6 +161,8 @@ def _llm(settings, prompt: str, text: str, max_tokens: int = 1200,
     url = (getattr(settings, "llm_url", "") or "").rstrip("/")
     if not url or not getattr(settings, "llm_model", ""):
         raise RuntimeError("没有配置 LLM（llm_url / llm_model 为空）")
+    # 2026-12-14：冷却期内不打网络（线上 429 会连成一片，见 mnemo/ratelimit.py 的说明）
+    guard()
     payload = {
         "model": settings.llm_model,
         "temperature": 0,
@@ -181,6 +186,19 @@ def _llm(settings, prompt: str, text: str, max_tokens: int = 1200,
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8", "replace"))
             break
+        except urllib.error.HTTPError as exc:
+            # 429/503 是「让对方喘口气」，不是这条数据有问题：记住冷却时间，
+            # 交给调用方在批次层面停下，既不重试、也不算一次失败。
+            if exc.code in (429, 503):
+                sec = retry_after_seconds(getattr(exc, "headers", None))
+                rl_note(sec)
+                raise RateLimited("模型端返回 %s，冷却 %.1f 秒" % (exc.code, sec)) from exc
+            last = exc
+            if attempt == 1:
+                log.info("llm 第 1 次失败（%s），重试", type(exc).__name__)
+                time.sleep(1.0)
+                continue
+            raise last
         except Exception as exc:
             last = exc
             if attempt == 1:
@@ -1661,6 +1679,13 @@ def consume_queue_once(store, *, limit: int = 3, quiet_sec: float = 45.0,
                 res[k] += s.get(k, 0) or 0
             _queue_remove(db, sid, "done")
             res["removed"] += 1
+        except RateLimited as exc:
+            # 2026-12-14：限流不是"这个会话失败"。原来会 tries+1，连中 5 次就把队列行删了，
+            # 那几段对话的抽取就直接丢掉。这里停在批次层面：这一行原样留着（tries 不动），
+            # 水位没推进，下一轮冷却过了自然会重来。
+            res["rate_limited"] = str(exc)[:120]
+            log.info("queue 遇到模型限流，本轮先停（会话 %s 原样留队）：%s", sid, exc)
+            break
         except Exception as exc:
             tries += 1
             res["failed"] += 1

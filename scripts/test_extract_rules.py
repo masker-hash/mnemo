@@ -8,15 +8,16 @@
 
 用法：python scripts/test_extract_rules.py  （失败退出码 1）
 """
-import importlib.util
 import os
 import sys
+from pathlib import Path
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SPEC = importlib.util.spec_from_file_location(
-    "extract_v2", os.path.join(HERE, "..", "mnemo", "extract_v2.py"))
-ev2 = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(ev2)
+# 2026-12-14：改成按包导入。原来用 spec_from_file_location 按文件路径单独加载，
+# extract_v2 里一旦出现 `from .ratelimit import ...` 这种包内相对导入就会
+# ImportError: attempted relative import with no known parent package。
+sys.path.insert(0, str(Path(HERE).resolve().parents[1]))
+from mnemo import extract_v2 as ev2  # noqa: E402
 
 # (文本, 是否应判为过程汇报)
 CASES = [

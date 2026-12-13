@@ -24,6 +24,7 @@ from typing import Any
 
 from .config import data_root
 from .db import now_iso
+from .ratelimit import RateLimited, guard
 
 log = logging.getLogger(__name__)
 
@@ -783,7 +784,10 @@ _EXTRACT_STATS = {"ok": 0, "zero": 0, "fail": 0, "last_ok": "", "last_fail": "",
                   # 2026-12-11：切 on 后要能在 /health 直接看拦了多少，不必 grep 日志。
                   # raw=模型原始返回条数，kept=过闸后保留条数，
                   # grounded_reject=接地闸丢弃，dedup=单值属性同批去重丢弃。
-                  "raw": 0, "kept": 0, "grounded_reject": 0, "dedup": 0}
+                  "raw": 0, "kept": 0, "grounded_reject": 0, "dedup": 0,
+                  # 2026-12-14：被模型端限流（429/503）挡下的次数。它不算"失败"——
+                  # 这条记忆本身没问题，是对方让慢一点，所以单独一个数，别混进 fail。
+                  "rate_limited": 0}
 
 
 def extract_stats() -> dict:
@@ -850,6 +854,9 @@ def extract_facts(settings, text: str, timeout: float = 25.0) -> list[dict[str, 
     items: Any = []
     for attempt in (1, 2):
         try:
+            # 2026-12-14：冷却期内不打网络。画像是写入路径上顺带抽的，
+            # 在这里重试一次等于让写请求陪等一次 429，必须提前跳出。
+            guard()
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 body = json.loads(resp.read().decode("utf-8", "replace"))
             content = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
@@ -866,6 +873,11 @@ def extract_facts(settings, text: str, timeout: float = 25.0) -> list[dict[str, 
             if not items:
                 _EXTRACT_STATS["zero"] += 1
             break
+        except RateLimited as exc:
+            # 不重试、不算失败：限流不是这条记忆的问题。原文事实以后靠重抽/补抽捡回来。
+            log.info("profile extract 跳过（模型限流）：%s", exc)
+            _EXTRACT_STATS["rate_limited"] += 1
+            return []
         except Exception as exc:
             if attempt == 1:
                 log.info("profile extract retry (%s: %s)", type(exc).__name__, exc)

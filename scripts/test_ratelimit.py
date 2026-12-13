@@ -1,0 +1,119 @@
+"""模型限流闸 mnemo/ratelimit.py，以及它接进取数链路后的行为。
+
+2026-12-14 线上实测的起因：`docker logs` 里 06:26~06:31 连着几十行
+`HTTP Error 429: Too Many Requests`，提取队列连中 5 次就把会话行删了（那几段对话的抽取就丢了），
+画像抽取还在写路径上陪着重试。修法是「记住冷却时间，冷却期内不打网络，
+调用方在批次层面停下，不算单条失败」。
+
+六条断言：
+1. 冷却期内 guard() 抛 RateLimited；reset() 之后放行。
+2. 并发多次 note() 取最晚的截止（不能因为后到的小值把冷却提前结束）。
+3. Retry-After 解析：正常数字照用；缺省/非法/HTTP-date 走默认；过小/过大夹到上下限。
+4. `_llm()` 遇到 429 → 抛 RateLimited，而不是当普通异常重试一次（否则就是越急越糟）。
+5. 被 429 之后，紧跟着的 `_llm()` 不再打网络（冷却期内直接抛），
+   证明"越打越久打不通"这条被掐掉了。
+6. 普通异常（比如 500）仍按原来的方式重试一次——限流是特例，不能顺手改掉别的重试。
+"""
+from __future__ import annotations
+
+import os
+import sys
+import tempfile
+import unittest
+import urllib.error
+from types import SimpleNamespace
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO))
+os.environ.setdefault("MNEMO_DATA_DIR", tempfile.mkdtemp(prefix="mnemo-rl-"))
+
+from mnemo import ratelimit as rl  # noqa: E402
+
+
+class GateTest(unittest.TestCase):
+    def setUp(self):
+        rl.reset()
+
+    def tearDown(self):
+        rl.reset()
+
+    def test_guard_blocks_until_reset(self):
+        rl.note(3.0)
+        self.assertGreater(rl.remaining(), 2.0)
+        with self.assertRaises(rl.RateLimited):
+            rl.guard()
+        rl.reset()
+        self.assertEqual(rl.remaining(), 0.0)
+        rl.guard()  # 不抛
+
+    def test_latest_deadline_wins(self):
+        rl.note(1.0)
+        rl.note(5.0)
+        self.assertGreater(rl.remaining(), 4.0, "后来的小值把冷却提前结束了")
+        self.assertGreaterEqual(rl.remaining(), rl.remaining())
+
+    def test_retry_after_parsing(self):
+        self.assertAlmostEqual(rl.retry_after_seconds({"Retry-After": "7"}), 7.0)
+        self.assertAlmostEqual(rl.retry_after_seconds(None), rl.DEFAULT_WAIT)
+        self.assertAlmostEqual(rl.retry_after_seconds({"Retry-After": "abc"}), rl.DEFAULT_WAIT)
+        self.assertAlmostEqual(rl.retry_after_seconds({"Retry-After": "-1"}), rl.MIN_WAIT)
+        self.assertAlmostEqual(rl.retry_after_seconds({"Retry-After": "99999"}), rl.MAX_WAIT)
+        # HTTP-date 形式不解析，用默认值
+        self.assertAlmostEqual(
+            rl.retry_after_seconds({"Retry-After": "Wed, 21 Oct 2015 07:28:00 GMT"}),
+            rl.DEFAULT_WAIT)
+
+
+class LlmPathTest(unittest.TestCase):
+    """_llm() 接到闸上的行为。用假 urlopen，不碰网络。"""
+
+    def setUp(self):
+        rl.reset()
+        from mnemo import extract_v2
+        self.ev = extract_v2
+        self.orig = extract_v2.urllib.request.urlopen
+        self.calls = 0
+
+    def tearDown(self):
+        self.ev.urllib.request.urlopen = self.orig
+        rl.reset()
+
+    def _settings(self):
+        return SimpleNamespace(llm_url="http://127.0.0.1:9/v1", llm_model="m", llm_key="k")
+
+    def _fake(self, exc_factory):
+        def _open(req, timeout=None):
+            self.calls += 1
+            raise exc_factory()
+        return _open
+
+    def test_429_raises_ratelimited_not_generic_retry(self):
+        def boom():
+            return urllib.error.HTTPError(
+                "http://127.0.0.1:9/v1/chat/completions", 429, "Too Many Requests",
+                {"Retry-After": "2"}, None)
+        self.ev.urllib.request.urlopen = self._fake(boom)
+        with self.assertRaises(rl.RateLimited):
+            self.ev._llm(self._settings(), "p", "t")
+        self.assertEqual(self.calls, 1, "429 还按普通异常重试了一次（越急越糟）")
+        self.assertGreater(rl.remaining(), 0.0, "429 之后没设冷却")
+
+    def test_second_call_skips_network_during_cooldown(self):
+        self.ev.urllib.request.urlopen = self._fake(
+            lambda: urllib.error.HTTPError("u", 429, "Too Many Requests", {"Retry-After": "5"}, None))
+        self.assertRaises(rl.RateLimited, self.ev._llm, self._settings(), "p", "t")
+        before = self.calls
+        self.assertRaises(rl.RateLimited, self.ev._llm, self._settings(), "p", "t")
+        self.assertEqual(self.calls, before, "冷却期内还在打网络")
+
+    def test_other_error_still_retries_once(self):
+        self.ev.urllib.request.urlopen = self._fake(
+            lambda: urllib.error.HTTPError("u", 500, "Server Error", {}, None))
+        with self.assertRaises(urllib.error.HTTPError):
+            self.ev._llm(self._settings(), "p", "t")
+        self.assertEqual(self.calls, 2, "普通错误的重试被改掉了")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
