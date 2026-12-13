@@ -1,6 +1,9 @@
 # 模拟"别人 clone 下来，能不能装得上、跑得起"
 # 只用一份干净 clone + 新 venv + 官方 pip 源，不加任何本机已有的东西。
-param([string]$Oss = '<repo>\oss', [string]$Work = (Join-Path $env:TEMP 'clone_check'))
+#
+# 默认就从"这个脚本所在的那个仓库"克隆一份——对任何 clone 下来的人都能直接用；
+# 想模拟"从 GitHub 上 clone"，传远端地址即可：-Oss https://github.com/<你>/mnemo.git
+param([string]$Oss = (Split-Path $PSScriptRoot -Parent), [string]$Work = (Join-Path $env:TEMP 'clone_check'))
 
 $ErrorActionPreference = 'Stop'
 function T($m) { Write-Host ""; Write-Host ">>> $m" }
