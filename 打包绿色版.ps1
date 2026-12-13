@@ -43,7 +43,11 @@ param(
     [string]$PipIndex = "https://pypi.tuna.tsinghua.edu.cn/simple",
     [switch]$RebuildRuntime,
     [switch]$NoZip,
-    [switch]$NoVerify
+    [switch]$NoVerify,
+    # 2026-12-14 加：组装目录每个约 179MB，打包十几次就堆到 GB 级（实测 18 个 / 3.6GB）。
+    # 不传这个参数 = 一个都不删（脚本从不在没被要求时动磁盘）；传 2 = 只留最新 2 个，
+    # 并且只删名字匹配 mnemo-win64-build-YYYYMMDD-HHMMSS 的目录，删前逐个打印大小。
+    [int]$PruneBuilds = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -701,3 +705,20 @@ Say "  代码版本 $head"
 Say ""
 Say "下一步：把这个 ZIP 拷到一台干净的 Windows 机器，解压、双击 启动.bat，看能不能起来。"
 Say "        起不来就把生成的 诊断报告.txt 拿回来。"
+
+# 只在明确传了 -PruneBuilds 时清旧组装目录；一个都不传就什么都不动。
+if ($PruneBuilds -gt 0) {
+    $old = Get-ChildItem $Out -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -match '^mnemo-win64-build-\d{8}-\d{6}$' -and $_.FullName -ne $pkg } |
+        Sort-Object Name -Descending | Select-Object -Skip $PruneBuilds
+    if ($old) {
+        Say ""
+        Say "== 清理旧组装目录（保留最新 $PruneBuilds 个）=="
+        foreach ($d in $old) {
+            $mb = [math]::Round(((Get-ChildItem $d.FullName -Recurse -File -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum) / 1MB, 1)
+            Say "  删除 $($d.Name)  ($mb MB)"
+            Remove-Item $d.FullName -Recurse -Force -ErrorAction SilentlyContinue
+        }
+        Say "  共清理 $($old.Count) 个"
+    }
+}
