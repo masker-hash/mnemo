@@ -8,7 +8,7 @@
 > Python 包名仍是 `mnemo`（不能带大写字母和点），`Z.mnemo` 是产品名与仓库名。
 > **版本号只写一处**：`mnemo/version.py` 的 `VERSION`。README 标题不写版本（写着就一定会忘改），
 > `mnemo.__version__`、FastAPI 文档的版本、`/health` 返回的 `version`、包元数据全部从它派生，
-> git tag 用 `v<版本>`。数据库结构另有 `schema` 号（当前 20），在 `/health` 里和 `version` 一起给。
+> git tag 用 `v<版本>`。数据库结构另有 `schema` 号（当前 21，由 `scripts/test_doc_schema_version.py` 盯着，写错会挂测试），在 `/health` 里和 `version` 一起给。
 
 > 这不是"向量数据库 + 一个 SDK"的又一版。它解决的是长期跑起来才会暴露的那几个问题：
 > 记忆越写越多之后怎么还找得到、旧事实被新事实顶掉怎么不打架、哪些话该忘、哪些话不许进库。
