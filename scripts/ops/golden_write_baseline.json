@@ -1,0 +1,344 @@
+{
+ "cases": [
+  {
+   "case": "plain",
+   "ok": {
+    "id": "m1",
+    "kind": "fact",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "exact-dup",
+   "ok": {
+    "id": "m1",
+    "kind": "fact",
+    "reason": "exact-duplicate",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "near-dup",
+   "ok": {
+    "id": "m1",
+    "reason": "near-duplicate-merged"
+   }
+  },
+  {
+   "case": "question-shape",
+   "ok": {
+    "id": "m2",
+    "kind": "fact",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "redact",
+   "ok": {
+    "id": "m3",
+    "kind": "fact",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "sealed-tag",
+   "ok": {
+    "id": "m4",
+    "kind": "note",
+    "scope": "owner"
+   }
+  },
+  {
+   "case": "owner-identity",
+   "ok": {
+    "id": "m5",
+    "kind": "identity",
+    "scope": "owner"
+   }
+  },
+  {
+   "case": "no-dedupe",
+   "ok": {
+    "id": "m6",
+    "kind": "fact",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "with-quote",
+   "ok": {
+    "id": "m7",
+    "kind": "fact",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "long-doc",
+   "ok": {
+    "id": "m8",
+    "kind": "doc",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "link-on",
+   "ok": {
+    "id": "m9",
+    "kind": "note",
+    "scope": "default"
+   }
+  },
+  {
+   "case": "defer",
+   "ok": {
+    "id": "m10",
+    "kind": "note",
+    "scope": "default"
+   }
+  }
+ ],
+ "state": {
+  "counts": {
+   "active": 10,
+   "edge": 16,
+   "fts": 10,
+   "memory": 10,
+   "oplog": 32,
+   "vec": 10
+  },
+  "edges": {
+   "entity": 1,
+   "semantic": 7,
+   "temporal": 8
+  },
+  "memory": [
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "nas 的内网地址是 nas keeper local 记忆库容器端口是 7788",
+    "id": "m1",
+    "importance": 0.53,
+    "kind": "fact",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "NAS 地址"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "你知道吗 记忆库的端口是多少",
+    "id": "m2",
+    "importance": 0.45,
+    "kind": "fact",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "你知道吗，记忆库的端口是多少？"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "家里路由器的密码是 占位口令不写真值",
+    "id": "m3",
+    "importance": 0.45,
+    "kind": "fact",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "路由器口令"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "这段是封档测试 只允许主人看的一段话",
+    "id": "m4",
+    "importance": 0.45,
+    "kind": "note",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "owner",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:sealed"
+    ],
+    "title": "这段是封档测试：只允许主人看的一段话。"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "主人的常用编辑器是 vs code",
+    "id": "m5",
+    "importance": 0.9,
+    "kind": "identity",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "owner",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "主人的常用编辑器是 VS Code。"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "nas 的内网地址是 nas keeper local 记忆库容器端口 7788",
+    "id": "m6",
+    "importance": 0.53,
+    "kind": "fact",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "强制副本"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "实验室那台机器跑的是 j3455 热得厉害",
+    "id": "m7",
+    "importance": 0.53,
+    "kind": "fact",
+    "meta": {},
+    "pinned": 0,
+    "quote": "2026-12-13 现场看到的：J3455 待机 55 度",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [
+     "101",
+     "line-7"
+    ],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "实验室那台机器跑的是 J3455，热得厉害。"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "长文测试 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字 这一段用来把正文撑过一千五百字",
+    "id": "m8",
+    "importance": 0.51,
+    "kind": "doc",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "长文测试"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "记忆库跑在 nas 上 端口和地址见上一条",
+    "id": "m9",
+    "importance": 0.45,
+    "kind": "note",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "记忆库跑在 NAS 上，端口和地址见上一条。"
+   },
+   {
+    "actor": "",
+    "confidence": 0.9,
+    "content_norm": "延迟提交测试 这条应该在下一次 commit 时才落库",
+    "id": "m10",
+    "importance": 0.45,
+    "kind": "note",
+    "meta": {},
+    "pinned": 0,
+    "quote": "",
+    "scope": "default",
+    "source": "user",
+    "source_ids": [],
+    "state": "active",
+    "tags": [
+     "vis:open"
+    ],
+    "title": "延迟提交测试：这条应该在下一次 commit 时才落库。"
+   }
+  ],
+  "oplog_ops": [
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "migrate",
+   "write",
+   "merge",
+   "write",
+   "judge_unknown",
+   "write",
+   "write",
+   "write",
+   "write",
+   "write",
+   "write",
+   "write",
+   "write"
+  ]
+ }
+}
