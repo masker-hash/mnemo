@@ -129,15 +129,20 @@ runtime\python.exe scripts\ops\golden_search.py --check scripts\ops\golden_searc
   `include_archived` / `scope` / `with_profile` 的开关效果；
 - 不能测：recent 位次、耗时。
 
-## 六·补二、注入基准用例（改 `inject.build` 之前先跑它）
+## 六·补二、注入基准用例（改 `inject.py` 任何一段之前先跑它）
 
 ```
 runtime\python.exe scripts\ops\golden_inject.py --check scripts\ops\golden_inject_baseline.json
 ```
 
-固定 12 条铺库，12 组注入参数（wide / strict / 非信息 / 笔记意图 / 规矩题 / 凭据题 / 多主体 /
-时间意图 / owner 域 / 群聊 / 群聊私事 / 紧预算），输出**整个响应**逐字节比对——
-包括 `count` / `chars` / `skipped_*` / `reason`，因为这些正是"预算有没有少给、门有没有拦错"的证据。
+固定 16 条铺库，16 组注入参数（wide / strict / 非信息 / 笔记意图 / 规矩题 / 凭据题 / 多主体 /
+时间意图 / owner 域 / 群聊 / 群聊私事 / 紧预算 / 属性问句 / 聚合问句 / 笔记密集 / 反思条），
+输出**整个响应**逐字节比对——包括 `count` / `chars` / `skipped_*` / `reason`，
+因为这些正是"预算有没有少给、门有没有拦错"的证据。
+
+2026-12-13（0.6.42）用它兜住 `inject.build` 的拆分（641 → 343 行 + 三个函数），
+顺带补了 `skipped_agg`（属性问句剔反思聚合，两组实测 =1）与笔记密集三组。
+**已知未覆盖**：低分笔记被限到 1 席（`NOTE_CAP`）——现有三条都过 0.35，走的是放宽档。
 
 两个已知口径：
 - **wide 会把 `max_chars` 抬到至少 1500**（`cap_chars = max(max_chars, 1500)`），所以紧预算只能用 strict 量；
