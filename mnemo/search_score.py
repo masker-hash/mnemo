@@ -17,6 +17,9 @@ from .storekit import *  # noqa: F401,F403
 from .storekit import RULE_INTENT_Q_RE  # noqa: F401
 # 2026-12-13：时态题用的两个正则也显式导入（storekit.__all__ 不含它们，star 带不出来）。
 from .storekit import NOW_Q_RE, OLD_STATE_TITLE_RE  # noqa: F401
+# 2026-12-14：显式导入，别靠上面的 star import 转手拿 datetime——
+# 换成 datetime.now(timezone.utc) 需要 timezone，star import 不保证带过来。
+from datetime import datetime as _dt, timezone as _tz
 # 2026-12-13：`_score_params` 返回 SimpleNamespace。原来这行在 search_ops.py 的文件头，
 # 拆文件时漏搬，上线后 /v1/search 直接 500（NameError: SimpleNamespace）。
 # storekit 的 __all__ 不含它，star import 带不出来，必须显式导入。
@@ -135,7 +138,11 @@ class ScoreMixin:
         # 原本闲置降权在每个候选行里各调一次 datetime.utcnow()，150 个候选 ×
         # 10 句 = 1400 多次系统取时（实测 0.12s 纯花在这上面），而这批行的时间差
         # 只按「天」比，同一轮里差几毫秒没有任何意义。提到循环外一次算好。
-        _utc_now = datetime.utcnow()
+        # 2026-12-14：datetime.utcnow() 在 3.12+ 已弃用（3.13 会打 DeprecationWarning，
+        # 单测和 CI 日志里变成噪音）。**必须保持 naive UTC 语义**——下面
+        # (now - _t).days 里的 _t 来自 datetime.fromisoformat()，是 naive 时间，
+        # 换成带时区的时间会直接 TypeError。
+        _utc_now = _dt.now(_tz.utc).replace(tzinfo=None)
         # 2026-12-13（0.6.61）：声明式问法命中集合。命中的条**豁免**下面两道
         # 「只靠字面命中就折价」的刀（fts_only_short / fts_only_long）：
         # 那两道刀治的是「trigram 把问句切碎后误命中短条」，而这里命中的是
