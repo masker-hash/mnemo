@@ -62,6 +62,24 @@ python scripts/ops/policy_audit.py data/mnemo.db --code-root ./mnemo
 | `tune_auto_apply` | false | `growth.py:708,710,743` | 反馈只记账、不自动改权重。**保持 false**：自动改权重等于让噪声自己调参 |
 | `grow_auto_consolidate` | false | `growth.py:160,161,206` | 相似条只写候选组，不合并入库。**保持 false**：历史上合并灌进 497 条冗余 insight |
 
+## 二·补、第四组输出：空转键（0.6.45 起工具自动判，别再手写）
+
+`policy_audit.py` 现在多输出第 4 组：**键关着、且它管的通道权重为 0** —— 这种键打开也不会有任何变化。
+当前线上 3 个：
+
+| 键 | 值 | 依赖通道 | 为什么空转 |
+| --- | --- | --- | --- |
+| `channel_gate` | off | recent / important | 两路权重都是 0，开关律无所谓 |
+| `owner_in_important` | false | important | important 权重 0 |
+| `owner_in_recent` | false | recent | recent 权重 0 |
+
+判据写死在工具里（`CHANNEL_HOME`）：想让它们生效，顺序必须是**先抬通道权重，再动开关**；
+单改开关只是"看着调了、行为没变"。夹具库实测把 recent=0.5 / important=0.3 抬起来后 @1 59（基线 60），
+所以维持 0 是刻意的，不是忘了。
+
+**规矩 7：文档里说"某键是空转"，必须附一次 `policy_audit.py` 的第 4 组输出（带日期）。**
+权重一变，空转结论就失效；手写的"空转清单"会和"死键清单"一样过期。
+
 ## 三、这轮学到的规矩（下一刀照着做）
 
 1. **补默认表只能照抄线上值，不要"顺手改好"。** 0.6.15 补 63 个键时，`chunk_recall_weight` 被"觉得应该开"改成 0.3，

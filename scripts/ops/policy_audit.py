@@ -130,6 +130,29 @@ def main() -> int:
     FAKE = {"content", "meta", "scope", "title", "id", "ts", "kind", "state"}
     unreg = sorted(k for k in readers if k not in live_keys and k not in FAKE)
 
+    # 2026-12-13（0.6.45）：第四组——空转键。
+    # 病根：`channel_gate` / `owner_in_important` / `owner_in_recent` 三个键"关着"，
+    # 但即使打开也没效果，因为它们管的通道在 channel_weights 里权重是 0。
+    # 这类键不算死键（代码确实在读），但它是台账里的"假旋钮"：调它的人会以为在改行为。
+    weights = {}
+    try:
+        raw = live.get("channel_weights") or "{}"
+        weights = json.loads(raw) if isinstance(raw, str) else dict(raw)
+    except Exception:
+        weights = {}
+    CHANNEL_HOME = {
+        "channel_gate": ("recent", "important"),
+        "owner_in_important": ("important",),
+        "owner_in_recent": ("recent",),
+    }
+    idling = []
+    for key, chans in CHANNEL_HOME.items():
+        if key not in live_keys:
+            continue
+        w = [float(weights.get(c, 0) or 0) for c in chans]
+        if max(w, default=0) <= 0:
+            idling.append((key, chans, live.get(key)))
+
     print("policy 表 %d 键 / 代码直接读者 %d 个 / 交集 %d"
           % (len(live_keys), len(readers), len(live_keys & set(readers))))
 
@@ -151,15 +174,24 @@ def main() -> int:
     if not indirect:
         print("  （无）")
 
+    print("\n=== 4. 空转键（键关着、且它管的通道权重为 0 —— 打开也不会有变化）：%d 个 ===" % len(idling))
+    for k, chans, val in idling:
+        print("  %-24s = %-8s 依赖通道 %s（权重 0）" % (k, str(val), "/".join(chans)))
+    if not idling:
+        print("  （无）")
+
     print("\n结论怎么用：")
     print("  · 第 1 组可以清（但删键要人点头），清完跑 test_policy_registered.py 确认没误伤")
     print("  · 第 2 组要么补进 store._init_policy，要么在 docs 里写明“只能用默认值”")
     print("  · 第 3 组不要删，它们是真的在用")
+    print("  · 第 4 组不用删，但文档里要标“空转”：调它不改变行为（先把通道权重抬起来再谈）")
 
     if args.json:
         with open(args.json, "w", encoding="utf-8") as fh:
             json.dump({"true_dead": true_dead, "unregistered": unreg,
-                       "indirect": {k: src.count(k) for k in indirect}},
+                       "indirect": {k: src.count(k) for k in indirect},
+                       "idling": [{"key": k, "channels": list(c), "value": v}
+                                  for k, c, v in idling]},
                       fh, ensure_ascii=False, indent=2)
         print("\n已写出 %s" % args.json)
     return 0
