@@ -250,16 +250,20 @@ if "%TK%"=="" (
   )
 )
 
+rem 2026-12-13（0.6.44）：原来在括号块里用 `netstat | findstr`，管道在块内会失效，
+rem 每个端口都被当成"被占用"，于是永远兜底到 7788——恰好 7788 被占时就必然起不来。
+rem 改成先落一份 netstat 到临时文件，再逐端口 findstr（已实测）。
+netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
 set "PORT="
 for %%P in (7788 7790 7792 7794 7796 7798) do (
   if not defined PORT (
-    netstat -ano ^| findstr ":%%P" ^| findstr LISTENING >nul 2>nul
+    findstr /C:":%%P " "%TEMP%\mnemo-net.txt" >nul 2>nul
     if errorlevel 1 set "PORT=%%P"
   )
 )
 if not defined PORT set "PORT=7788"
 
-echo [2/2] 正在启动，大约 5 秒...
+echo [2/2] 正在启动，等它就绪（最多约 30 秒，第一次会慢一点）...
 echo.
 
 start "记忆库服务 - 不要关这个窗口" /min "%PY%" scripts\run_local.py --host 127.0.0.1 --port %PORT%
@@ -300,26 +304,29 @@ exit /b 0
   echo --- 系统 ---
   ver
   echo.
-  echo --- 端口占用 ---
-  netstat -ano ^| findstr ":%PORT%"
+  echo --- 端口占用（7788-7798 范围；有一条 LISTENING 就说明这个端口被别的程序占了）---
+  rem 2026-12-13（0.6.44）：这里原先是 netstat -ano ^| findstr，在括号块里管道会失效，
+  rem 实测打印出来的是 netstat 的帮助文本，最关键的一段等于空的（端口全占的场景正好需要它）。
+  rem 改成先落文件再 findstr，已实测能列出 LISTENING 行。
+  netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
+  findstr /C:":7788 " /C:":7790 " /C:":7792 " /C:":7794 " /C:":7796 " /C:":7798 " "%TEMP%\mnemo-net.txt"
   echo.
   echo --- 文件检查 ---
   if exist "%PY%" (echo python.exe 存在) else (echo python.exe 缺失！)
   if exist "models\model_quantized.onnx" (echo 模型存在) else (echo 模型缺失)
   if exist ".env" (echo .env 存在) else (echo .env 缺失)
   echo.
-  echo --- 启动日志尾 60 行 ---
+  echo --- 启动日志尾 ---
 ) > "诊断报告.txt" 2>&1
 
-if exist "logs\*.log" (
-  Get-ChildItem "logs\*.log" -ErrorAction SilentlyContinue | Out-Null
-  type "logs\mnemo.log" >> "诊断报告.txt" 2>nul
-)
+type "logs\mnemo.log" >> "诊断报告.txt" 2>nul
 echo.>> "诊断报告.txt"
 echo 已生成"诊断报告.txt"。把它发给技术支持，能直接看出问题在哪。>> "诊断报告.txt"
 echo.
 echo [没能启动] 已生成 诊断报告.txt
-echo 常见原因：端口全被占 / 杀毒软件拦了 runtime\python.exe
+echo 先看 诊断报告.txt 里"端口占用"那段：如果 7788 / 7790 / 7792 里有一行带 LISTENING，
+echo 说明那个端口被别的程序占了——把它关掉（或重启电脑）再双击本文件。
+echo 如果那段是空的，那多半是杀毒软件拦了 runtime\python.exe，把它加白名单再试。
 echo 把 诊断报告.txt 发给技术支持即可。
 echo.
 pause
