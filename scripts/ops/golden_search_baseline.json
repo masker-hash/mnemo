@@ -1,0 +1,2242 @@
+{
+ "cases": [
+  {
+   "case": "port",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "like": 4,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.6682,
+     "top_sim": 0.7348,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "记忆库的端口是多少",
+    "query_raw": "记忆库的端口是多少",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.4231,
+      "sim": 0.7348,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "important": 2,
+       "like": 1,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.308049,
+      "sim": 0.6197,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "important": 1,
+       "like": 2,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.293585,
+      "sim": 0.65,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "like": 4,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.232558,
+      "sim": 0.5826,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "like": 3,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.096862,
+      "sim": 0.3814,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "what-is",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "fts": 1,
+     "important": 5,
+     "like": 4,
+     "recent": 1,
+     "title_x": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.633,
+     "top_sim": 0.7297,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "记忆库是什么",
+    "query_raw": "记忆库是什么",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 1.266673,
+      "sim": 0.7297,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "fts": 1,
+       "important": 5,
+       "like": 1,
+       "recent": 1,
+       "title_x": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.297158,
+      "sim": 0.5896,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "important": 2,
+       "like": 3,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.265971,
+      "sim": 0.5796,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "like": 2,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.255633,
+      "sim": 0.4838,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "graph": 1,
+       "graph_capped": 1,
+       "important": 1,
+       "like": 4,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.098836,
+      "sim": 0.3528,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "owner-editor",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "fts": 1,
+     "important": 5,
+     "like": 3,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.4922,
+     "top_sim": 0.681,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "主人的编辑器",
+    "query_raw": "主人的编辑器",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.62406,
+      "sim": 0.681,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "fts": 1,
+       "like": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.265685,
+      "sim": 0.4133,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "like": 3,
+       "vector": 2
+      }
+     },
+     {
+      "content": "主人喜欢简洁的回答，不要客套话。",
+      "created_at": "<ts>",
+      "id": "m10",
+      "importance": 0.67,
+      "kind": "preference",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.252803,
+      "sim": 0.3823,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "回答偏好",
+      "trace": {
+       "like": 2,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.11904,
+      "sim": 0.3577,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.094329,
+      "sim": 0.3513,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "recent": 1,
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "nas-addr",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "fts": 3,
+     "important": 5,
+     "like": 3,
+     "recent": 1,
+     "term": 3,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "最像的那条也不算很贴合，能用，但别当成准话去答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.4125,
+     "top_sim": 0.5945,
+     "vector_missing": false,
+     "weak_level": 1,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "NAS 的内网地址",
+    "query_raw": "NAS 的内网地址",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.77758,
+      "sim": 0.5945,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "fts": 1,
+       "important": 1,
+       "like": 1,
+       "recent": 1,
+       "term": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.416558,
+      "sim": 0.3477,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "fts": 3,
+       "important": 5,
+       "like": 3,
+       "recent": 1,
+       "term": 2,
+       "vector": 5
+      }
+     },
+     {
+      "content": "昨天下午把 NAS 风扇换好了，温度从 58 度降到 44 度。",
+      "created_at": "<ts>",
+      "id": "m9",
+      "importance": 0.53,
+      "kind": "event",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.412207,
+      "sim": 0.2953,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "风扇维修",
+      "trace": {
+       "fts": 2,
+       "important": 3,
+       "like": 2,
+       "recent": 1,
+       "term": 3,
+       "vector": 6
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.212022,
+      "sim": 0.3829,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "graph": 1,
+       "important": 4,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.1931,
+      "sim": 0.3572,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "graph": 1,
+       "graph_capped": 1,
+       "important": 2,
+       "recent": 1,
+       "vector": 4
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "alert",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.3681,
+     "top_sim": 0.3823,
+     "vector_missing": false,
+     "weak_level": 2,
+     "weak_match": true
+    },
+    "expanded": 0,
+    "query": "磁盘报警",
+    "query_raw": "磁盘报警",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.22453,
+      "sim": 0.3823,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 1
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.210453,
+      "sim": 0.3709,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "important": 1,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.16229,
+      "sim": 0.3511,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.117237,
+      "sim": 0.3287,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "important": 2,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.10364,
+      "sim": 0.3265,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "recent": 1,
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "yesterday",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "like": 2,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.3368,
+     "top_sim": 0.373,
+     "vector_missing": false,
+     "weak_level": 2,
+     "weak_match": true
+    },
+    "expanded": 0,
+    "query": "昨天修了什么",
+    "query_raw": "昨天修了什么",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "昨天下午把 NAS 风扇换好了，温度从 58 度降到 44 度。",
+      "created_at": "<ts>",
+      "id": "m9",
+      "importance": 0.53,
+      "kind": "event",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.406176,
+      "sim": 0.373,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "风扇维修",
+      "trace": {
+       "important": 3,
+       "like": 2,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.181058,
+      "sim": 0.3611,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.175885,
+      "sim": 0.2763,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "like": 1,
+       "recent": 1,
+       "vector": 6
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.157442,
+      "sim": 0.3409,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 3
+      }
+     },
+     {
+      "content": "主人喜欢简洁的回答，不要客套话。",
+      "created_at": "<ts>",
+      "id": "m10",
+      "importance": 0.67,
+      "kind": "preference",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.13692,
+      "sim": 0.3392,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "回答偏好",
+      "trace": {
+       "vector": 4
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "ext",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 6,
+     "like": 1,
+     "recent": 1,
+     "vector": 9
+    },
+    "confidence": {
+     "hint": "最像的那条也不算很贴合，能用，但别当成准话去答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.4,
+     "top_sim": 0.5585,
+     "vector_missing": false,
+     "weak_level": 1,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "外部资料",
+    "query_raw": "外部资料",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "外部素材：一份关于向量检索的笔记，来源是公开博客。",
+      "created_at": "<ts>",
+      "id": "m11",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "ext:file",
+      "score": 0.385008,
+      "sim": 0.5585,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "外部笔记",
+      "trace": {
+       "important": 6,
+       "like": 1,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.161632,
+      "sim": 0.3581,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.123197,
+      "sim": 0.2833,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "graph": 1,
+       "graph_capped": 1,
+       "important": 1,
+       "recent": 1,
+       "vector": 5
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.119984,
+      "sim": 0.3276,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.104046,
+      "sim": 0.3093,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "graph": 1,
+       "graph_capped": 1,
+       "important": 5,
+       "recent": 1,
+       "vector": 4
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "arch",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "like": 4,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.6122,
+     "top_sim": 0.6683,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "记忆库 架构",
+    "query_raw": "记忆库 架构",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.369719,
+      "sim": 0.6683,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "like": 2,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.349325,
+      "sim": 0.6144,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "like": 1,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.270979,
+      "sim": 0.5539,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "important": 2,
+       "like": 3,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.228029,
+      "sim": 0.4733,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "important": 1,
+       "like": 4,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.096187,
+      "sim": 0.3205,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "pref",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "like": 3,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "最像的那条也不算很贴合，能用，但别当成准话去答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.4439,
+     "top_sim": 0.4507,
+     "vector_missing": false,
+     "weak_level": 1,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "主人的偏好",
+    "query_raw": "主人的偏好",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人喜欢简洁的回答，不要客套话。",
+      "created_at": "<ts>",
+      "id": "m10",
+      "importance": 0.67,
+      "kind": "preference",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.427973,
+      "sim": 0.4507,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "回答偏好",
+      "trace": {
+       "like": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.342438,
+      "sim": 0.4506,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "like": 2,
+       "vector": 2
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.2832,
+      "sim": 0.4303,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "like": 3,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.128982,
+      "sim": 0.2948,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "昨天下午把 NAS 风扇换好了，温度从 58 度降到 44 度。",
+      "created_at": "<ts>",
+      "id": "m9",
+      "importance": 0.53,
+      "kind": "event",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.102739,
+      "sim": 0.2893,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "风扇维修",
+      "trace": {
+       "important": 3,
+       "recent": 1,
+       "vector": 5
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "miss",
+   "k": 3,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.3396,
+     "top_sim": 0.3454,
+     "vector_missing": false,
+     "weak_level": 2,
+     "weak_match": true
+    },
+    "expanded": 0,
+    "query": "zzz 完全不存在的词",
+    "query_raw": "zzz 完全不存在的词",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.22453,
+      "sim": 0.3454,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 1
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.182783,
+      "sim": 0.3421,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.171421,
+      "sim": 0.3314,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 3
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "scope-owner",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "fts": 1,
+     "important": 0,
+     "like": 1,
+     "recent": 0,
+     "vector": 3
+    },
+    "confidence": {
+     "hint": "最像的那条也不算很贴合，能用，但别当成准话去答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.3769,
+     "top_sim": 0.572,
+     "vector_missing": false,
+     "weak_level": 1,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "编辑器",
+    "query_raw": "编辑器",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.62406,
+      "sim": 0.572,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "fts": 1,
+       "like": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "主人喜欢简洁的回答，不要客套话。",
+      "created_at": "<ts>",
+      "id": "m10",
+      "importance": 0.67,
+      "kind": "preference",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.151918,
+      "sim": 0.2588,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "回答偏好",
+      "trace": {
+       "graph": 1,
+       "graph_capped": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.13733,
+      "sim": 0.2998,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "graph": 1,
+       "vector": 2
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "bigk",
+   "k": 10,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "like": 4,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.5915,
+     "top_sim": 0.6644,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "记忆库",
+    "query_raw": "记忆库",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.40333,
+      "sim": 0.6644,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "like": 2,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.326445,
+      "sim": 0.5574,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "important": 2,
+       "like": 3,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.308402,
+      "sim": 0.5528,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "like": 1,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.243478,
+      "sim": 0.4443,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "important": 1,
+       "like": 4,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.097218,
+      "sim": 0.3352,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "vector": 5
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.079933,
+      "sim": 0.2825,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "vector": 6
+      }
+     },
+     {
+      "content": "主人喜欢简洁的回答，不要客套话。",
+      "created_at": "<ts>",
+      "id": "m10",
+      "importance": 0.67,
+      "kind": "preference",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.071193,
+      "sim": 0.2456,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "回答偏好",
+      "trace": {
+       "vector": 7
+      }
+     },
+     {
+      "content": "昨天下午把 NAS 风扇换好了，温度从 58 度降到 44 度。",
+      "created_at": "<ts>",
+      "id": "m9",
+      "importance": 0.53,
+      "kind": "event",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.062805,
+      "sim": 0.2209,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "风扇维修",
+      "trace": {
+       "important": 3,
+       "recent": 1,
+       "vector": 8
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "archived-off",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "important": 5,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "前几条都不太像这个问句，库里很可能没有；宁可说不知道，别拿最像的那条硬答。",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.3923,
+     "top_sim": 0.4236,
+     "vector_missing": false,
+     "weak_level": 2,
+     "weak_match": true
+    },
+    "expanded": 0,
+    "query": "临时记录 用完就撤",
+    "query_raw": "临时记录 用完就撤",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.216199,
+      "sim": 0.4236,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.189342,
+      "sim": 0.3961,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "这段是封档测试：只允许主人看的一段话。",
+      "created_at": "<ts>",
+      "id": "m6",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.125646,
+      "sim": 0.3573,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:sealed"
+      ],
+      "talker": "",
+      "title": "封档条",
+      "trace": {
+       "vector": 3
+      }
+     },
+     {
+      "content": "昨天下午把 NAS 风扇换好了，温度从 58 度降到 44 度。",
+      "created_at": "<ts>",
+      "id": "m9",
+      "importance": 0.53,
+      "kind": "event",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.108764,
+      "sim": 0.35,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "风扇维修",
+      "trace": {
+       "important": 3,
+       "recent": 1,
+       "vector": 4
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.094199,
+      "sim": 0.3281,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "important": 1,
+       "recent": 1,
+       "vector": 6
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "archived-on",
+   "k": 5,
+   "ok": {
+    "channels": {
+     "fts": 1,
+     "important": 6,
+     "like": 1,
+     "recent": 1,
+     "vector": 9
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.5293,
+     "top_sim": 0.7682,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "临时记录 用完就撤",
+    "query_raw": "临时记录 用完就撤",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "这条马上会被归档：临时记录，用完就撤。",
+      "created_at": "<ts>",
+      "id": "m12",
+      "importance": 0.45,
+      "kind": "note",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.601593,
+      "sim": 0.7682,
+      "source": "user",
+      "state": "archived",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "待归档条",
+      "trace": {
+       "fts": 1,
+       "important": 6,
+       "like": 1,
+       "recent": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.148415,
+      "sim": 0.4236,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "graph": 1,
+       "important": 5,
+       "recent": 1,
+       "vector": 2
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.147701,
+      "sim": 0.3961,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "graph": 1,
+       "important": 4,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "created_at": "<ts>",
+      "id": "m2",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": "<ts>",
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.103305,
+      "sim": 0.3281,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "infra",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "NAS 地址",
+      "trace": {
+       "graph": 1,
+       "important": 1,
+       "recent": 1,
+       "vector": 7
+      }
+     },
+     {
+      "content": "记忆库容器端口是 7799。",
+      "created_at": "<ts>",
+      "id": "m4",
+      "importance": 0.53,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.09612,
+      "sim": 0.3384,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "端口（冲突说法）",
+      "trace": {
+       "graph": 1,
+       "important": 2,
+       "recent": 1,
+       "vector": 6
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "with-profile",
+   "k": 3,
+   "ok": {
+    "channels": {
+     "fts": 1,
+     "important": 5,
+     "like": 2,
+     "recent": 1,
+     "vector": 8
+    },
+    "confidence": {
+     "hint": "",
+     "mean_threshold": 0.38,
+     "threshold": 0.45,
+     "top3_mean_sim": 0.4607,
+     "top_sim": 0.6148,
+     "vector_missing": false,
+     "weak_level": 0,
+     "weak_match": false
+    },
+    "expanded": 0,
+    "query": "编辑器用什么",
+    "query_raw": "编辑器用什么",
+    "raw_echo": [],
+    "results": [
+     {
+      "content": "主人的常用编辑器是 VS Code，主题用深色。",
+      "created_at": "<ts>",
+      "id": "m5",
+      "importance": 0.9,
+      "kind": "identity",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "owner",
+      "score": 0.62406,
+      "sim": 0.6148,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "编辑器",
+      "trace": {
+       "fts": 1,
+       "like": 1,
+       "vector": 1
+      }
+     },
+     {
+      "content": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "created_at": "<ts>",
+      "id": "m3",
+      "importance": 0.45,
+      "kind": "fact",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.199068,
+      "sim": 0.3766,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "mnemo",
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库是什么",
+      "trace": {
+       "important": 5,
+       "like": 2,
+       "recent": 1,
+       "vector": 3
+      }
+     },
+     {
+      "content": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "created_at": "<ts>",
+      "id": "m7",
+      "importance": 0.51,
+      "kind": "doc",
+      "last_access_at": null,
+      "retention": 1.0,
+      "scope": "default",
+      "score": 0.169477,
+      "sim": 0.3908,
+      "source": "user",
+      "state": "active",
+      "tags": [
+       "vis:open"
+      ],
+      "talker": "",
+      "title": "记忆库架构",
+      "trace": {
+       "important": 4,
+       "recent": 1,
+       "vector": 2
+      }
+     }
+    ],
+    "trace_id": "",
+    "typo_fixed": [],
+    "vec_backend": "sqlite-vec"
+   }
+  }
+ ]
+}

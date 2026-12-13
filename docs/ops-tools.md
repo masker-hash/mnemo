@@ -107,6 +107,28 @@ runtime\python.exe scripts\ops\golden_write.py --check scripts\ops\golden_write_
   的端点依赖真实时钟与浮点序，同一份代码两次跑都会落到不同条目上（实测指向 m1 或 m3）。
   这是既有性质，不是回归。
 
+## 六·补、搜索基准用例（改排序/折叠/出口整形之前先跑它）
+
+```
+runtime\python.exe scripts\ops\golden_search.py --check scripts\ops\golden_search_baseline.json
+```
+
+与写入基准同一个思路，换个方向量：**同一份库、同一批查询，响应逐字节比对**。
+铺库固定 12 条（近似重复、定义型标题、数值冲突、owner 私有、封档、运维单、归档条、外部素材），
+跑 15 条查询（普通、定义型、私有、冲突、运维、时间、外部素材、空命中、限定 scope、大 k、
+归档开/关、with_profile），把随机 id 换成 m1/m2… 后比对。
+
+**归一化只抹两类东西**，都写着原因：
+- 时间字段（`created_at` / `last_access_at` / …）抹成 `<ts>`：两次跑差几秒，不该卡住比对；
+- `recent` 通道的**名次**只记"有没有"（`channels.recent` 与 `trace.recent` 都如此）：
+  固定库是同一秒批量写入，recent 按时间排序时多条同值，位次依赖同值行的实际顺序，
+  两次跑会差 1~2 名（实测 3→4）。这是既有性质，不是回归；位次本身交给题库尺子量（那边是真实历史数据）。
+
+**所以它能测什么、不能测什么**：
+- 能测：命中集合、其它通道名次、score、标题加成（`title_x`）、父条折叠、出口闸（归档条是否漏出）、
+  `include_archived` / `scope` / `with_profile` 的开关效果；
+- 不能测：recent 位次、耗时。
+
 ## 附：术语对照（免得把三本审计当成记忆）
 
 `oplog`（谁改了什么）、`state_audit`（状态迁移流水，由触发器写）、

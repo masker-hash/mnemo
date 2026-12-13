@@ -211,8 +211,8 @@ foreach ($junk in @("data", "logs", ".env", ".env.bak", "_o.log", "_e.log", "诊
 # 和 mnemo/bench_site/results/*.log（跑评测留下的）。解压之后用户看到两个同名文件，
 # 不知道该双击/信任哪一个——这类东西不该跟着发布包走出去。
 # 只删"派生文件"，不删 bench_site 的 html/json（那是评测站的页面与数据）。
-Get-ChildItem $pkg -Recurse -File -Filter "*.bak" -ErrorAction SilentlyContinue | Remove-Item -Force
-Get-ChildItem $pkg -Recurse -File -Filter "*.orig" -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem $pkg -Recurse -File -Filter "*.bak*" -ErrorAction SilentlyContinue | Remove-Item -Force
+Get-ChildItem $pkg -Recurse -File -Filter "*.orig*" -ErrorAction SilentlyContinue | Remove-Item -Force
 Get-ChildItem $pkg -Recurse -File -Filter "*.log" -ErrorAction SilentlyContinue | Remove-Item -Force
 foreach ($j in @("bench_site\results\_tmp", "bench_site\results\.cache")) {
     $p = Join-Path $pkg $j
@@ -470,9 +470,12 @@ if ($NoZip) {
 
     # 2026-12-13（0.6.30）：包内条目断言。上面已经删过 .bak/.log，但那只是"发之前清一次"；
     # 这一行才是闸门——以后谁改了复制规则又把这俩带进来，打包当场失败，不会等到用户解压才发现。
+    # 2026-12-13（0.6.38）：正则放宽到 `.bak-xxx` / `.orig-xxx`。起因：拆分脚本留的
+    # `write_ops.py.bak-remember` 后缀不是 `.bak`，清理与断言双双漏过，96.8 MB 的包里就多了一条
+    # 改前副本（解压体积对比发现）。现在 `*.bak*` 清、断言也认 `-[^/\]*`。
     $z = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
-        $bad = @($z.Entries | Where-Object { $_.FullName -match '\.(bak|orig|log)$' } |
+        $bad = @($z.Entries | Where-Object { $_.FullName -match '\.(bak|orig|log)(-[^/\\]*)?$' } |
             ForEach-Object { $_.FullName })
     } finally {
         $z.Dispose()
@@ -480,7 +483,7 @@ if ($NoZip) {
     if ($bad) {
         throw ("包里混进了派生文件（备份/日志），不许发布：" + ($bad -join ", "))
     }
-    Say "  包内条目断言通过（无 .bak/.orig/.log）"
+    Say "  包内条目断言通过（无 .bak/.orig/.log 及其 -xxx 变体）"
 
     # 2026-12-13（0.6.32）：第五把尺子——用包自己的 runtime 解压、起服务、写一条再搜回来。
     # 四把上线尺子量的是 NAS 容器（镜像里的代码），看不见"包里装了什么、能不能双击跑"。
