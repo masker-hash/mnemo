@@ -613,10 +613,11 @@ class ForgettingEngine:
 def prune_admin_logs(db, policy, now, arch_dir=None) -> int:
     """W3-2026-12-05（B-191）：运维日志类表加保留期。
 
-    oplog / state_audit 留 30 天，state_seen 留 90 天。这三张都是纯日志或
-    去重缓存，不在检索路径上（oplog 只有 gc 自己看最后一条）。
-    2026-12-13 核查：state_seen 已经**没有任何写入点**（代码里搜不到 INSERT，
-    实测当天 0 行、检索也不增加），这里的清理只是为把历史残留按 90 天窗口慢慢收掉。
+    oplog / state_audit 各留 30 天，这两张都是纯日志，不在检索路径上
+    （oplog 只有 gc 自己看最后一条）。
+    2026-12-13（0.6.49）：原清单里的第三张 state_seen（已见去重缓存）已从线上库 DROP——
+    它自 2026-12-12 起没有任何写入点，只被这里空扫。留着它在清单里，每轮 gc 都会
+    多打一行 "skipped (no such table)"，等于把已删的东西当活物供着。
     按 W2 07:50 的口径：**先导再删**，导到 <数据目录>/_archive/ 留档，
     每张表各记一行日志（表名 / 行数 / 导出文件）。
     """
@@ -635,7 +636,6 @@ def prune_admin_logs(db, policy, now, arch_dir=None) -> int:
     days_map = {
         "oplog": _days("oplog.keep_days", 30),
         "state_audit": _days("state_audit.keep_days", 30),
-        "state_seen": _days("state_seen.keep_days", 90),
     }
     arch = arch_dir
     try:
@@ -647,11 +647,9 @@ def prune_admin_logs(db, policy, now, arch_dir=None) -> int:
     for tbl, days in days_map.items():
         if days <= 0:
             continue
-        col = "day" if tbl == "state_seen" else "ts"
-        cutoff = (now - timedelta(days=days)).strftime(
-            "%Y-%m-%d" if tbl == "state_seen" else "%Y-%m-%dT%H:%M:%SZ")
+        cutoff = (now - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%SZ")
         try:
-            row = db.q1("SELECT count(*) AS c FROM %s WHERE %s < ?" % (tbl, col), (cutoff,))
+            row = db.q1("SELECT count(*) AS c FROM %s WHERE ts < ?" % tbl, (cutoff,))
             if row is None:
                 n = 0
             else:
@@ -661,18 +659,18 @@ def prune_admin_logs(db, policy, now, arch_dir=None) -> int:
                     n = int(dict(row).get("c") or 0)
             if n <= 0:
                 continue
-            rows = db.q("SELECT * FROM %s WHERE %s < ?" % (tbl, col), (cutoff,)) or []
+            rows = db.q("SELECT * FROM %s WHERE ts < ?" % tbl, (cutoff,)) or []
             path = _os.path.join(arch, "prune-%s-%s.jsonl" % (tbl, stamp))
             with open(path, "w", encoding="utf-8") as fh:
                 for r in rows:
                     fh.write(_json.dumps(dict(r), ensure_ascii=False) + "\n")
-            db.execute("DELETE FROM %s WHERE %s < ?" % (tbl, col), (cutoff,))
+            db.execute("DELETE FROM %s WHERE ts < ?" % tbl, (cutoff,))
             log.info("admin log pruned: %s %d rows older than %s -> %s", tbl, n, cutoff, path)
             total += n
         except Exception as exc:
             log.info("admin log prune skipped (%s): %s", tbl, exc)
     if total:
-        log.info("admin log prune: %d rows removed (oplog/state_audit/state_seen)", total)
+        log.info("admin log prune: %d rows removed (oplog/state_audit)", total)
     else:
         log.info("admin log prune: nothing older than the retention window")
     return total

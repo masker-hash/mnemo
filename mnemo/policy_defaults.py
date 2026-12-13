@@ -17,7 +17,8 @@
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
 # ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
-# 共 212 键、138 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+# 共 211 键、137 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+# （2026-12-13：0.6.49 删掉 state_seen.keep_days —— 那张表本身已从线上库 DROP。）
 #   extract                 28 键   extract.utility_judge … extract.promote_kinds
 #   profile                 13 键   profile.mode … profile.extract_min_chars
 #   like                     8 键   like.title_weight … like.anchor_weight
@@ -50,7 +51,7 @@ from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_ki
 #   raw_echo_n, raw_event_penalty, recency_discount, recency_enabled, recency_no_decay_kinds, recency_unseen_factor
 #   recover_intent_penalty, redact, rrf_k, rrf_score_weight, rule_core_weight, rule_value_q_penalty
 #   scene_open_w, scope_weight, short_vague_cov, short_vague_len, short_vague_penalty, source_weight
-#   stale_weight, state_audit, state_seen, title_boost, title_cover_boost, title_exact_boost
+#   stale_weight, state_audit, title_boost, title_cover_boost, title_exact_boost
 #   title_exact_channel, title_rare_boost, title_rare_df_max, touch_on_inject, touch_skip_clients, tune_auto_apply
 #   uncertain_mean_sim, uncertain_sim, value_q_meta_penalty, vec, verbatim_meta_penalty, verbatim_query_penalty
 #   weak_match_mean_sim, weak_match_sim, weak_match_sim_cap, when_q_title_boost
@@ -241,7 +242,9 @@ DEFAULT_POLICY: dict[str, object] = {
     "prewarm.load_max": 7,
     "oplog.keep_days": 30,
     "state_audit.keep_days": 30,
-    "state_seen.keep_days": 90,
+    # 2026-12-13（0.6.49）：state_seen 表已删，对应的 state_seen.keep_days 一并从默认表撤掉。
+    # 线上 policy 表里那一行还留着（删键要单独点头），会被 policy_audit 报成"真死键"，
+    # 下次统一清键时和另外几个死键一起删。
     "expand.enabled": True,        # 查询扩展（错字纠正 + 同义扩展）
     "expand.max_tokens": 12,
     "expand.per_group": 3,         # 每组最多扩 3 个，防止单个通用组吃光预算

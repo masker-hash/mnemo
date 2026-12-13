@@ -17,13 +17,13 @@ import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
 
-KEY_TABLES = ("memory", "memory_history", "oplog", "state_audit", "state_seen",
+KEY_TABLES = ("memory", "memory_history", "oplog", "state_audit",
               "recall_trace", "short_talk", "extract_candidate", "inbox", "edge")
 
 # (表, 时间列, policy 键, 默认天数)
+# 2026-12-13（0.6.49）：state_seen 已从线上库 DROP，从体检清单里一并去掉。
 RETENTION = (("oplog", "ts", "oplog.keep_days", 30),
-             ("state_audit", "ts", "state_audit.keep_days", 30),
-             ("state_seen", "day", "state_seen.keep_days", 90))
+             ("state_audit", "ts", "state_audit.keep_days", 30))
 
 
 def _mb(n: int) -> str:
@@ -120,7 +120,7 @@ def main(path: str) -> int:
     #    判据只有"最新一行距今多少天"，不做代码侧判断（代码有没有写入点要 grep 才知道）。
     print("")
     print("【只涨不跌嫌疑】")
-    for tbl, col in (("state_seen", "day"), ("oplog", "ts")):
+    for tbl, col in (("oplog", "ts"),):
         if tbl not in tables:
             continue
         try:

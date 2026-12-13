@@ -101,13 +101,14 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts USING fts5(
     tokenize = 'trigram'
 );
 
--- 【名字对照】下面 oplog / state_audit / state_seen 是"三本审计"，都是日志，都不是记忆：
+-- 【名字对照】下面 oplog / state_audit 是"两本审计"，都是日志，都不是记忆：
 --   oplog      写操作流水（谁在什么时候写了什么），30 天【代码写，活】
 --   state_audit 状态变更审计（active→cold→archive 等），30 天【**SQL 触发器**写：
 --              trg_state_au_upd / trg_state_au_del 挂在 memory 上；代码里搜不到 INSERT 是正常的】
---   state_seen  已见去重缓存（按天），90 天【2026-12-13 实测已无写入点，只剩清理在扫，
---              15.5 万行是历史遗留，待拍板是否 DROP】
 -- 它们不参与检索、不进备份语义，删了不影响记忆本身。详见 docs/naming-map.md。
+-- 2026-12-13（0.6.49）：第三本 state_seen（已见去重缓存）已从线上库 DROP。
+--   它自 2026-12-12 起就没有任何写入点，只被清理逻辑空扫；15.5 万行、13 MB，
+--   留着只会让下一个人以为"有个去重缓存在用"。本文件不再建这张表，代码里也不再引用。
 CREATE TABLE IF NOT EXISTS oplog (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     ts        TEXT NOT NULL,
