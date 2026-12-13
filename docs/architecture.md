@@ -159,6 +159,31 @@ tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的
 切完先跑一个静态检查（每个 `_tail_*` 里"既不是形参、也没在方法内赋值"的名字；star import 的
 名字从 `storekit.__all__` 取）——第一次切时 `trace` 忘了进签名，15 个查询全 NameError，就是它抓出来的。
 
+## 6.6 注入预算表（拆 `inject.build` 之前先读这张表）
+
+`inject.build` 641 行，是最后一个长函数。它的问题**不是长，是顺序 + 预算耦合**：
+同一条记忆给不给，取决于前面几条已经吃掉多少字数、当时的 cap 是多少、门槛被降没降。
+所以拆它之前先把"钱怎么花"写成表——下表数字全部取自代码现状（`mnemo/inject.py`），
+任何一格改动都必须同时改代码与这张表，并跑 `golden_inject` 对拍。
+
+| 环节 | 来源 | 规则 |
+| --- | --- | --- |
+| 门（gate） | `noninfo(query)` / `gate(query)` | 非信息语句直接不注入；门只出不进（命中列表仅回显） |
+| 检索池 k | 入参 k / max_n | wide：`min(96, max(k, max_n, 16))`；strict：k |
+| 条数 cap_n | 入参 max_n | 基础 `max(max_n, 5)`；多主体 ≥12；规矩题（流程/步骤/闸/规矩…）≥8；strict = max_n |
+| 字数 cap_chars | 入参 max_chars | wide ≥1500；规矩题 ≥2400；fallback ≥1500；strict = max_chars |
+| 门槛 eff_floor | 入参 floor / min_score | wide = floor；strict = `max(floor, min_score)` |
+| 稀薄降门槛 | 过线条数 | 过 eff_floor 的 < 3 条时降到 0.06，并标 `low_conf` |
+| 笔记配额 | `ext:edgeever` | 默认 1 条；分数 ≥0.35 才放宽到 3 条（`NOTE_CAP/NOTE_HIGH/NOTE_CAP_HIGH`） |
+| 规矩救回 | `policy.inject_rule_rescue`（默认 1） | 规矩题按二元组重合救回低分规矩条，配额另计 |
+| 单条正文 | `policy.inject_body_ratio`（0.16） | 正文截 180~620 字；表格类按 0.95 截 300~900 字 |
+| 尾门（可选） | `policy.inject_reject_low`（默认 0）+ `search.reject_sim`（0.515） | 开时若首条 sim 低于阈值，整段拒答并写 reason |
+| fallback | 门未命中 | 只记账，不再砍配额（2026-12-04 起） |
+
+**顺序是语义**：门 → 检索 → 逐条挑（scope/ratio/note/rule 四类跳过计数）→ 字数预算 → 尾门 → 记账。
+拆 `build` 时只允许把某一段搬成方法，**不允许改动的先后**；`golden_inject` 的 12 组里
+`tight-budget`（strict、220 字）与 `group-private` 专门盯预算与门的边界。
+
 ## 7. 红线（改代码前先看这几条）
 
 1. **单写者**。不要为了"并发快"开第二个写连接；SQLite 的写锁会教你做人。

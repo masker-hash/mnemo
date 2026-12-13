@@ -1,0 +1,614 @@
+{
+ "cases": [
+  {
+   "case": "port-wide",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 973,
+    "count": 6,
+    "gate": [
+     "entity:端口"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.423,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.308,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.294,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的访问口令是 占位口令不写真值，只放在本机 secrets 里。",
+      "id": "m10",
+      "kind": "fact",
+      "score": 0.223,
+      "title": "访问口令",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.217,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "部署记忆库的流程：先跑发布.ps1，再跑上线.ps1，最后看巡检日志。",
+      "id": "m9",
+      "kind": "procedure",
+      "score": 0.192,
+      "title": "部署流程",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 0,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "what-strict",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 38,
+    "count": 1,
+    "gate": [
+     "entity:记忆库"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 1.267,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "strict",
+    "reason": "",
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "noninfo",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 0,
+    "count": 0,
+    "gate": [
+     "noninfo"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": false,
+    "items": [],
+    "mode": "wide",
+    "reason": "非信息语句（纯应答/纯指令），不注入",
+    "scopes": null,
+    "time_intent": ""
+   }
+  },
+  {
+   "case": "note-intent",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 900,
+    "count": 4,
+    "gate": [
+     "entity:硬盘"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "部署记忆库的流程：先跑发布.ps1，再跑上线.ps1，最后看巡检日志。",
+      "id": "m9",
+      "kind": "procedure",
+      "score": 0.218,
+      "title": "部署流程",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.177,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.173,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.142,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 0,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "rule-flow",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 973,
+    "count": 6,
+    "gate": [
+     "entity:记忆库"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "部署记忆库的流程：先跑发布.ps1，再跑上线.ps1，最后看巡检日志。",
+      "id": "m9",
+      "kind": "procedure",
+      "score": 0.58,
+      "title": "部署流程",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.289,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.244,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.185,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的访问口令是 占位口令不写真值，只放在本机 secrets 里。",
+      "id": "m10",
+      "kind": "fact",
+      "score": 0.17,
+      "title": "访问口令",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.166,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 3,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "cred",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 973,
+    "count": 6,
+    "gate": [
+     "entity:记忆库"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "记忆库的访问口令是 占位口令不写真值，只放在本机 secrets 里。",
+      "id": "m10",
+      "kind": "fact",
+      "score": 0.42,
+      "title": "访问口令",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.292,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.225,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.223,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.221,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "部署记忆库的流程：先跑发布.ps1，再跑上线.ps1，最后看巡检日志。",
+      "id": "m9",
+      "kind": "procedure",
+      "score": 0.168,
+      "title": "部署流程",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 3,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "multi-subject",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 80,
+    "count": 2,
+    "gate": [
+     "entity:NAS"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.745,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.35,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "trimmed": 6,
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "past-intent",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 938,
+    "count": 5,
+    "gate": [
+     "entity:端口",
+     "recall:strong"
+    ],
+    "imprint": null,
+    "include_archived": true,
+    "include_superseded": true,
+    "inject": true,
+    "items": [
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.4,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.25,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.247,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "NAS 的内网地址是 nas-keeper.local，记忆库容器端口是 7788。",
+      "id": "m2",
+      "kind": "fact",
+      "score": 0.233,
+      "title": "NAS 地址",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的访问口令是 占位口令不写真值，只放在本机 secrets 里。",
+      "id": "m10",
+      "kind": "fact",
+      "score": 0.219,
+      "title": "访问口令",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "wide",
+    "reason": "",
+    "refilled": 1,
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "past",
+    "trimmed": 1,
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "scope-owner",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 24,
+    "count": 1,
+    "gate": [],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "主人的常用编辑器是 VS Code，主题用深色。",
+      "id": "m5",
+      "kind": "identity",
+      "score": 0.624,
+      "title": "编辑器",
+      "when": "2026-12-13"
+     }
+    ],
+    "low_conf": true,
+    "mode": "wide",
+    "reason": "",
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 1,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "trimmed": 1,
+    "vec_backend": "sqlite-vec"
+   }
+  },
+  {
+   "case": "group-chat",
+   "ok": {
+    "as_of": null,
+    "channel": "group",
+    "chars": 0,
+    "count": 0,
+    "gate": [],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": false,
+    "items": [],
+    "low_conf": true,
+    "mode": "wide",
+    "reason": "过了门但没有够像的记忆",
+    "rule_rescue": 1,
+    "scopes": [
+     "group:g123"
+    ],
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 0,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": null
+   }
+  },
+  {
+   "case": "group-private",
+   "ok": {
+    "channel": "group",
+    "chars": 0,
+    "count": 0,
+    "gate": [
+     "group-private"
+    ],
+    "imprint": null,
+    "inject": false,
+    "items": [],
+    "reason": "group: private-entity:微信 属私事，群里不注",
+    "scopes": [
+     "group:g123"
+    ]
+   }
+  },
+  {
+   "case": "tight-budget",
+   "ok": {
+    "as_of": null,
+    "channel": "",
+    "chars": 220,
+    "count": 3,
+    "gate": [
+     "entity:记忆库"
+    ],
+    "imprint": null,
+    "include_archived": false,
+    "include_superseded": false,
+    "inject": true,
+    "items": [
+     {
+      "body": "记忆库是什么：自己搭的长期记忆服务，跑在 NAS 上，向量 + 字面双通道。",
+      "id": "m3",
+      "kind": "fact",
+      "score": 0.403,
+      "title": "记忆库是什么",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库容器端口是 7799。",
+      "id": "m4",
+      "kind": "fact",
+      "score": 0.317,
+      "title": "端口（冲突说法）",
+      "when": "2026-12-13"
+     },
+     {
+      "body": "记忆库的架构说明。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重建。写入走单写者、读走只读连接，索引可重…",
+      "id": "m7",
+      "kind": "doc",
+      "score": 0.308,
+      "title": "记忆库架构",
+      "when": "2026-12-13"
+     }
+    ],
+    "mode": "strict",
+    "reason": "",
+    "rule_rescue": 1,
+    "scopes": null,
+    "skipped_agg": 0,
+    "skipped_note": 0,
+    "skipped_ratio": 0,
+    "skipped_rule": 0,
+    "skipped_scope": 0,
+    "time_intent": "",
+    "vec_backend": "sqlite-vec"
+   }
+  }
+ ]
+}

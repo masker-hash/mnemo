@@ -129,6 +129,20 @@ runtime\python.exe scripts\ops\golden_search.py --check scripts\ops\golden_searc
   `include_archived` / `scope` / `with_profile` 的开关效果；
 - 不能测：recent 位次、耗时。
 
+## 六·补二、注入基准用例（改 `inject.build` 之前先跑它）
+
+```
+runtime\python.exe scripts\ops\golden_inject.py --check scripts\ops\golden_inject_baseline.json
+```
+
+固定 12 条铺库，12 组注入参数（wide / strict / 非信息 / 笔记意图 / 规矩题 / 凭据题 / 多主体 /
+时间意图 / owner 域 / 群聊 / 群聊私事 / 紧预算），输出**整个响应**逐字节比对——
+包括 `count` / `chars` / `skipped_*` / `reason`，因为这些正是"预算有没有少给、门有没有拦错"的证据。
+
+两个已知口径：
+- **wide 会把 `max_chars` 抬到至少 1500**（`cap_chars = max(max_chars, 1500)`），所以紧预算只能用 strict 量；
+- `trace_id` 与 `took_ms` 不参与比对（前者每次新生成，后者必然抖）。
+
 ## 附：术语对照（免得把三本审计当成记忆）
 
 `oplog`（谁改了什么）、`state_audit`（状态迁移流水，由触发器写）、
