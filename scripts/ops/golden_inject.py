@@ -51,6 +51,20 @@ SEED = [
          kind="event", title="风扇维修"),
     dict(content="外部素材：一份关于向量检索的笔记，来源是公开博客。",
          kind="note", scope="ext:file", title="外部笔记"),
+    # 以下三条专为 inject 的三个分支铺的：
+    # ① 外挂笔记配额（ext:edgeever 默认只给 1 席；这里铺 3 条，保证配额一定被打满）
+    dict(content="Joplin 怎么同步：用 Syncthing 同步笔记目录，手机端只读。",
+         kind="note", scope="ext:edgeever", title="Joplin 同步"),
+    dict(content="Joplin 同步方案二：用 WebDAV 挂载，冲突少见。",
+         kind="note", scope="ext:edgeever", title="Joplin 同步（方案二）"),
+    dict(content="Joplin 同步常见问题：目录权限不对会静默失败。",
+         kind="note", scope="ext:edgeever", title="Joplin 同步（坑）"),
+    # ② 反思聚合条（问属性时会被剔掉）；刻意写成"体重目标"好让属性问句召回到它
+    dict(content="反思聚合：主人的体重目标这周从 90 公斤降到 76 公斤。",
+         kind="insight", source="reflection", title="反思聚合"),
+    # ③ 属性问句的目标（体重/身高这类直接给值的短条）
+    dict(content="主人的体重是 76 公斤，身高 178。",
+         kind="identity", scope="owner", title="身体数据"),
 ]
 
 # 12 组：覆盖 wide/strict、非信息、笔记意图、规则、凭据、多主体、时间意图、分域、群聊私事、紧预算、印象
@@ -68,6 +82,11 @@ CASES = [
     dict(name="group-private", query="我的微信号是多少", k=5, max_n=5, channel="group", group="g123"),
     # wide 会把 max_chars 抬到至少 1500（见 build 里 1141/1148），紧预算只有 strict 量得出来
     dict(name="tight-budget", query="记忆库", k=6, max_n=6, max_chars=220, mode="strict"),
+    # 三个分支专项：属性问句（剔反思聚合）、外挂笔记配额、反思条本身
+    dict(name="attr-ask", query="主人的体重大概多少", k=6, max_n=6),
+    dict(name="agg-ask", query="体重目标是多少", k=6, max_n=6),
+    dict(name="note-heavy", query="Joplin 怎么同步", k=6, max_n=6),
+    dict(name="reflection-ask", query="这几天工作集中在哪", k=6, max_n=6),
 ]
 
 DROP_KEYS = {"took_ms", "latency_ms"}

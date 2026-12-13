@@ -14,13 +14,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.41"
+VERSION = "0.6.42"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "注入有了基准：12 组固定参数 × 固定库，整个响应逐字节一致（含 chars/skipped/reason）"
+STAGE = "注入拆完：build 641→353 行，挑选/档案卡/预算三段独立；16 组基准逐字节不变"
 
 
 

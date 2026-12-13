@@ -32,6 +32,8 @@ import json
 import os
 import re
 from typing import Any
+from dataclasses import dataclass, field
+
 
 from .config import data_root
 
@@ -128,6 +130,16 @@ REL_FLOOR = 0.45
 # 门禁没命中（fallback 保底）时最多留几条。2026-12-06（T-210）：1 条。
 FALLBACK_CAP = 1
 DEFAULT_MAX_CHARS = 600
+
+# 笔记配额（0.6.42 从 build 内部提上来，_pick_items 要读）。
+# 外挂笔记默认最多占 1 个位子；分数够高（≥ NOTE_HIGH）才放宽到 3 个。
+# 依据是噪声与正解的分水岭：ComfyUI 正解 0.53，噪声「检索排序治理」0.212、
+# 「vecswap44」0.212 —— 但 DSH 正解也只有 0.226，所以门槛不能设成 0.3 一刀切，
+# 只能"低分先占 1 席、高分再放行"。
+NOTE_SCOPE = "ext:edgeever"
+NOTE_CAP = 1
+NOTE_HIGH = 0.35
+NOTE_CAP_HIGH = 3
 
 # 2026-12-03 分域注入：群聊只注"这个群自己的记忆"。
 # 起先想过再加一份公共技术域白名单（ops/documents/computer…），实测不行：
@@ -928,6 +940,365 @@ def _merge_owner(store, query: str, res: dict, boost: float, k: int = 8,
     return added
 
 
+@dataclass
+class PickState:
+    """inject.build 挑选阶段的状态（0.6.42 从 641 行的 build 里搬出来）。
+
+    放字段而不是放 26 个位置参数：挑选这一步要读的常量、要改的计数都在这里，
+    新增一个计数只加一行字段，不用再回头数第几个参数。
+    """
+    query: str = ""
+    res: dict = field(default_factory=dict)
+    eff_floor: float = 0.0
+    cap_n: int = 0
+    cap_chars: int = 0
+    wide: bool = False
+    min_ratio: float = 0.0
+    _ex: set = field(default_factory=set)
+    _snip: int = 0
+    _table_cap: float = 0.0
+    _body_ratio: float = 0.0
+    _rule_wide_on: bool = False
+    attr_asked: bool = False
+    _rule_rescue: int = 1
+    picked: list = field(default_factory=list)
+    seen: set = field(default_factory=set)
+    total: int = 0
+    skipped_scope: int = 0
+    skipped_note: int = 0
+    skipped_ratio: int = 0
+    skipped_rule: int = 0
+    skipped_agg: int = 0
+    note_picked: int = 0
+
+
+
+def _pick_items(store, st: PickState) -> None:
+    """挑选：过门槛 → 规矩条救回 → 笔记配额 → 字数断层 → 单条封顶 → 总量截断。
+
+    0.6.42 从 build 搬出（原 1223-1328）。顺序即语义，重排会改结果：
+    断层必须用「原始相邻关系」跑完再剔聚合条（见段内注释）。
+    """
+    # 2026-12-05（T-1205-128）：规矩条按字面相关性放行。
+    # 依据见 _bigrams() 的注释：rule/procedure 占了注入位 47%，
+    # 其中 89.9% 与问句零字面沾边，位次中位第 7——是尾部填充物不是答案。
+    # 每轮保底一份（_rule_rescue）（默认 1）：安全铁律哪怕字面对不上也得进，
+    # 否则模型可能把口令写进库。设 -1 关闭本机制、退回旧行为。
+    st._rule_rescue = int(store.db.policy().get("inject_rule_rescue", 1))
+    if st._rule_wide_on and st._rule_rescue > 0:
+        st._rule_rescue = max(st._rule_rescue, 3)
+    _qbi = _bigrams(st.query)
+    rule_picked = 0
+    st.skipped_rule = 0
+    prev_score = 0.0
+    for x in (st.res.get("results") or []):
+        sc = float(x.get("score", 0) or 0)
+        if sc < st.eff_floor:
+            continue
+        if (x.get("scope") or "") in st._ex:
+            st.skipped_scope += 1
+            continue
+        if (x.get("kind") or "") in ("rule", "procedure") and st._rule_rescue >= 0:
+            _hit = len(_qbi & _bigrams((x.get("title") or "") + " " +
+                                       (x.get("content") or x.get("text") or "")[:400]))
+            if _hit == 0 and rule_picked >= st._rule_rescue:
+                st.skipped_rule += 1
+                continue
+            rule_picked += 1
+        _is_note = (x.get("scope") or "") == NOTE_SCOPE
+        if _is_note:
+            _cap_now = NOTE_CAP_HIGH if sc >= NOTE_HIGH else NOTE_CAP
+            if st.note_picked >= _cap_now:
+                st.skipped_note += 1
+                continue
+        if len(st.picked) >= st.cap_n:
+            break
+        # 分数断层：strict 才截断（后一条比前一条掉超过 30% 就停）。
+        # 注意必须用"原始相邻关系"，不能先把聚合条抽走再比。
+        # 实测路由器题：0.389 → 0.292(聚合) → 0.269(牌子答案)，
+        # 抽走垫在中间的聚合条后变成 0.389 → 0.269（掉 30.9%），
+        # 牌子答案被当断层截掉。所以要先把断层跑完，再筛聚合条。
+        # st.wide：断层只记账不截断 —— 少注换准头的老路已证明不行（69% 不沾边），
+        # 改成把够像的都摆上来，由调用方那个模型自己挑。
+        if st.picked and prev_score > 0 and sc < prev_score * st.min_ratio:
+            st.skipped_ratio += 1
+            if not st.wide:
+                break
+        prev_score = sc
+        key = _fold_key(x)
+        if key and key in st.seen:
+            continue
+        body = (x.get("content") or x.get("text") or "").strip()
+        # 2026-12-05（T-1205-132）：留一份原文，供循环结束后的「预算回填」用。
+        # 病根：单条封顶写死 620，但 63 题实测平均只用了 1752 / 4000 字的预算（44%）。
+        # Q38「外网打不开的时候怎么办」答案条的 4 个要点全在原文 686~933 字处，
+        # 正文被截在 620 字，四个要点一个都没进 —— 检索排第一，模型却看不到答案。
+        _full_body = body
+        # 2026-12-03：单条封顶。原逻辑只有总量闸，一条超长条会独吞整个配额，
+        # 把后面几条全挤掉（实测库里 4 条 >3000 字，最长 5061 字）。
+        # 注入要的是"够定位的线索"不是全文，单条给 55% 足够，剩下留给别的条。
+        # 2026-12-04：单条封顶 55% → 30%（绝对上限 460 字）。
+        # 前 3 条长文档曾把 1500 字配额吃光，把排第 7 的答案挤出去。
+        # 注入要的是"够定位的线索"，标题+前 400 字足够，篇幅让给更多候选。
+        # 2026-12-04 二次：380 → 620。v8 里 Q57/Q12/Q69/Q73 四条，
+        # 期望条都进了注入，回答却漏关键要点——单条截在 380 字，
+        # 把答案条后半段的命令/数字切掉了。注入 4000 字对现代模型的
+        # 上下文完全可接受，宁可单条给足，也别让答案半截。
+        # 2026-12-04 三次试过「<0.15 只给 200 字」，实测 63 题 60/63，比不截更差
+        # （61/63）——低分条里也有被判定要用的内容，截短等于让模型半猜。回滚为统一封顶。
+        # 2026-12-12 实验：表格/清单型的长条（多条映射、多条结论）给更多篇幅。
+        # 依据：Q58「E 盘目录映射」金标条排第 1（0.451），但 180 字只装进一行映射，
+        # 判官判"仅给一个示例，缺完整表"。这类条的特点是换行/分隔符多。
+        body_cap = _body_cap(st.query, body, st.cap_chars, st._table_cap, st._body_ratio)
+        if len(body) > body_cap:
+            # 表格条走头部截断：表本身就在开头，"命中词窗口"反而会跳到文末的【问法】
+            # 段（那段是别人复述问句，只有例子没有表）。Q58 就是这么判"只给一个示例"的。
+            body = (body[:body_cap - 1] + "…" if _is_table_like(st.query, body, st._table_cap)
+                    else _clip_lines_anchor(body, st.query, body_cap) if st._snip >= 2
+                    else _clip_lines(body, st.query, body_cap) if st._snip == 1
+                    else _clip_window(body, st.query, body_cap))
+        if st.total + len(body) > st.cap_chars:
+            room = max(0, st.cap_chars - st.total)
+            if room < 30:
+                break
+            body = body[:room - 1] + "…"
+        st.seen.add(key)
+        st.total += len(body)
+        st.picked.append({"id": x.get("id"), "score": round(float(x.get("score", 0)), 3),
+                       "kind": x.get("kind"), "title": x.get("title"),
+                       "body": body, "_full": _full_body,
+                       "_clipped": len(body) < len(_full_body),
+                       "_agg": (x.get("kind") == "insight" and x.get("source") == "reflection")})
+        if _is_note:
+            st.note_picked += 1
+
+    # 问属性时剔掉反思聚合条：话题对得上、但不含答案值的典型噪音。
+    # owner 区的画像条是 doubao-memory 源，不属于这里，不会被误伤。
+    if st.attr_asked:
+        kept = []
+        for it in st.picked:
+            if it.pop("_agg", False):
+                st.skipped_agg += 1
+                st.total -= len(it["body"])
+                continue
+            kept.append(it)
+        st.picked = kept
+    for it in st.picked:
+        it.pop("_agg", None)
+
+
+def _inject_profile_card(store, query, picked, total, out, wide, channel, cap_chars) -> int:
+    """档案直查卡（结构化事实置顶）+ 笔记/自述两条旁路。返回新的 total。
+
+    0.6.42 从 build 搬出（原 1330-1439）。只在 wide、非群聊时开；异常只记账不抛。
+    """
+    # 2026-12-04（#112）：档案直查。
+    # 病灶：profile 表有 285 条结构化事实（用户·体重 76kg、用户·血压 高血压、
+    # 图库·端口 8099、用户·吸烟 每日吸烟…），但 _profile_prepend 只给「已经被检索
+    # 召回的来源记忆」挂事实。检索没召回那条画像时，这些精确答案就整整齐齐躺在表里，
+    # 一条也进不了注入。20 个口语问句实测：lookup 能精准命中 11 题，
+    # 而注入正文里出现「值」的只有 10 题靠画像捎带，另有 1 题完全漏掉。
+    # 这里加一条直查：强命中（≥3.5，要求属性和主体都沾）就拼成一条放最前。
+    # 上限 4 条事实、约 60 字，只 +1 条，不挤走任何候选。
+    # 三个限制：
+    #   ① 只在 wide 口径开 —— strict 承诺过与改动前逐字一致，不动；
+    #   ② 群聊（channel="group"）不开 —— 群里注入「用户·血压」就是隐私泄露；
+    #   ③ 任何异常只记账不抛 —— 直查是加法，不能让注入整条失败。
+    if wide and channel != "group":
+        try:
+            from . import profile as _mp
+            # 2026-12-06（T-208）：决策问句不直查置顶。
+            # 病灶与 T-1205-178 同源，但那一轮只把闸加在 profile.direct_facts 里，
+            # 注入这条路走的是 profile.lookup —— 于是「以后 NAS 出问题优先用什么方式处理」
+            # 照样把「NAS · 问题」的历史故障列（断电、内存近满、502）顶到第 1 条、
+            # 给 1.0 分，真答案（铁律·NAS 优先 SSH，0.356）被挤到后面。
+            # 这里复用同一份 _is_decision_q 判据，口径与 profile.direct_facts 一致。
+            _skip_direct = False
+            try:
+                _skip_direct = bool(_mp._is_decision_q(query or ""))
+            except Exception:
+                _skip_direct = False
+            if _skip_direct:
+                out["profile_skip"] = "decision_q"
+            # 2026-12-04（W1-#090）：4 -> 5。
+            # 病灶：用户下五条规矩（写进记忆/只读门/后台任务/外网/小游戏）同分 4.00，
+            # 问"我有什么规矩"时五条并列，limit=4 会把排最末的"外网"静默切掉，
+            # 调用方拿到的正好是"少一条"的假全集。5 条是全量，不是放宽。
+            # 影响面：只有同分并列超过 4 条的问句才会多出一行，正文最多 +约 45 字。
+            _facts = [] if _skip_direct else _mp.lookup(store.db, (query or "") + _direct_hint(query or ""),
+                                                        limit=5, min_score=3.5)
+        except Exception as _exc:  # noqa: BLE001
+            _facts = []
+            out["profile_direct_err"] = str(_exc)[:80]
+        _lines: list[str] = []
+        for _f in _facts:
+            _ln = (_f.get("line") or "").strip()
+            if not _ln:
+                continue
+            # 2026-12-04（#112 补）：直查也要看置信度，不能只看匹配分。
+            # 背景：profile 里信任是分层的——manual 0.90~0.95（人工核对过），
+            # extract 0.75（影子抽取，目前仍是 shadow 不生效，但值已经躺在表里）。
+            # 上一版直查只按匹配分挑，等于把「模型随口抽的 0.75」和「人工核过的 0.95」
+            # 摆在同一个最贵的位置上。这里两层处理：
+            #   < 0.72  直接不置顶（连候选都不当，抽错了代价最大）
+            #   < 0.85  置顶但尾巴标「自动抽取待核」，让调用方知道这条没人工核过
+            # 2026-12-04（W1-#081）：待核尾巴只加给 source_kind='extract'。
+            # 病灶：manual 手工录入的行默认置信 0.8，也低于 0.85，被误标成「自动抽取
+            # 待核」——可它恰恰是人手写的，标成"机器猜的"正好说反。本轮实测 manual
+            # 0.8 共 11 条（clashverge 7897、torch 2.14.0+rocm10.1.0、motrix 16800、
+            # 用户输入法小狼毫等全是实读值），全部被误标。
+            # 注意：同一口径在 profile.direct_facts 里还有一份实现，两处必须同步。
+            _cf = float(_f.get("confidence") or 0)
+            if _cf < 0.72:
+                continue
+            if _cf < 0.85 and (_f.get("source_kind") or "") == "extract":
+                _ln = _ln + " · 自动抽取待核"
+            if _ln not in _lines:
+                _lines.append(_ln)
+        if _lines:
+            _db_body = "；".join(_lines)
+            # 2026-12-07（T-291）：问「什么时候/最近一次」而卡里没有一条是时间事实时，卡不许坐第 1。
+            # 这条判据 store.search 里 T-283 已经加过，注入这条路漏了——同一件事两条路径两套脾气，
+            # 实测「记忆库最近一次备份成功是什么时候」：注入第 1 条仍是卡（挂着「备份方案」），
+            # 真正记着时间的心跳条排第 2，模型先读到的是答不上时间的那条。
+            # 位次让开之后分数也夹在前后两名之间，别出现 0.265 → 1.0 → 0.236 的倒挂。
+            _when_q = bool(re.search(r"(什么时候|最近一次|上次|哪一天|几点|多久)", (query or "")))
+            _time_attrs = ("时间", "日期", "最近", "心跳", "成功时间", "备份时间")
+            _has_time_fact = any(any(t in _ln for t in _time_attrs) for _ln in _lines)
+            _pos = 1 if (_when_q and not _has_time_fact and picked) else 0
+            _card = {"id": "", "score": 1.0, "kind": "fact",
+                     "title": "档案直查（结构化事实，按问句精确匹配）",
+                     "body": _db_body, "when": "", "profile_direct": True}
+            if _pos > 0:
+                _sp = float(picked[_pos - 1].get("score") or 0)
+                _sn = float(picked[_pos].get("score") or 0) if _pos < len(picked) else 0.0
+                _card["score"] = round((_sp + _sn) / 2.0, 6) if _sn < _sp else round(_sp * 0.999, 6)
+            picked.insert(_pos, _card)
+            total += len(_db_body)
+
+    # 2026-12-05（T-1205-57）：笔记旁路。只在问笔记/文档时才跑，取 2 条父文档 + 命中块片段。
+    # 主榜 picked 一条不动 —— 这段只往 out 里加一个独立字段，改不到排序。
+    if out.get("note_intent"):
+        try:
+            _n = _notes_for(store, query, limit=2)
+            if _n:
+                out["notes"] = _n
+        except Exception:
+            pass
+
+    # 2026-12-05（T-1205-65）：系统自述旁路，同上，只加字段不动排序。
+    if self_intent(query):
+        try:
+            _s = _self_refs(store, query, limit=2)
+            if _s:
+                out["ops_refs"] = _s
+        except Exception:
+            pass
+
+    # 2026-12-05（T-1205-132）：预算没用满就别硬截。
+    # 实测：63 题注入平均只用 1752 字，预算是 4000（44%）。而单条封顶 620 是
+    # 2026-12-04 为「防一条长文档独吞配额」设的 —— 那是真的，但它把另一半也伤了：
+    # 一条答案在 686~933 字的条目，前 620 字全是背景，要点一个都没进来。
+    # 现在的做法不动挑选顺序、不动其它闸，只做一件事：把没花完的预算按原顺序
+    # 补回被截过的条，补到原文长度或预算上限，二者取小。
+    # 保留了原来的保护：仍然不会超过 cap_chars，仍然先来先得。
+    return total
+
+
+def _budget_fit(store, query, res, picked, total, out, cap_chars, floor, _fallback, _rule_wide_on):
+    """预算回填 → 相对截尾 → fallback 只留一条 → 清临时字段 → 时间锚 → 置信拒答。
+
+    0.6.42 从 build 搬出（原 1440-1525）。会重建 picked 列表，所以把 (picked, total) 返回。
+    """
+    _room = cap_chars - total
+    if picked and _room > 200:
+        for _it in picked:
+            if _room <= 200:
+                break
+            _fb = _it.get("_full") or ""
+            _cur = _it.get("body") or ""
+            if not _it.get("_clipped") or len(_fb) <= len(_cur):
+                continue
+            # 留 100 字余量，别把预算卡到最后一个字
+            _want = min(len(_fb), len(_cur) + _room - 100)
+            if _want <= len(_cur):
+                continue
+            _new = _fb[:_want] + ("…" if _want < len(_fb) else "")
+            total += len(_new) - len(_cur)
+            _it["body"] = _new
+            _room = cap_chars - total
+            out["refilled"] = out.get("refilled", 0) + 1
+    # 2026-12-06（T-208）：相对截尾 —— 首条分数 × REL_FLOOR 以下的尾部条目当噪音砍掉。
+    # 这是"少塞"而不是"换排"，被砍掉的都是分数远低于首条、实际只在陪跑的条目；
+    # 想关就把 policy 里的 inject_rel_floor 设成 0（键没登记时用上面的常量）。
+    try:
+        _rel = float(store.db.policy().get("inject_rel_floor", REL_FLOOR) or 0)
+    except Exception:
+        _rel = REL_FLOOR
+    if _rule_wide_on and _rel > 0:
+        _rel = min(_rel, 0.28)
+    if picked and _rel > 0:
+        # 2026-12-06（T-208）：相对基准要排除「档案直查置顶」那条。
+        # 置顶条固定给 1.0 分，用它当基准会把所有真记忆（一般 0.12~0.8）全砍掉——
+        # 实测按它算阈值时 63 题期望条从 63/63 掉到 54/63，正是这个坑。
+        _real_scores = [float(x.get("score") or 0) for x in picked if not x.get("profile_direct")]
+        _top = max(_real_scores) if _real_scores else 0.0
+        _cut = max(float(floor or 0), _rel * _top)
+        _kept = [x for x in picked if float(x.get("score") or 0) >= _cut]
+        if len(_kept) != len(picked):
+            out["trimmed"] = len(picked) - len(_kept)
+            picked = _kept
+            total = sum(len(str(x.get("body") or "")) for x in picked)
+
+    # 2026-12-06（T-210）：门禁没命中的「保底」问句，只留最靠前的一条。
+    # 病灶：意图门空手时走 fallback，配额虽然写的是「2 条 / 500 字」，但 wide 口径把
+    # cap_n 抬到 5，于是「今天天气怎么样」「帮我翻译这句话」这类话也能进 2~4 条
+    # 0.12~0.23 分的陪跑记忆。实测 12 句日常/通用技术话共注入 29 条。
+    # 真问句不受影响：63 题里没有一道走 fallback；40 条真实问句里走 fallback 的 10 道
+    # 全部靠「档案直查」置顶回答（分数 1.0），保底那条只是附带。
+    # 想让保底也能多给几条，把 policy 的 inject_fallback_cap 调大即可。
+    try:
+        _fb_cap = int(store.db.policy().get("inject_fallback_cap", FALLBACK_CAP) or 0)
+    except Exception:
+        _fb_cap = FALLBACK_CAP
+    if _fallback and _fb_cap > 0 and len(picked) > _fb_cap:
+        _pin = [x for x in picked if x.get("profile_direct")]
+        _rest = [x for x in picked if not x.get("profile_direct")][:_fb_cap]
+        if len(_pin) + len(_rest) < len(picked):
+            out["fallback_trimmed"] = len(picked) - len(_pin) - len(_rest)
+            picked = _pin + _rest
+            total = sum(len(str(x.get("body") or "")) for x in picked)
+
+    for _it in picked:
+        _it.pop("_full", None)
+        _it.pop("_clipped", None)
+
+    # 2026-12-04（#86）：注入前补时间锚，让调用方能回答"什么时候"。
+    if picked:
+        _attach_when(store, picked)
+    # 2026-12-12（0.30）：可选档 —— 置信太低就整段拒答（默认关，`inject_reject_low=1` 才开）。
+    # 背景：假题维度要能量出「硬拒答」，光靠评分门槛是分不开的（见 bench 的 0.30 记录），
+    # 但把「第一条余弦低于 search.reject_sim」直接变成 count=0，就是个可解释的拒答动作。
+    # 代价实测（96 道、干净库）：假题拒 8/14，同时 4/82 真题的注入会变空 —— 那些题检索
+    # 仍然排得对（三道答案还在前两名），只是「注入」这一路不给内容。默认关，因为这是
+    # 产品行为的选择，不该由评测顺手改掉。
+    try:
+        _rej_low = int(store.db.policy().get("inject_reject_low", 0) or 0)
+    except Exception:
+        _rej_low = 0
+    if _rej_low > 0 and picked:
+        try:
+            _rthr = float(store.db.policy().get("search.reject_sim", 0.515) or 0.515)
+        except Exception:
+            _rthr = 0.515
+        _rtop = max((float(x.get("sim") or 0) for x in (res.get("results") or [])), default=0.0)
+        if _rthr > 0 and _rtop < _rthr:
+            out["low_conf_reject"] = round(_rtop, 3)
+            out["reason"] = "第一条不够像（余弦 %.3f < %.3f），按置信档拒答" % (_rtop, _rthr)
+            picked = []
+    return picked, total
+
+
 def build(store, query: str, max_n: int = DEFAULT_MAX_N, floor: float = DEFAULT_FLOOR,
           max_chars: int = DEFAULT_MAX_CHARS, k: int = 8,
           scope: str | None = None, client: str = "inject",
@@ -1210,319 +1581,21 @@ def build(store, query: str, max_n: int = DEFAULT_MAX_N, floor: float = DEFAULT_
     # 排掉等于把外挂废掉。
     # 第一版给了 3 条硬上限，实测几乎不触发：大多数提问原本只混进 2~3 条笔记，
     # 上限 3 等于没设，25.0% → 23.9%。改成"1 条免费 + 高分才允许多占"：
-    # 笔记默认最多占 1 个位子；分数够高（≥ NOTE_HIGH）才放宽到 3 个。
-    # 依据是噪声与正解的分水岭：ComfyUI 正解 0.53，噪声「检索排序治理」0.212、
-    # 「vecswap44」0.212 —— 但 DSH 正解也只有 0.226，所以门槛不能设成 0.3 一刀切，
-    # 只能"低分先占 1 席、高分再放行"。
-    NOTE_SCOPE = "ext:edgeever"
-    NOTE_CAP = 1
-    NOTE_HIGH = 0.35
-    NOTE_CAP_HIGH = 3
-    note_picked = 0
-    skipped_note = 0
-    # 2026-12-05（T-1205-128）：规矩条按字面相关性放行。
-    # 依据见 _bigrams() 的注释：rule/procedure 占了注入位 47%，
-    # 其中 89.9% 与问句零字面沾边，位次中位第 7——是尾部填充物不是答案。
-    # 每轮保底 _rule_rescue 条（默认 1）：安全铁律哪怕字面对不上也得进，
-    # 否则模型可能把口令写进库。设 -1 关闭本机制、退回旧行为。
-    _rule_rescue = int(store.db.policy().get("inject_rule_rescue", 1))
-    if _rule_wide_on and _rule_rescue > 0:
-        _rule_rescue = max(_rule_rescue, 3)
-    _qbi = _bigrams(query)
-    rule_picked = 0
-    skipped_rule = 0
-    prev_score = 0.0
-    for x in (res.get("results") or []):
-        sc = float(x.get("score", 0) or 0)
-        if sc < eff_floor:
-            continue
-        if (x.get("scope") or "") in _ex:
-            skipped_scope += 1
-            continue
-        if (x.get("kind") or "") in ("rule", "procedure") and _rule_rescue >= 0:
-            _hit = len(_qbi & _bigrams((x.get("title") or "") + " " +
-                                       (x.get("content") or x.get("text") or "")[:400]))
-            if _hit == 0 and rule_picked >= _rule_rescue:
-                skipped_rule += 1
-                continue
-            rule_picked += 1
-        _is_note = (x.get("scope") or "") == NOTE_SCOPE
-        if _is_note:
-            _cap_now = NOTE_CAP_HIGH if sc >= NOTE_HIGH else NOTE_CAP
-            if note_picked >= _cap_now:
-                skipped_note += 1
-                continue
-        if len(picked) >= cap_n:
-            break
-        # 分数断层：strict 才截断（后一条比前一条掉超过 30% 就停）。
-        # 注意必须用"原始相邻关系"，不能先把聚合条抽走再比。
-        # 实测路由器题：0.389 → 0.292(聚合) → 0.269(牌子答案)，
-        # 抽走垫在中间的聚合条后变成 0.389 → 0.269（掉 30.9%），
-        # 牌子答案被当断层截掉。所以要先把断层跑完，再筛聚合条。
-        # wide：断层只记账不截断 —— 少注换准头的老路已证明不行（69% 不沾边），
-        # 改成把够像的都摆上来，由调用方那个模型自己挑。
-        if picked and prev_score > 0 and sc < prev_score * min_ratio:
-            skipped_ratio += 1
-            if not wide:
-                break
-        prev_score = sc
-        key = _fold_key(x)
-        if key and key in seen:
-            continue
-        body = (x.get("content") or x.get("text") or "").strip()
-        # 2026-12-05（T-1205-132）：留一份原文，供循环结束后的「预算回填」用。
-        # 病根：单条封顶写死 620，但 63 题实测平均只用了 1752 / 4000 字的预算（44%）。
-        # Q38「外网打不开的时候怎么办」答案条的 4 个要点全在原文 686~933 字处，
-        # 正文被截在 620 字，四个要点一个都没进 —— 检索排第一，模型却看不到答案。
-        _full_body = body
-        # 2026-12-03：单条封顶。原逻辑只有总量闸，一条超长条会独吞整个配额，
-        # 把后面几条全挤掉（实测库里 4 条 >3000 字，最长 5061 字）。
-        # 注入要的是"够定位的线索"不是全文，单条给 55% 足够，剩下留给别的条。
-        # 2026-12-04：单条封顶 55% → 30%（绝对上限 460 字）。
-        # 前 3 条长文档曾把 1500 字配额吃光，把排第 7 的答案挤出去。
-        # 注入要的是"够定位的线索"，标题+前 400 字足够，篇幅让给更多候选。
-        # 2026-12-04 二次：380 → 620。v8 里 Q57/Q12/Q69/Q73 四条，
-        # 期望条都进了注入，回答却漏关键要点——单条截在 380 字，
-        # 把答案条后半段的命令/数字切掉了。注入 4000 字对现代模型的
-        # 上下文完全可接受，宁可单条给足，也别让答案半截。
-        # 2026-12-04 三次试过「<0.15 只给 200 字」，实测 63 题 60/63，比不截更差
-        # （61/63）——低分条里也有被判定要用的内容，截短等于让模型半猜。回滚为统一封顶。
-        # 2026-12-12 实验：表格/清单型的长条（多条映射、多条结论）给更多篇幅。
-        # 依据：Q58「E 盘目录映射」金标条排第 1（0.451），但 180 字只装进一行映射，
-        # 判官判"仅给一个示例，缺完整表"。这类条的特点是换行/分隔符多。
-        body_cap = _body_cap(query, body, cap_chars, _table_cap, _body_ratio)
-        if len(body) > body_cap:
-            # 表格条走头部截断：表本身就在开头，"命中词窗口"反而会跳到文末的【问法】
-            # 段（那段是别人复述问句，只有例子没有表）。Q58 就是这么判"只给一个示例"的。
-            body = (body[:body_cap - 1] + "…" if _is_table_like(query, body, _table_cap)
-                    else _clip_lines_anchor(body, query, body_cap) if _snip >= 2
-                    else _clip_lines(body, query, body_cap) if _snip == 1
-                    else _clip_window(body, query, body_cap))
-        if total + len(body) > cap_chars:
-            room = max(0, cap_chars - total)
-            if room < 30:
-                break
-            body = body[:room - 1] + "…"
-        seen.add(key)
-        total += len(body)
-        picked.append({"id": x.get("id"), "score": round(float(x.get("score", 0)), 3),
-                       "kind": x.get("kind"), "title": x.get("title"),
-                       "body": body, "_full": _full_body,
-                       "_clipped": len(body) < len(_full_body),
-                       "_agg": (x.get("kind") == "insight" and x.get("source") == "reflection")})
-        if _is_note:
-            note_picked += 1
+    # 2026-12-13（0.6.42）：挑选循环搬成 _pick_items，状态装进 PickState。
+    _st = PickState(query=query, res=res, eff_floor=eff_floor, cap_n=cap_n,
+                    cap_chars=cap_chars, wide=wide, min_ratio=min_ratio, _ex=_ex,
+                    _snip=_snip, _table_cap=_table_cap, _body_ratio=_body_ratio,
+                    _rule_wide_on=_rule_wide_on, attr_asked=attr_asked,
+                    picked=picked, seen=seen, total=total)
+    _pick_items(store, _st)
+    picked, seen, total = _st.picked, _st.seen, _st.total
+    skipped_scope, skipped_note, skipped_ratio = _st.skipped_scope, _st.skipped_note, _st.skipped_ratio
+    skipped_rule, skipped_agg, note_picked = _st.skipped_rule, _st.skipped_agg, _st.note_picked
+    _rule_rescue = _st._rule_rescue
 
-    # 问属性时剔掉反思聚合条：话题对得上、但不含答案值的典型噪音。
-    # owner 区的画像条是 doubao-memory 源，不属于这里，不会被误伤。
-    if attr_asked:
-        kept = []
-        for it in picked:
-            if it.pop("_agg", False):
-                skipped_agg += 1
-                total -= len(it["body"])
-                continue
-            kept.append(it)
-        picked = kept
-    for it in picked:
-        it.pop("_agg", None)
-
-    # 2026-12-04（#112）：档案直查。
-    # 病灶：profile 表有 285 条结构化事实（用户·体重 76kg、用户·血压 高血压、
-    # 图库·端口 8099、用户·吸烟 每日吸烟…），但 _profile_prepend 只给「已经被检索
-    # 召回的来源记忆」挂事实。检索没召回那条画像时，这些精确答案就整整齐齐躺在表里，
-    # 一条也进不了注入。20 个口语问句实测：lookup 能精准命中 11 题，
-    # 而注入正文里出现「值」的只有 10 题靠画像捎带，另有 1 题完全漏掉。
-    # 这里加一条直查：强命中（≥3.5，要求属性和主体都沾）就拼成一条放最前。
-    # 上限 4 条事实、约 60 字，只 +1 条，不挤走任何候选。
-    # 三个限制：
-    #   ① 只在 wide 口径开 —— strict 承诺过与改动前逐字一致，不动；
-    #   ② 群聊（channel="group"）不开 —— 群里注入「用户·血压」就是隐私泄露；
-    #   ③ 任何异常只记账不抛 —— 直查是加法，不能让注入整条失败。
-    if wide and channel != "group":
-        try:
-            from . import profile as _mp
-            # 2026-12-06（T-208）：决策问句不直查置顶。
-            # 病灶与 T-1205-178 同源，但那一轮只把闸加在 profile.direct_facts 里，
-            # 注入这条路走的是 profile.lookup —— 于是「以后 NAS 出问题优先用什么方式处理」
-            # 照样把「NAS · 问题」的历史故障列（断电、内存近满、502）顶到第 1 条、
-            # 给 1.0 分，真答案（铁律·NAS 优先 SSH，0.356）被挤到后面。
-            # 这里复用同一份 _is_decision_q 判据，口径与 profile.direct_facts 一致。
-            _skip_direct = False
-            try:
-                _skip_direct = bool(_mp._is_decision_q(query or ""))
-            except Exception:
-                _skip_direct = False
-            if _skip_direct:
-                out["profile_skip"] = "decision_q"
-            # 2026-12-04（W1-#090）：4 -> 5。
-            # 病灶：用户下五条规矩（写进记忆/只读门/后台任务/外网/小游戏）同分 4.00，
-            # 问"我有什么规矩"时五条并列，limit=4 会把排最末的"外网"静默切掉，
-            # 调用方拿到的正好是"少一条"的假全集。5 条是全量，不是放宽。
-            # 影响面：只有同分并列超过 4 条的问句才会多出一行，正文最多 +约 45 字。
-            _facts = [] if _skip_direct else _mp.lookup(store.db, (query or "") + _direct_hint(query or ""),
-                                                        limit=5, min_score=3.5)
-        except Exception as _exc:  # noqa: BLE001
-            _facts = []
-            out["profile_direct_err"] = str(_exc)[:80]
-        _lines: list[str] = []
-        for _f in _facts:
-            _ln = (_f.get("line") or "").strip()
-            if not _ln:
-                continue
-            # 2026-12-04（#112 补）：直查也要看置信度，不能只看匹配分。
-            # 背景：profile 里信任是分层的——manual 0.90~0.95（人工核对过），
-            # extract 0.75（影子抽取，目前仍是 shadow 不生效，但值已经躺在表里）。
-            # 上一版直查只按匹配分挑，等于把「模型随口抽的 0.75」和「人工核过的 0.95」
-            # 摆在同一个最贵的位置上。这里两层处理：
-            #   < 0.72  直接不置顶（连候选都不当，抽错了代价最大）
-            #   < 0.85  置顶但尾巴标「自动抽取待核」，让调用方知道这条没人工核过
-            # 2026-12-04（W1-#081）：待核尾巴只加给 source_kind='extract'。
-            # 病灶：manual 手工录入的行默认置信 0.8，也低于 0.85，被误标成「自动抽取
-            # 待核」——可它恰恰是人手写的，标成"机器猜的"正好说反。本轮实测 manual
-            # 0.8 共 11 条（clashverge 7897、torch 2.14.0+rocm10.1.0、motrix 16800、
-            # 用户输入法小狼毫等全是实读值），全部被误标。
-            # 注意：同一口径在 profile.direct_facts 里还有一份实现，两处必须同步。
-            _cf = float(_f.get("confidence") or 0)
-            if _cf < 0.72:
-                continue
-            if _cf < 0.85 and (_f.get("source_kind") or "") == "extract":
-                _ln = _ln + " · 自动抽取待核"
-            if _ln not in _lines:
-                _lines.append(_ln)
-        if _lines:
-            _db_body = "；".join(_lines)
-            # 2026-12-07（T-291）：问「什么时候/最近一次」而卡里没有一条是时间事实时，卡不许坐第 1。
-            # 这条判据 store.search 里 T-283 已经加过，注入这条路漏了——同一件事两条路径两套脾气，
-            # 实测「记忆库最近一次备份成功是什么时候」：注入第 1 条仍是卡（挂着「备份方案」），
-            # 真正记着时间的心跳条排第 2，模型先读到的是答不上时间的那条。
-            # 位次让开之后分数也夹在前后两名之间，别出现 0.265 → 1.0 → 0.236 的倒挂。
-            _when_q = bool(re.search(r"(什么时候|最近一次|上次|哪一天|几点|多久)", (query or "")))
-            _time_attrs = ("时间", "日期", "最近", "心跳", "成功时间", "备份时间")
-            _has_time_fact = any(any(t in _ln for t in _time_attrs) for _ln in _lines)
-            _pos = 1 if (_when_q and not _has_time_fact and picked) else 0
-            _card = {"id": "", "score": 1.0, "kind": "fact",
-                     "title": "档案直查（结构化事实，按问句精确匹配）",
-                     "body": _db_body, "when": "", "profile_direct": True}
-            if _pos > 0:
-                _sp = float(picked[_pos - 1].get("score") or 0)
-                _sn = float(picked[_pos].get("score") or 0) if _pos < len(picked) else 0.0
-                _card["score"] = round((_sp + _sn) / 2.0, 6) if _sn < _sp else round(_sp * 0.999, 6)
-            picked.insert(_pos, _card)
-            total += len(_db_body)
-
-    # 2026-12-05（T-1205-57）：笔记旁路。只在问笔记/文档时才跑，取 2 条父文档 + 命中块片段。
-    # 主榜 picked 一条不动 —— 这段只往 out 里加一个独立字段，改不到排序。
-    if out.get("note_intent"):
-        try:
-            _n = _notes_for(store, query, limit=2)
-            if _n:
-                out["notes"] = _n
-        except Exception:
-            pass
-
-    # 2026-12-05（T-1205-65）：系统自述旁路，同上，只加字段不动排序。
-    if self_intent(query):
-        try:
-            _s = _self_refs(store, query, limit=2)
-            if _s:
-                out["ops_refs"] = _s
-        except Exception:
-            pass
-
-    # 2026-12-05（T-1205-132）：预算没用满就别硬截。
-    # 实测：63 题注入平均只用 1752 字，预算是 4000（44%）。而单条封顶 620 是
-    # 2026-12-04 为「防一条长文档独吞配额」设的 —— 那是真的，但它把另一半也伤了：
-    # 一条答案在 686~933 字的条目，前 620 字全是背景，要点一个都没进来。
-    # 现在的做法不动挑选顺序、不动其它闸，只做一件事：把没花完的预算按原顺序
-    # 补回被截过的条，补到原文长度或预算上限，二者取小。
-    # 保留了原来的保护：仍然不会超过 cap_chars，仍然先来先得。
-    _room = cap_chars - total
-    if picked and _room > 200:
-        for _it in picked:
-            if _room <= 200:
-                break
-            _fb = _it.get("_full") or ""
-            _cur = _it.get("body") or ""
-            if not _it.get("_clipped") or len(_fb) <= len(_cur):
-                continue
-            # 留 100 字余量，别把预算卡到最后一个字
-            _want = min(len(_fb), len(_cur) + _room - 100)
-            if _want <= len(_cur):
-                continue
-            _new = _fb[:_want] + ("…" if _want < len(_fb) else "")
-            total += len(_new) - len(_cur)
-            _it["body"] = _new
-            _room = cap_chars - total
-            out["refilled"] = out.get("refilled", 0) + 1
-    # 2026-12-06（T-208）：相对截尾 —— 首条分数 × REL_FLOOR 以下的尾部条目当噪音砍掉。
-    # 这是"少塞"而不是"换排"，被砍掉的都是分数远低于首条、实际只在陪跑的条目；
-    # 想关就把 policy 里的 inject_rel_floor 设成 0（键没登记时用上面的常量）。
-    try:
-        _rel = float(store.db.policy().get("inject_rel_floor", REL_FLOOR) or 0)
-    except Exception:
-        _rel = REL_FLOOR
-    if _rule_wide_on and _rel > 0:
-        _rel = min(_rel, 0.28)
-    if picked and _rel > 0:
-        # 2026-12-06（T-208）：相对基准要排除「档案直查置顶」那条。
-        # 置顶条固定给 1.0 分，用它当基准会把所有真记忆（一般 0.12~0.8）全砍掉——
-        # 实测按它算阈值时 63 题期望条从 63/63 掉到 54/63，正是这个坑。
-        _real_scores = [float(x.get("score") or 0) for x in picked if not x.get("profile_direct")]
-        _top = max(_real_scores) if _real_scores else 0.0
-        _cut = max(float(floor or 0), _rel * _top)
-        _kept = [x for x in picked if float(x.get("score") or 0) >= _cut]
-        if len(_kept) != len(picked):
-            out["trimmed"] = len(picked) - len(_kept)
-            picked = _kept
-            total = sum(len(str(x.get("body") or "")) for x in picked)
-
-    # 2026-12-06（T-210）：门禁没命中的「保底」问句，只留最靠前的一条。
-    # 病灶：意图门空手时走 fallback，配额虽然写的是「2 条 / 500 字」，但 wide 口径把
-    # cap_n 抬到 5，于是「今天天气怎么样」「帮我翻译这句话」这类话也能进 2~4 条
-    # 0.12~0.23 分的陪跑记忆。实测 12 句日常/通用技术话共注入 29 条。
-    # 真问句不受影响：63 题里没有一道走 fallback；40 条真实问句里走 fallback 的 10 道
-    # 全部靠「档案直查」置顶回答（分数 1.0），保底那条只是附带。
-    # 想让保底也能多给几条，把 policy 的 inject_fallback_cap 调大即可。
-    try:
-        _fb_cap = int(store.db.policy().get("inject_fallback_cap", FALLBACK_CAP) or 0)
-    except Exception:
-        _fb_cap = FALLBACK_CAP
-    if _fallback and _fb_cap > 0 and len(picked) > _fb_cap:
-        _pin = [x for x in picked if x.get("profile_direct")]
-        _rest = [x for x in picked if not x.get("profile_direct")][:_fb_cap]
-        if len(_pin) + len(_rest) < len(picked):
-            out["fallback_trimmed"] = len(picked) - len(_pin) - len(_rest)
-            picked = _pin + _rest
-            total = sum(len(str(x.get("body") or "")) for x in picked)
-
-    for _it in picked:
-        _it.pop("_full", None)
-        _it.pop("_clipped", None)
-
-    # 2026-12-04（#86）：注入前补时间锚，让调用方能回答"什么时候"。
-    if picked:
-        _attach_when(store, picked)
-    # 2026-12-12（0.30）：可选档 —— 置信太低就整段拒答（默认关，`inject_reject_low=1` 才开）。
-    # 背景：假题维度要能量出「硬拒答」，光靠评分门槛是分不开的（见 bench 的 0.30 记录），
-    # 但把「第一条余弦低于 search.reject_sim」直接变成 count=0，就是个可解释的拒答动作。
-    # 代价实测（96 道、干净库）：假题拒 8/14，同时 4/82 真题的注入会变空 —— 那些题检索
-    # 仍然排得对（三道答案还在前两名），只是「注入」这一路不给内容。默认关，因为这是
-    # 产品行为的选择，不该由评测顺手改掉。
-    try:
-        _rej_low = int(store.db.policy().get("inject_reject_low", 0) or 0)
-    except Exception:
-        _rej_low = 0
-    if _rej_low > 0 and picked:
-        try:
-            _rthr = float(store.db.policy().get("search.reject_sim", 0.515) or 0.515)
-        except Exception:
-            _rthr = 0.515
-        _rtop = max((float(x.get("sim") or 0) for x in (res.get("results") or [])), default=0.0)
-        if _rthr > 0 and _rtop < _rthr:
-            out["low_conf_reject"] = round(_rtop, 3)
-            out["reason"] = "第一条不够像（余弦 %.3f < %.3f），按置信档拒答" % (_rtop, _rthr)
-            picked = []
+    total = _inject_profile_card(store, query, picked, total, out, wide, channel, cap_chars)
+    picked, total = _budget_fit(store, query, res, picked, total, out, cap_chars,
+                                 floor, _fallback, _rule_wide_on)
     out["items"] = picked
     out["count"] = len(picked)
     out["chars"] = total

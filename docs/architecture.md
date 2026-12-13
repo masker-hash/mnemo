@@ -132,6 +132,7 @@
 | `panel_ops.panel_agg()` | 260 行 | 5 个 `_panel_*` + 分派 | 线上库副本七组调用，graph 输出 65,611 字节逐字节相同 |
 | `write_ops.remember()` | 375 行 | 279 行 + `_remember_insert(ctx)` 143 行 | `golden_write.py` 12 用例归一化库状态逐字节一致 + 单测 23 + 冒烟 5/5 |
 | `search_tail._search_finalize()` | 556 行 | 约 45 行编排 + 7 个 `_tail_*`（最大 183 行） | `golden_search.py` 15 查询 / 72 条结果逐字节一致 + 单测 23 + 冒烟 11/11 |
+| `inject.build()` | 641 行 | 353 行编排 + `_pick_items` 112 / `_inject_profile_card` 116 / `_budget_fit` 92，状态装进 `PickState` | `golden_inject.py` 16 组 / 49 条注入逐字节一致（含 chars / skipped_* / reason）+ 另两套基准 + 单测 23 + 冒烟 11/11 |
 
 `remember()` 怎么拆的（0.6.38）：先把 A/B/C 段的产物收进 `WriteCtx`（内容、归一化文本、指纹、
 scope、kind、重要度、置信度、tags、实体、meta、时间戳、来源、link、defer_commit、策略快照、
@@ -144,8 +145,7 @@ tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的
 
 还刻意**没拆**的一处：
 
-- `inject.py build()` 641 行：它的问题不是"长"，而是"顺序 + 预算"耦合在一起，
-  错一次就是全线少注入。要动先得把"预算怎么花"写成表，再谈拆。
+- 已无。`inject.py build()` 641 行于 0.6.42 拆成三段（见上表最后一行），拆前按 6.6 表逐环节核对顺序，拆时只搬段不改先后。
 
 判断顺序永远是：**先有对拍手段，再动手**。这也是为什么 `stats` 和 `register_boot` 先做——
 它们一个是纯只读聚合、一个是纯装配，都能在几秒内证明"跑出来的东西一模一样"。
@@ -159,12 +159,23 @@ tokenize 只改裸 NAME，跳过 `row["content"]` 字符串键与 `foo(x=x)` 的
 切完先跑一个静态检查（每个 `_tail_*` 里"既不是形参、也没在方法内赋值"的名字；star import 的
 名字从 `storekit.__all__` 取）——第一次切时 `trace` 忘了进签名，15 个查询全 NameError，就是它抓出来的。
 
-## 6.6 注入预算表（拆 `inject.build` 之前先读这张表）
+## 6.6 注入预算表（改 `inject.build` 之前先读这张表）
 
-`inject.build` 641 行，是最后一个长函数。它的问题**不是长，是顺序 + 预算耦合**：
+`inject.build` 原 641 行，是最后一个长函数。它的问题**不是长，是顺序 + 预算耦合**：
 同一条记忆给不给，取决于前面几条已经吃掉多少字数、当时的 cap 是多少、门槛被降没降。
 所以拆它之前先把"钱怎么花"写成表——下表数字全部取自代码现状（`mnemo/inject.py`），
 任何一格改动都必须同时改代码与这张表，并跑 `golden_inject` 对拍。
+
+**0.6.42 已拆**（641 → 353 行编排 + 三个函数）。切法按阶段，不按行数：
+
+- `_pick_items(store, st)`：过门槛 → 规矩条救回 → 笔记配额 → 字数断层 → 单条封顶 → 总量截断 → 剔反思聚合。
+  状态装进 `PickState`（22 个字段，替代 26 个位置参数）；`picked/seen` 就地改，`total/skipped_*` 从 `st` 取回。
+- `_inject_profile_card(...)`：档案直查卡 + 笔记/自述两条旁路，返回新的 `total`。
+- `_budget_fit(...)`：预算回填 → 相对截尾 → fallback 只留一条 → 清临时字段 → 时间锚 → 置信拒答，返回 `(picked, total)`。
+
+搬的时候踩到两处、都不是"改逻辑"而是"边界没画全"：`NOTE_SCOPE/NOTE_CAP/NOTE_HIGH/NOTE_CAP_HIGH`
+原本是 build 内部常量，挑选段一搬出去就 NameError，已提到模块级；`_rule_rescue` 在 `PickState`
+里字段名带下划线，取回时写成了 `_st.rule_rescue`，同样马上被基准抓出来（AttributeError）。
 
 | 环节 | 来源 | 规则 |
 | --- | --- | --- |
