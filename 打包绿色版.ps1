@@ -381,13 +381,14 @@ rem 记下这次用的端口，"停止.bat"靠它找进程（别再去猜端口�
 start "记忆库服务 - 不要关这个窗口" /min cmd /c ""%PY%" scripts\run_local.py --host 127.0.0.1 --port %PORT% > "logs\server.log" 2>&1"
 
 set "OK="
-for /l %%i in (1,1,25) do (
-  if not defined OK (
-    timeout /t 1 /nobreak >nul
-    "%PY%" -c "import urllib.request;urllib.request.urlopen('http://127.0.0.1:%PORT%/health',timeout=1)" >nul 2>nul
-    if not errorlevel 1 set "OK=1"
-  )
-)
+rem 2026-12-14：这里原来是"timeout 1 秒 + 每轮新起一个 python 探一次，循环 25 次"。
+rem 实测服务自己 2.56 秒就起来了，但用户要走启动器就等 8~10 秒——
+rem 多出来的时间全在启动器里：每轮 python 冷启动 0.3 秒起步（首次还要被 Defender 扫一遍），
+rem 而且第一拍必然先白等 1 秒。现在改成"一个 python 进程里轮询"（scripts\wait_ready.py，
+rem 0.2 秒一拍），就绪就立刻开浏览器。wait_ready.py 还多一道判据：/health 必须回 schema，
+rem 免得 7788 被别的服务占着时被误判成"记忆库已就绪"。
+"%PY%" scripts\wait_ready.py --port %PORT% --timeout 30 --quiet >nul 2>nul
+if not errorlevel 1 set "OK=1"
 
 if defined OK (
   echo 启动成功，正在打开浏览器...

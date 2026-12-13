@@ -90,6 +90,18 @@ class LauncherTemplateTest(unittest.TestCase):
         self.assertIn("logs\\port.txt", self.start, "启动器只探 7788，换过端口后就会起重复实例")
         self.assertIn("RUNP", self.start)
 
+    # ---------- 就绪等待：一个进程轮询，别每轮起 python ----------
+    def test_wait_ready_uses_single_process(self):
+        """2026-12-14 实测：服务 2.56 秒就绪，走启动器却要 8~10 秒。
+        原因就是老循环每轮 `timeout /t 1` + 新起一个 python 探一次。
+        现在必须调 scripts\\wait_ready.py（一个进程里 0.2 秒一拍）。"""
+        self.assertIn("wait_ready.py", self.start, "就绪等待没走 wait_ready.py，又回到每轮起 python 的老写法")
+        self.assertNotRegex(
+            self.start,
+            r"for /l .*?(1,1,\d+)[\s\S]{0,300}?urlopen",
+            "启动器里还有'循环里每轮起 python 探健康'的老写法",
+        )
+
     # ---------- 使用说明：别写死"几秒"，别漏"不用装 Python" ----------
     def test_readme_promise_and_prereq(self):
         """2026-12-14 实测：全新目录第一次双击到 /health 通是 8.9 秒，说明里却写"等 5 秒"。
