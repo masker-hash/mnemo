@@ -363,3 +363,16 @@ TF-IDF 词表、词性、字向量一个都不用，29 MB）、`pip` / `setuptoo
 2. 事实抽取失败就永久丢（写路径上没有队列可捡）。新增 `profile_backlog` 待办表：
    抽失败记 memory id，后台每拍补抽 2 条，冷却期内整轮跳过，连败 3 次落定删除。
    `/health` 的 `profile_backlog` 是积压条数。
+**老记忆的 alias 回填**（`scripts/backfill_alias.py`）：写路径修好后只管新记忆，
+老库实测 2608 条 active 里只有 100 条有 alias。脚本按正文「问法：…」声明重建：
+
+```
+python scripts/backfill_alias.py           # 只报告
+python scripts/backfill_alias.py --apply   # 真写（先删后插，幂等）
+```
+
+线上跑完：153 条记忆、793 个问法；`mem_alias` 817 行 / 162 条 mid。
+**过滤是必须的**——`_declared_questions` 只要求「问法」后 14 字内有冒号，
+正文里随口提到的句子也会被切成长串散文（第一版没过滤就灌进去过
+`**Q58 从「完全查不到」升到第 8 名**` 这类），脚本用白名单（只留中文/字母/数字/空格/问号/短横线、2~24 字）再收一道。
+验收：拿一条声明问法当检索词，对应记忆排第一（3.24 分，第二名 0.95）。
