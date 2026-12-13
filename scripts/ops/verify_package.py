@@ -34,6 +34,10 @@ from pathlib import Path
 
 NEED = ["启动.bat", "runtime/python.exe", "mnemo/api.py", "mnemo/version.py", "使用说明.txt"]
 BAD_RE = re.compile(r"\.(bak|orig|log)$", re.I)
+# 2026-12-14：冒烟会在包里写 .env / data\mnemo.db / logs\server.log，收尾清理漏掉任何一个，
+# 就是把"开发者的令牌和测试记忆"打包发给别人。之前只断言了 .bak/.orig/.log，这三样没人管。
+# 只认**顶层**路径：包里有 opentelemetry/logs/ 这种第三方目录，用宽松的 /logs/ 会假红（实测抓到过）。
+PRIVATE_RE = re.compile(r"^(\.env|data/mnemo\.db|logs/.+)$|(^|/)\.env\.", re.I)
 
 
 def free_port() -> int:
@@ -67,6 +71,8 @@ def main(argv: list[str]) -> int:
         ck("关键条目 %s" % n, n in names)
     bad = [n for n in names if BAD_RE.search(n)]
     ck("无 *.bak/*.orig/*.log", not bad, "混进：%s" % ", ".join(bad[:5]))
+    priv = [n for n in names if PRIVATE_RE.search(n)]
+    ck("无 .env / 测试库 / 运行日志", not priv, "混进：%s" % ", ".join(priv[:3]))
 
     # 版本号：包名里的 0.6.xx 必须与 mnemo/version.py 一致
     m = re.search(r"mnemo-win64-(\d+\.\d+\.\d+)\.zip$", zp.name)
