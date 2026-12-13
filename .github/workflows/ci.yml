@@ -38,6 +38,13 @@ jobs:
       - name: 语法编译检查
         run: python -m compileall -q mnemo scripts
 
+      # 2026-12-14：CI 原来只做"编译 + 起服务冒烟"，scripts/test_*.py 那 34 个单测
+      # 一个都没跑——于是"CI 绿"根本不等于"单测过"，红了的测试只有本机知道。
+      # 这里接总入口 run_tests.ps1（判据是每个测试文件的退出码，不看 stdout 格式）。
+      # ubuntu runner 自带 pwsh；解释器用矩阵里那个 python。
+      - name: 单测全跑（scripts/test_*.py）
+        run: pwsh -NoProfile -File scripts/run_tests.ps1 -Python python -Quiet
+
       - name: 起服务并等健康
         run: |
           python -m mnemo.cli serve --host 127.0.0.1 --port 7788 > server.log 2>&1 &
@@ -105,6 +112,11 @@ jobs:
 
       - name: 语法编译检查
         run: python -m compileall -q mnemo scripts
+
+      # 2026-12-14：与 ubuntu 那档一样，把 34 个单测接进 CI（原来一个都没跑）。
+      - name: 单测全跑（scripts/test_*.py）
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/run_tests.ps1 -Python python -Quiet
 
       # 起服务、冒烟、导出一气呵成，**必须写在同一个 step 里**。
       # 2026-12-11 实测：GitHub Actions 在每个 step 收尾时会回收该 step 起的全部子进程，

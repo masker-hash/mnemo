@@ -58,7 +58,11 @@ def main(argv: list[str]) -> int:
 
     zf = zipfile.ZipFile(zp)
     names = zf.namelist()
-    ck("条目数合理（>3000）", len(names) > 3000, "实际 %d" % len(names))
+    # 2026-12-14：原来是死数字 `>3000`。去掉包内 mnemo\.git（388 个条目）后变成 2921，
+    # 于是一个"越瘦越好"的改动反而把验收判红了——这类断言该写"范围"，不该写当年那次的数字。
+    ck("条目数在合理区间（2500~4000）", 2500 < len(names) < 4000, "实际 %d" % len(names))
+    git_bad = [n for n in names if ".git/" in n or n.endswith("/.git") or n.startswith(".git/")]
+    ck("无 .git 仓库", not git_bad, "混进：%s" % ", ".join(git_bad[:3]))
     for n in NEED:
         ck("关键条目 %s" % n, n in names)
     bad = [n for n in names if BAD_RE.search(n)]

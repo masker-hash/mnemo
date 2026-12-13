@@ -208,6 +208,10 @@ foreach ($f in @("model_quantized.onnx", "tokenizer.json", "config.json")) {
 # 清 pycache / 测试残留
 Get-ChildItem $pkg -Recurse -Directory -Filter "__pycache__" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 Get-ChildItem $pkg -Recurse -File -Filter "*.pyc" -ErrorAction SilentlyContinue | Remove-Item -Force
+# 2026-12-14：包里居然带着 mnemo\.git（隐藏目录，388 个文件 / 3.6MB）。
+# 它是评测站那份子仓的历史，用户用不到；更要紧的是旧提交里还留着改造前的私有文案
+# （脱敏只改工作区文件，改不了 commit 里的东西）。必须带走，断言另有一道闸。
+Get-ChildItem $pkg -Recurse -Force -Directory -Filter ".git" -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 foreach ($junk in @("data", "logs", ".env", ".env.bak", "_o.log", "_e.log", "诊断报告.txt")) {
     $p = Join-Path $pkg $junk
     if (Test-Path $p) { Remove-Item $p -Recurse -Force }
@@ -659,13 +663,21 @@ if ($NoZip) {
     try {
         $bad = @($z.Entries | Where-Object { $_.FullName -match '\.(bak|orig|log)(-[^/\\]*)?$' } |
             ForEach-Object { $_.FullName })
+        # 2026-12-14：另一种"不该出厂的派生文件"——git 仓库。实测包里混着 mnemo\.git
+        # （388 个文件 / 3.6MB）：用户不需要，而且历史提交里还有改造前的私有文案
+        # （脱敏只改工作区，改不了旧 commit）。这条断言专门盯它。
+        $git = @($z.Entries | Where-Object { $_.FullName -match '(^|/|\\)\.git(/?|\\)(?!ignore)' } |
+            ForEach-Object { $_.FullName })
     } finally {
         $z.Dispose()
     }
     if ($bad) {
         throw ("包里混进了派生文件（备份/日志），不许发布：" + ($bad -join ", "))
     }
-    Say "  包内条目断言通过（无 .bak/.orig/.log 及其 -xxx 变体）"
+    if ($git) {
+        throw ("包里混进了 .git 仓库：" + (($git | Select-Object -First 5) -join ", ")) 
+    }
+    Say "  包内条目断言通过（无 .bak/.orig/.log 及其 -xxx 变体，无 .git）"
 
     # 2026-12-13（0.6.32）：第五把尺子——用包自己的 runtime 解压、起服务、写一条再搜回来。
     # 四把上线尺子量的是 NAS 容器（镜像里的代码），看不见"包里装了什么、能不能双击跑"。
