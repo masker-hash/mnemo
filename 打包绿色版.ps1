@@ -260,29 +260,44 @@ rem 2026-12-13（0.6.44）：原来在括号块里用 `netstat | findstr`，管�
 rem 每个端口都被当成"被占用"，于是永远兜底到 7788——恰好 7788 被占时就必然起不来。
 rem 改成先落一份 netstat 到临时文件，再逐端口 findstr（已实测）。
 
-rem 2026-12-14：先探一下 7788 上是不是已经有一份记忆库在跑。
+rem 2026-12-14：先看看是不是已经有一份记忆库在跑。
 rem 原来的顺序是"扫端口→7788 被占就换 7790 起第二个实例"，而第二个实例
 rem 指着同一个 data 目录，两个进程抢同一个 sqlite 文件——纯属自找麻烦。
-rem 已经在跑就直接开浏览器；探不通（被别的程序占着）才走换端口逻辑。
-"%PY%" -c "import urllib.request;b=urllib.request.urlopen('http://127.0.0.1:7788/health',timeout=2).read();raise SystemExit(0 if b'schema' in b else 1)" >nul 2>nul
-if not errorlevel 1 (
-  echo 检测到记忆库已经在这台机器上运行，直接打开页面...
-  start "" "http://127.0.0.1:7788/?token=%TK%"
-  echo.
-  echo   网页地址（复制到浏览器）：
-  echo   http://127.0.0.1:7788/?token=%TK%
-  echo.
-  echo   * 别重复开服务，同一个 data 目录被两个进程抢会出问题。
-  echo   * 想关掉服务，关那个叫"记忆库服务"的最小化窗口。
-  echo.
-  pause
-  exit /b 0
-)
+rem 而且不能只探 7788：上次因为 7788 被别人占着，服务可能在 7790 上，
+rem 所以先按 logs\port.txt 记下的端口探一次，再兜底探 7788。
+set "RUNPORT="
+if exist "logs\port.txt" set /p RUNPORT=<"logs\port.txt"
+set "RUNP="
+if defined RUNPORT "%PY%" -c "import urllib.request;b=urllib.request.urlopen('http://127.0.0.1:%RUNPORT%/health',timeout=2).read();raise SystemExit(0 if b'schema' in b else 1)" >nul 2>nul
+if defined RUNPORT if not errorlevel 1 set "RUNP=%RUNPORT%"
+if not defined RUNP "%PY%" -c "import urllib.request;b=urllib.request.urlopen('http://127.0.0.1:7788/health',timeout=2).read();raise SystemExit(0 if b'schema' in b else 1)" >nul 2>nul
+if not defined RUNP if not errorlevel 1 set "RUNP=7788"
+if not defined RUNP goto :ports
+
+echo 检测到记忆库已经在这台机器上运行（端口 %RUNP%），直接打开页面...
+start "" "http://127.0.0.1:%RUNP%/?token=%TK%"
+echo.
+echo   网页地址（复制到浏览器）：
+echo   http://127.0.0.1:%RUNP%/?token=%TK%
+echo.
+echo   * 别重复开服务，同一个 data 目录被两个进程抢会出问题。
+echo   * 想彻底停下来：双击本文件夹里的"停止.bat"。
+echo.
+pause
+exit /b 0
+
+:ports
+rem 2026-12-14：**只认"本地在监听"**。原来只找 `:7788 ` 这个字符串，结果我这台机器
+rem 只要跟 NAS 上的记忆库有一条 TIME_WAIT / ESTABLISHED 连接（形如
+rem `TCP 100.124.13.32:11979  100.73.165.12:7788  TIME_WAIT`），就以为本地 7788 被占了，
+rem 于是一路跳到 7794——服务其实完全能起在 7788。判据必须是"这一行带 LISTENING"。
+rem 括号块里不能用管道（老坑），所以先落文件、再两次 findstr。
 netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
 set "PORT="
 for %%P in (7788 7790 7792 7794 7796 7798) do (
   if not defined PORT (
-    findstr /C:":%%P " "%TEMP%\mnemo-net.txt" >nul 2>nul
+    findstr /C:":%%P " "%TEMP%\mnemo-net.txt" > "%TEMP%\mnemo-p.txt" 2>&1
+    findstr /C:"LISTENING" "%TEMP%\mnemo-p.txt" >nul 2>nul
     if errorlevel 1 set "PORT=%%P"
   )
 )
@@ -297,6 +312,13 @@ if not defined PORT (
   echo        手动起：runtime\python.exe scripts\run_local.py --port 7800
   echo.
 )
+rem 2026-12-14：换了端口却不说一声，用户看到地址是 7790 会以为哪里出错。
+rem 这里明确告诉他是 7788 被别人占着，现在用的是哪个。
+if defined ALLBUSY goto :noswap
+if "%PORT%"=="7788" goto :noswap
+echo [注意] 7788 被别的程序占着，这次改用 %PORT%（下面地址里的端口就是这个）。
+echo.
+:noswap
 
 echo [2/2] 正在启动，等它就绪（最多约 30 秒，第一次会慢一点）...
 echo.
@@ -305,6 +327,8 @@ rem 2026-12-14：原来直接 start python，服务的报错只进了那个最�
 rem 用户看不到、诊断报告里"日志尾"永远是空的。改成把输出落到 logs\server.log，
 rem 起不来时报告里就有真话可说。
 if not exist "logs" mkdir "logs"
+rem 记下这次用的端口，"停止.bat"靠它找进程（别再去猜端口）。
+> "logs\port.txt" echo %PORT%
 start "记忆库服务 - 不要关这个窗口" /min cmd /c ""%PY%" scripts\run_local.py --host 127.0.0.1 --port %PORT% > "logs\server.log" 2>&1"
 
 set "OK="
@@ -328,6 +352,7 @@ echo   网页地址（复制到浏览器）：
 echo   http://127.0.0.1:%PORT%/?token=%TK%
 echo.
 echo   * 这个黑窗口可以最小化，不要关。关了就停止服务了。
+echo   * 想彻底停下来：双击本文件夹里的"停止.bat"。
 echo   * 下次再用，还是双击本文件。
 echo   * 你的数据都存在本文件夹的 data 目录里，备份就复制这个文件夹。
 echo.
@@ -348,9 +373,15 @@ exit /b 0
   rem 2026-12-13（0.6.44）：这里原先是 netstat -ano ^| findstr，在括号块里管道会失效，
   rem 实测打印出来的是 netstat 的帮助文本，最关键的一段等于空的（端口全占的场景正好需要它）。
   rem 改成先落文件再 findstr，已实测能列出 LISTENING 行。
+  rem 2026-12-14：上一版把 TIME_WAIT / CLOSE_WAIT 也一起贴了，二十几行噪音把真正的
+  rem LISTENING 埋掉了。只留 LISTENING（那才是"端口被占"的证据），两次落文件避开管道。
   netstat -ano > "%TEMP%\mnemo-net.txt" 2>&1
-  findstr /C:":7788 " /C:":7790 " /C:":7792 " /C:":7794 " /C:":7796 " /C:":7798 " "%TEMP%\mnemo-net.txt"
+  findstr /C:":7788 " /C:":7790 " /C:":7792 " /C:":7794 " /C:":7796 " /C:":7798 " "%TEMP%\mnemo-net.txt" > "%TEMP%\mnemo-net6.txt" 2>&1
+  findstr /C:"LISTENING" "%TEMP%\mnemo-net6.txt"
+  if errorlevel 1 echo 这六个端口没有 LISTENING，不是被别人占着，请看下面的启动日志
   echo.
+  rem 2026-12-14：这段是 cmd 的括号块，( ) 只用来分组。里面的 echo 千万别带半角括号，
+  rem 实测 `echo (…)` 的右括号会提前关掉整个块——报告只落了半截，头部全跑屏幕上去了。
   echo --- 文件检查 ---
   if exist "%PY%" (echo python.exe 存在) else (echo python.exe 缺失！)
   if exist "models\model_quantized.onnx" (echo 模型存在) else (echo 模型缺失)
@@ -389,6 +420,55 @@ pause
 exit /b 1
 '@
 
+$stop = @'
+@echo off
+chcp 936 >nul
+title 记忆库 - 停止
+cd /d "%~dp0"
+
+echo ==========================================
+echo    记忆库 - 停止服务
+echo ==========================================
+echo.
+
+rem 2026-12-14：以前想停只能去任务栏找那个最小化的黑窗口，不好找。
+rem 这里读启动时写下的端口，只停"那个端口上、且是 python.exe"的进程。
+set "PORT="
+if exist "logs\port.txt" set /p PORT=<"logs\port.txt"
+if not defined PORT set "PORT=7788"
+
+set "PIDX="
+for /f "tokens=5" %%A in ('netstat -ano ^| findstr /C:":%PORT% " ^| findstr /C:"LISTENING"') do set "PIDX=%%A"
+
+if not defined PIDX (
+  echo 没有找到在 %PORT% 上跑的记忆库，可能已经停了。
+  echo.
+  pause
+  exit /b 0
+)
+
+rem 安全线：端口对上了，还要求映像名是 python.exe，才动手杀。
+tasklist /FI "PID eq %PIDX%" /FI "IMAGENAME eq python.exe" | findstr /C:"python.exe" >nul
+if errorlevel 1 (
+  echo %PORT% 端口上的进程（PID %PIDX%）不是 python.exe，为安全起见不动它。
+  echo 请手动关掉标题是"记忆库服务"的那个最小化窗口。
+  echo.
+  pause
+  exit /b 1
+)
+
+taskkill /PID %PIDX% /F >nul 2>nul
+if errorlevel 1 (
+  echo 停止失败（可能需要管理员权限）。请手动关掉"记忆库服务"那个窗口。
+) else (
+  echo 已停止：端口 %PORT%，进程 %PIDX%。
+  echo.
+  echo 数据都还在本文件夹的 data 目录里，下次双击"启动.bat"接着用。
+)
+echo.
+pause
+'@
+
 $readme = @'
 记忆库 · 写给第一次用的人
 ================================
@@ -401,7 +481,11 @@ $readme = @'
   1. 双击"启动.bat"
   2. 等 5 秒，浏览器会自己打开一个页面
   3. 页面没自动打开，就把黑窗口里那行"网页地址"复制到浏览器
-  4. 用完想关：黑窗口最小化就行，别关。要彻底停止，关电脑即可。
+  4. 用完想关：双击"停止.bat"（或关掉那个叫"记忆库服务"的最小化窗口）
+     ——只是最小化黑窗口的话，服务还在跑，下次双击不会再起一份，直接开页面
+
+【换端口】
+  7788 被别的程序占着时，会自动改用 7790 / 7792 …，黑窗口里会写明这次用的是哪个端口。
 
 【第一次可能遇到】
   * 出现蓝色"Windows 保护了你的电脑"：点"更多信息"→"仍要运行"
@@ -424,6 +508,7 @@ $readme = @'
 
 # bat 必须 GBK + CRLF（cmd 的中文环境），说明文件同样
 [System.IO.File]::WriteAllText((Join-Path $pkg "启动.bat"), ($bat -replace "`r?`n", "`r`n"), [System.Text.Encoding]::GetEncoding(936))
+[System.IO.File]::WriteAllText((Join-Path $pkg "停止.bat"), ($stop -replace "`r?`n", "`r`n"), [System.Text.Encoding]::GetEncoding(936))
 [System.IO.File]::WriteAllText((Join-Path $pkg "使用说明.txt"), ($readme -replace "`r?`n", "`r`n"), [System.Text.Encoding]::GetEncoding(936))
 
 # 版本标记：让用户和支持者都能对上是哪一版
