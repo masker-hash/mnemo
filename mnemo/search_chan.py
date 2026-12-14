@@ -10,11 +10,23 @@ from __future__ import annotations
 
 import json  # noqa: F401
 import re  # noqa: F401
+import threading
 import time  # noqa: F401
 from typing import Any  # noqa: F401
 
 from .storekit import *  # noqa: F401,F403
 from .storekit import RULE_INTENT_Q_RE  # noqa: F401
+
+
+# alias 通道的累计计数（进程级，重启清零）。只为观察通道有没有真在干活，
+# 不参与任何评分——放在模块级是为了 /health 能直接读，不用再进 store。
+_ALIAS_LOCK = threading.Lock()
+_ALIAS_STATS = {"calls": 0, "hit": 0, "hard": 0, "soft": 0, "max_score": 0}
+
+
+def alias_stats() -> dict[str, int]:
+    with _ALIAS_LOCK:
+        return dict(_ALIAS_STATS)
 
 
 class ChanMixin:
@@ -91,6 +103,13 @@ class ChanMixin:
             self._alias_cache = cache
         from .alias import best
         hits = best(q, cache[1], cov=cov, cap=min(int(limit or 150), 40))
+        # 计数放在 return 之前：calls 要能看见"查了但没人答得上"的空转，
+        # 只有命中才 +1 的话，覆盖率永远显示 100%，全是假象。
+        with _ALIAS_LOCK:
+            _ALIAS_STATS["calls"] += 1
+            if hits:
+                _ALIAS_STATS["hit"] += 1
+                _ALIAS_STATS["max_score"] = max(_ALIAS_STATS["max_score"], max(s for _, s in hits))
         if not hits:
             return {}
         # 分两档给：
@@ -101,6 +120,13 @@ class ChanMixin:
         # 而「我身体有什么毛病」这种一字不差的声明，是库自己在说"就问这句"。
         hard = [mid for mid, s in hits if s >= 2]
         soft = [mid for mid, s in hits if s < 2]
+        # 2026-12-14（0.6.73）：alias 通道到底有没有用，一直只能靠抽测猜。这里累计计数，
+        # /health 的 alias_channel 直接读——hard 进过结果没有、soft 只是投票，一眼可见。
+        with _ALIAS_LOCK:
+            if hard:
+                _ALIAS_STATS["hard"] += 1
+            if soft:
+                _ALIAS_STATS["soft"] += 1
         out = {}
         if hard:
             out["alias"] = hard[:limit]

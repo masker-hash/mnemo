@@ -25,6 +25,7 @@ from fastapi import Depends
 from . import ratelimit as _rl
 from . import profile_backlog as _bl
 from . import llmfallback as _lf
+from .search_chan import alias_stats as _alias_stats
 
 log = logging.getLogger("mnemo.api_health")
 
@@ -102,6 +103,9 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             "profile_rows": _HEALTH_CACHE["profile_rows"],
             # 检索体检：本次启动以来的调用数、忙拒数、慢调用数与耗时分位（毫秒）
             "search": _lat_snapshot(),
+            # alias 通道累计（0.6.73）：calls/hit/hard/soft/max_score。
+            # hard 涨得动＝真有一字不差或整段包含的问法在命中；一直 0 就是白建表。
+            "alias_channel": _alias_stats(),
             # 事实抽取体检：ok/zero/fail 计数与最后一次成功/失败时间。
             # 这条管线曾静默停摆 8 天（开关被切 shadow + 超时全失败），扫一眼这里就能发现。
             "profile_extract": _profile.extract_stats(),
