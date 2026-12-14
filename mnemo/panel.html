@@ -438,7 +438,7 @@ body.dark .st-val{color:#b7c0d4}
   <section class="view" id="view-selftest">
     <div class="st-hero">
       <h2>自检：这台机器到底跑得怎么样？</h2>
-      <p>12 项检查，约 20 秒。结果用来判断"要不要修、修哪里"，<b>不会带走你的记忆内容</b>。
+      <p>13 项检查，约 20 秒。结果用来判断"要不要修、修哪里"，<b>不会带走你的记忆内容</b>。
          自检只做只读查询，唯一会写库的一步是"写一条测试记录再立刻删掉"，界面上会写清楚。</p>
       <button class="bigbtn" id="btnSelftest">开始自检</button>
       <button class="bigbtn ghostbig" id="btnReport" style="display:none">上传到 GitHub（可选）</button>
@@ -1450,6 +1450,10 @@ const ST_TESTS = [
   {id:"t10", name:"面板可用",    purpose:"面板是唯一图形入口，它 500 就等于产品不存在", cant:"能打开不等于好用"},
   {id:"t11", name:"冒烟五连",    purpose:"给“装好没装好”一个最短判据", cant:"只证明通路通了"},
   {id:"t12", name:"准确率",      purpose:"把“记得准不准”变成可比较的数", cant:"要自带题库，面板不内置"},
+  /* 2026-12-14（0.6.79 后补）：/health 早就给了 dedupe 分档、同 scope 灰区、判官判决/处置和
+     问法通道的计数，面板一直没显示——等于这些数白记。这里只做「读出来 + 一眼看出异常」，
+     不做调参入口（改阈值仍然走 /v1/policy）。 */
+  {id:"t13", name:"写入卫生",    purpose:"看重复条目是从哪一档长出来的、判官在灰区到底回什么", cant:"只覆盖本进程生命周期，重启归零"},
 ];
 
 const stState = {running:false, items:{}, order:[], num:{}, ran:false, sys:null, size:null};
@@ -1498,7 +1502,7 @@ async function stRun(){
     if (!stState.order.includes(id)) stState.order.push(id);
     stRender();
     document.getElementById("stSummary").textContent =
-      `（已跑 ${stState.order.length}/12）`;
+      `（已跑 ${stState.order.length}/13）`;
   };
 
   /* -------- t1 存活 ------------- */
@@ -1517,9 +1521,26 @@ async function stRun(){
         + (hp95 > 800 ? " ⚠ 偏高，下面「谁在拖」能看到端名" : "")
       : "";
     put("t1", health.ok ? "ok" : "bad",
-      `ok=${health.ok} · 向量后端=${health.vector_backend||"—"} · 模型=${health.embed||"—"}${health.embed_quality?"（"+health.embed_quality+"）":""}`
+      `ok=${health.ok} · 版本=${health.version||"—"} · 向量后端=${health.vector_backend||"—"} · 模型=${health.embed||"—"}${health.embed_quality?"（"+health.embed_quality+"）":""}`
       + latTxt
       + (degraded ? ` · 注意：没用 sqlite-vec，会退化成全表扫描，延迟会翻几倍` : ""));
+
+    /* t13 写入卫生：这几个数决定「去重阈值调不调」，之前只在 /health 里躺着。
+       序号小 → 判官判决/处置两组分号隔开，一眼能看出 complement 多还是 duplicate 多。 */
+    {
+      const d = health.dedupe || {};
+      const jv = d.judge_verdicts || {}, ja = d.judge_actions || {};
+      const kv = o=>Object.keys(o).length ? Object.keys(o).map(k=>`${k}×${o[k]}`).join(" ") : "—";
+      const ac = health.alias_channel || {};
+      const timeout = (jv.timeout || 0) + (jv.error || 0);
+      const val = `写入 ${d.writes||0} 次 · 指纹重复 ${d.exact||0} · 近重复合并 ${d.near||0}`
+        + (d.near_blocked ? `（被守卫拦 ${d.near_blocked}）` : "")
+        + ` · 灰区判官 ${d.judge||0} · 擦边 ${d.edge||0}`
+        + ` · 同 scope 灰区 ${d.same_zone||0}（判官看了 ${d.same_judge||0}）`
+        + `｜判官判决：${kv(jv)}｜处置：${kv(ja)}`
+        + `｜问法通道：命中 ${ac.hit||0}/${ac.calls||0}${ac.max_score?`（最高 ${ac.max_score} 分）`:""}`;
+      put("t13", timeout ? "bad" : "ok", val + (timeout ? ` ⚠ 判官没答上来 ${timeout} 次，先修可用性再谈阈值` : ""));
+    }
     stState.num.health = {
       ok: !!health.ok, vector_backend: health.vector_backend||"",
       embed: health.embed||"", embed_quality: health.embed_quality||"",
