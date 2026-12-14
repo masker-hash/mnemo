@@ -114,7 +114,8 @@ def review(store, query: str, results, policy: dict | None = None) -> dict | Non
         timeout_ms = 6000
     try:
         # 2026-12-14：走 llmfallback（429/503 同轮换候选；冷却期内不打网络）
-        body = llm_post(s, payload, timeout=max(0.3, timeout_ms / 1000.0))
+        body = llm_post(s, payload, timeout=max(0.3, timeout_ms / 1000.0),
+                        budget=max(0.5, timeout_ms / 1000.0))
         text = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
         m = re.search(r"\{.*?\}", text, re.S)
         v = str((json.loads(m.group(0)) if m else {}).get("verdict", "")).strip().lower()

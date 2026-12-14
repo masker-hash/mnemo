@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import time
 import types
 import unittest
 import urllib.error
@@ -143,6 +144,7 @@ class FallbackTest(unittest.TestCase):
         self.orig = extract_v2.urllib.request.urlopen
         self.lf._CACHE.clear()
         self.lf.reset_preference()
+        self.lf.reset_demotion()
         self.tmp = Path(tempfile.mkdtemp(prefix="mnemo-fb-"))
         self.calls = []
 
@@ -150,6 +152,7 @@ class FallbackTest(unittest.TestCase):
         self.ev.urllib.request.urlopen = self.orig
         self.lf._CACHE.clear()
         self.lf.reset_preference()
+        self.lf.reset_demotion()
         rl.reset()
 
     def _settings(self, fallbacks=None):
@@ -247,6 +250,65 @@ class FallbackTest(unittest.TestCase):
             self.ev._llm(settings, "p", "t")
         # 全候选超时 → 抛给 _llm 的既有"非限流错误重试一次"，所以两轮各打两次
         self.assertEqual(self.calls, ["primary", "group/never-stuck"] * 2)
+
+    def test_two_timeouts_demote_primary(self):
+        """连续两次传输失败就把主模型沉到最后：别再每次调用都白等一个超时。"""
+        import json as _json
+        import socket as _s
+
+        class _Resp:
+            def read(self):
+                return _json.dumps({"choices": [{"message": {"content": "[]"}}]}).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _fake(req, timeout=None):
+            model = _json.loads(req.data.decode("utf-8"))["model"]
+            self.calls.append(model)
+            if model == "primary":
+                raise _s.timeout("timed out")
+            return _Resp()
+
+        self.ev.urllib.request.urlopen = _fake
+        settings = self._settings(["group/never-stuck"])
+        self.ev._llm(settings, "p", "t")          # 第 1 次：primary 超时 → 候选
+        self.lf.reset_preference()                # 只留"挨罚"记忆，排除粘性干扰
+        self.ev._llm(settings, "p", "t")          # 第 2 次：primary 再次超时
+        self.assertEqual(self.lf.demoted_models(), ["primary"], "两次超时后没沉底")
+        self.lf.reset_preference()
+        self.calls.clear()
+        self.ev._llm(settings, "p", "t")          # 第 3 次：应直接先打候选
+        self.assertEqual(self.calls, ["group/never-stuck"], "沉底后还在先打主模型")
+
+    def test_success_clears_demotion(self):
+        self.lf._DEMOTE["primary"] = {"n": 5, "until": 60 + time.time()}
+        self.assertEqual(self.lf.demoted_models(), ["primary"])
+        self.lf._note_ok("primary")
+        self.assertEqual(self.lf.demoted_models(), [], "成功一次没清掉惩罚")
+
+    def test_budget_caps_total_wait(self):
+        """整轮预算到点就不打下一个候选：两轮各 6 秒的陪等比拿不到判决更伤。"""
+        import json as _json
+        import socket as _s
+
+        def _fake(req, timeout=None):
+            self.calls.append(_json.loads(req.data.decode("utf-8"))["model"])
+            self.assertLessEqual(timeout, 0.6, "每次超时没有按剩余预算收紧")
+            time.sleep(0.6)
+            raise _s.timeout("timed out")
+
+        self.ev.urllib.request.urlopen = _fake
+        settings = self._settings(["group/never-stuck"])
+        t0 = time.time()
+        with self.assertRaises(_s.timeout):
+            self.lf.post(settings, {"model": "primary", "messages": []},
+                         timeout=0.6, budget=0.6)
+        self.assertEqual(self.calls, ["primary"], "预算用完了还在打候选")
+        self.assertLess(time.time() - t0, 1.6)
 
     def test_fallback_is_sticky_for_a_while(self):
         """降级成功一次之后就记着它：别每次调用都先撞正在限流的主模型。"""
@@ -356,3 +418,4 @@ class CallSiteRoutingTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+

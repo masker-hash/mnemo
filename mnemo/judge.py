@@ -172,7 +172,9 @@ def llm_verdict(settings, old_text: str, new_text: str, policy: dict[str, Any] |
         timeout_ms = int(settings.judge_timeout_ms)
     timeout = max(0.3, timeout_ms / 1000.0)
     try:
-        body = llm_post(settings, payload, timeout=timeout)
+        # budget 与 timeout 同值：判官整轮最多等一次超时的时间。线上实测主模型与候选
+        # 会同时被网关拖慢，两轮各 6 秒 = 一次写白等 12 秒，比拿不到判决更伤。
+        body = llm_post(settings, payload, timeout=timeout, budget=timeout)
         text = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
         m = re.search(r"\{.*\}", text, re.S)
         obj = json.loads(m.group(0)) if m else {}

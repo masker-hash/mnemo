@@ -39,6 +39,39 @@ _CACHE: dict[str, tuple[float, list[str]]] = {}
 _PREFER = {"model": "", "until": 0.0}
 PREFER_SEC = 600.0
 
+# 2026-12-14：主模型"慢到不可用"和限流一样要躲。线上实测同一条极简提示词
+# 33.6 秒、40 秒超时，甚至 finish=length 但 content 为空；而候选 2.7~3.5 秒正常。
+# 连续两次传输层失败（超时/连不上）就把它沉到候选末尾几分钟：否则每次调用都先白等
+# 一个超时（判官 6 秒、抽取 30 秒），产能全耗在等待上。成功一次立刻恢复。
+_DEMOTE: dict[str, dict] = {}
+DEMOTE_AFTER = 2
+# 2026-12-14 实测：同一个网关上的两个模型在几分钟内会来回换"谁卡"——
+# 08:18 主模型 3.0 秒正常、候选 30 秒超时；08:12 恰好相反。所以惩罚窗口取 3 分钟，
+# 太长（10 分钟）会在模型已经恢复后仍把它排到最后。
+DEMOTE_SEC = 180.0
+
+
+def demoted_models() -> list[str]:
+    now = time.time()
+    return [m for m, st in _DEMOTE.items() if st.get("until", 0.0) > now]
+
+
+def reset_demotion() -> None:
+    _DEMOTE.clear()
+
+
+def _note_transport_fail(model: str) -> None:
+    st = _DEMOTE.setdefault(model, {"n": 0, "until": 0.0})
+    st["n"] = int(st.get("n") or 0) + 1
+    if st["n"] >= DEMOTE_AFTER:
+        st["until"] = time.time() + DEMOTE_SEC
+        log.warning("llm %s 连续 %d 次传输失败，%d 分钟内排到最后", model, st["n"],
+                    int(DEMOTE_SEC // 60))
+
+
+def _note_ok(model: str) -> None:
+    _DEMOTE.pop(model, None)
+
 
 def preferred_model() -> str:
     if _PREFER["model"] and _PREFER["until"] > time.time():
@@ -50,8 +83,11 @@ def _ordered(primary: str, models: list[str]) -> list[str]:
     out = [primary] + [m for m in models if m != primary]
     pref = preferred_model()
     if pref and pref in out:
-        return [pref] + [m for m in out if m != pref]
-    return out
+        out = [pref] + [m for m in out if m != pref]
+    now = time.time()
+    ok = [m for m in out if _DEMOTE.get(m, {}).get("until", 0.0) <= now]
+    slow = [m for m in out if _DEMOTE.get(m, {}).get("until", 0.0) > now]
+    return ok + slow
 
 
 def reset_preference() -> None:
@@ -106,8 +142,14 @@ def fallback_models(settings) -> list[str]:
     return models
 
 
-def post(settings, payload: dict, timeout: float = 90.0) -> dict:
-    """发一次 chat/completions，返回解析后的 JSON。失败按语义抛异常。"""
+def post(settings, payload: dict, timeout: float = 90.0,
+         budget: float | None = None) -> dict:
+    """发一次 chat/completions，返回解析后的 JSON。失败按语义抛异常。
+
+    `timeout` 是**单个候选**的超时；`budget` 是**整轮**（所有候选加起来）的预算。
+    线上实测网关会把主模型和候选同时拖慢（判官 6 秒档两轮都超时 → 一次写要等 12 秒），
+    写路径上这种"陪等"比拿不到判决更伤，所以调用方可以给总预算，到点就停。
+    """
     url = (getattr(settings, "llm_url", "") or "").rstrip("/")
     primary = str((payload or {}).get("model") or getattr(settings, "llm_model", "") or "")
     if not url or not primary:
@@ -115,9 +157,18 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
     guard()
     models = _ordered(primary, fallback_models(settings))
     key = getattr(settings, "llm_key", "") or ""
+    deadline = (time.time() + budget) if budget else 0.0
     last: Exception | None = None
     last_wait = DEFAULT_WAIT
     for i, model in enumerate(models):
+        wait_for = timeout
+        if deadline:
+            left = deadline - time.time()
+            if left <= 0.4:
+                if last is not None:
+                    raise last
+                raise RateLimited("候选还没打就没了预算")
+            wait_for = min(timeout, left)
         body = dict(payload)
         body["model"] = model
         req = urllib.request.Request(
@@ -128,9 +179,10 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urllib.request.urlopen(req, timeout=wait_for) as resp:
                 data = json.loads(resp.read().decode("utf-8", "replace"))
             _remember(model, primary)
+            _note_ok(model)
             return data
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 503):
@@ -148,14 +200,16 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
             # 2026-12-14：超时也算"这个模型现在不好使"。线上实测主模型判官一次要 24.6 秒，
             # 而候选 group/never-stuck 1.3 秒就回；旧逻辑超时直接抛，等于短超时形同虚设。
             last = exc
+            _note_transport_fail(model)
             if i + 1 < len(models):
                 log.info("llm %s 超时（%.0f 秒），改试 %s（当前偏好=%s）",
-                         model, timeout, models[i + 1], preferred_model() or "-")
+                         model, wait_for, models[i + 1], preferred_model() or "-")
                 continue
             raise
         except urllib.error.URLError as exc:
             # 连不上/连接被重置同属链路故障，换候选再试一次（真·配置错会在下一个候选上复现）
             last = exc
+            _note_transport_fail(model)
             if i + 1 < len(models):
                 log.info("llm %s 连接异常（%s），改试 %s", model, getattr(exc, "reason", exc),
                          models[i + 1])
