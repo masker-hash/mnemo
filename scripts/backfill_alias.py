@@ -25,29 +25,7 @@ from mnemo.config import Settings      # noqa: E402
 from mnemo.questions import _declared_questions  # noqa: E402
 
 
-_BAD_CHARS = "。！？：；（）【】〈〉《》\n\t…、“”‘’「」『』*()[]{}<>\"',、/\\|#&%$@+=_"
-_ALLOW = set("？? -")
-
-
-def _plausible(phrase: str) -> bool:
-    """问法要像"一句能问出口的话"，不能是正文切片。
-
-    线上第一次回填就踩到：`_declared_questions` 只要求「问法」后 14 字内有冒号，
-    于是正文里"…这几条问法逐条调 score(phrase…"这种句子也被切出长串散文当问法
-    （`等于这些条一律捞不到。补到 74 个（加 nas`、`**Q58 从…**`、`875 条问法逐条调 score(phrase`）。
-    这类片段永远对不上用户的问句，但会占满 alias 通道的 hard 档（有分数下限）。
-
-    所以回填另收一道白名单：只留 中文/字母/数字/空格/问号/短横线，
-    长度 2~24。同一 mid 先删后插，带过滤重跑一次就能把上次灌进去的散文切片清掉。
-    """
-    s = (phrase or "").strip()
-    if not (2 <= len(s) <= 24):
-        return False
-    for ch in s:
-        if ch.isalnum() or ch in _ALLOW:
-            continue
-        return False
-    return True
+from mnemo.alias import plausible_phrase as _plausible   # 与写入路径共用一把尺子
 
 
 def run(db, apply: bool = False) -> dict:
@@ -75,10 +53,19 @@ def run(db, apply: bool = False) -> dict:
         except Exception as exc:  # noqa: BLE001
             print("skip %s: %s" % (mid, exc))
     if apply:
+        # 扫描只覆盖活着的记忆。已删除/归档态的 mid 名下还压着上一版不过滤时灌进去的
+        # 散文切片，它们永远不会被上面的循环碰到，所以最后统一扫一遍全表按尺子清掉。
         try:
+            pruned = 0
+            for row in db.q("SELECT mid, phrase FROM mem_alias"):
+                if not _plausible(str(row["phrase"] or "")):
+                    db.execute("DELETE FROM mem_alias WHERE mid=? AND phrase=?",
+                               (row["mid"], row["phrase"]))
+                    pruned += 1
+            res["pruned"] = pruned
             db.commit()
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            print("prune failed: %s" % exc)
     return res
 
 
@@ -100,3 +87,4 @@ def main(argv=None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

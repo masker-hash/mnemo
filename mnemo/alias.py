@@ -129,3 +129,27 @@ def best(q: str, rows: list[tuple[str, str]], cov: float = 0.75, cap: int = 40) 
     out = sorted(top.items(), key=lambda x: (-x[1],))
     ids = [m for m, _ in out]
     return [(m, top[m]) for m in ids[:cap]]
+
+
+# ---------------------------------------------------------------- 问法合法性（2026-12-14）
+# 写入路径和回填脚本都要用这一把尺子。原来只有 scripts/backfill_alias.py 里有过滤，
+# 写入路径直接把 `_declared_questions` 的结果灌进 mem_alias —— 于是「**Q58 从…**」
+# 「875 条问法逐条调 score(phrase」这类正文切片天天在新增。这类片段永远对不上用户的问句，
+# 却会占满 alias 通道的 hard 档（那一档有分数下限，等于把错误记忆顶到第一）。
+_BAD_CHARS = "。！？：；（）【】〈〉《》\n\t…、“”‘’「」『』*()[]{}<>\"',、/\\|#&%$@+=_"
+_ALLOW_EXTRA = set("？? -")
+
+
+def plausible_phrase(phrase: str) -> bool:
+    """问法要像"一句能问出口的话"，不能是正文切片。"""
+    s = (phrase or "").strip()
+    if not (2 <= len(s) <= 24):
+        return False
+    for ch in s:
+        if ch in _ALLOW_EXTRA:
+            continue
+        if ch in _BAD_CHARS:
+            return False
+        if not ("\u4e00" <= ch <= "\u9fa5") and not (ch.isascii() and (ch.isalnum() or ch == " ")):
+            return False
+    return True

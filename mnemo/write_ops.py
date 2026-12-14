@@ -1389,7 +1389,13 @@ class WriteMixin:
                                      r["tags"], r["entities"])
                 # 2026-12-13（0.6.61）：自己声明的问法同时落 mem_alias 表，给 alias 通道用。
                 # fts 那份是给 trigram 切词查的，这份是给「拿原句直接比」用的，两回事。
-                aliases = _declared_questions(r["content"] or "")
+                # 2026-12-14：落表前必须过 plausible_phrase。原来这里不过滤，正文切片
+                # （「**Q58 从…**」「875 条问法逐条调 score(phrase」）会直接进 hard 档，
+                # 那一档有分数下限——脏问法等于把无关记忆顶到第一。回填脚本早就过滤了，
+                # 写入路径漏了，所以每天还在新增。
+                from .alias import plausible_phrase
+                aliases = [p for p in _declared_questions(r["content"] or "")
+                           if plausible_phrase(p)]
         except Exception as exc:                     # 生成失败不影响索引本身
             log.warning("questions build failed: %s", exc)
         try:

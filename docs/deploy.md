@@ -496,3 +496,39 @@ python scripts/bench_models.py --json                       # 机读
 
 端到端验收（当日）：写一条含"70.8 MB / 版本 6de5441"的记忆 → 12 秒内 `profile` 表出现
 `mnemo 绿色包 / 内存 / 70.8 MB` 与 `mnemo 绿色包 / 版本 / 6de5441` 两行，`source_kind=extract`。
+
+## alias 脏问法治理（2026-12-14）
+
+症状：`mem_alias` 涨到 817 行，按白名单有 127 行是正文切片——`Q58 从「完全查不到」升到第 8 名`、
+`昵称「面具」。 mjs 第19行`、`875 条问法逐条调 score(phrase`。这些片段永远对不上用户问句，
+却会占满 alias 通道的 hard 档（那一档有分数下限），等于把无关记忆顶到第一位。
+
+根因：`write_ops._index_questions` 把 `_declared_questions()` 的结果直接 `INSERT OR IGNORE`
+进 `mem_alias`，落表前没有任何过滤；而 `scripts/backfill_alias.py` 早就有 `_plausible`。
+两处各拿一把尺子，于是写入路径天天在造新脏行。
+
+改法：
+
+1. `mnemo/alias.py` 新增 `plausible_phrase(phrase)` 作唯一尺子（2~24 字，只允许中文、ASCII
+   字母数字、空格、问号、短横线）。写入路径与回填脚本都 import 它。
+2. `mnemo/write_ops.py` 的 `_index_questions`：`aliases = [p for p in _declared_questions(...)
+   if plausible_phrase(p)]`。
+3. `scripts/backfill_alias.py` 删掉本地 `_BAD_CHARS/_ALLOW/_plausible`，改导入共享函数；
+   末尾加全表 prune：扫描只覆盖 `state!='deleted'` 的记忆，已删除记忆名下残留的脏行不会被
+   循环碰到，只能靠这一遍按尺子清掉（单测 `死记忆名下的脏行被全表 prune 清掉` 守着）。
+
+线上动作（`docker cp` 三个文件 → `docker restart mnemo` → 容器内跑回填）：
+
+```
+docker exec -e PYTHONPATH=/app mnemo python /tmp/backfill_alias.py --apply
+扫描 4770 条，有声明问法 153 条，共 793 个问法
+已重建 153 条 alias
+```
+
+结果：`mem_alias` 817 → **810 行 / 158 mid / orphan 0 / 白名单外 0 行**。
+
+端到端验收：`POST /v1/write` 写一条正文里故意夹两个切片的记忆，回查该 mid 只有一条
+alias `alias 脏词过滤器怎么验收？`，两条切片都被丢掉；验收记忆随后置 `state='deleted'`
+并清掉它自己的 alias（alias 回到 810）。
+
+提交：`c3a9e2b`（尺子共享 + 写入过滤）、`46ca39e`（全表 prune）。

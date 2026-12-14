@@ -58,6 +58,34 @@ def main() -> int:
     print("%s 重复跑幂等" % ("PASS" if ok else "FAIL"))
     res.append(ok)
 
+    _mem(d, "m3", "问法：**Q58 从「完全查不到」升到第 8 名**、我身体有什么毛病？\n正文。")
+    bf.run(d, apply=True)
+    ph = [r["phrase"] for r in _rows(d) if r["mid"] == "m3"]
+    ok = len(ph) == 1 and ph[0].startswith("我身体")
+    print("%s 正文切片被过滤、真问句留下" % ("PASS" if ok else "FAIL"))
+    res.append(ok)
+
+    from mnemo.alias import plausible_phrase
+    case_ok = (plausible_phrase("我身体有什么毛病？") and plausible_phrase("magpie 在哪改")
+               and not plausible_phrase("**Q58 从…**") and not plausible_phrase("长" * 40)
+               and not plausible_phrase("875 条问法逐条调 score(phrase"))
+    print("%s plausible_phrase 边界" % ("PASS" if case_ok else "FAIL"))
+    res.append(case_ok)
+
+    # 死掉的记忆不参与扫描，它名下残留的脏行只能靠最后的全表 prune 清掉
+    d.execute("INSERT INTO memory(id, content, content_norm, content_hash, state, created_at,"
+              " updated_at, stored_at) VALUES(?,?,?,?,?,?,?,?)",
+              ("m4", "已删除的旧记忆", "已删除的旧记忆", "h-m4", "deleted",
+               "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z"))
+    d.execute("INSERT INTO mem_alias(mid, phrase) VALUES('m4', '**Q58 从…**')")
+    d.execute("INSERT INTO mem_alias(mid, phrase) VALUES('m4', '我旧的问法')")
+    d.commit()
+    r2 = bf.run(d, apply=True)
+    ph = [r["phrase"] for r in _rows(d) if r["mid"] == "m4"]
+    ok = ph == ["我旧的问法"] and r2.get("pruned") == 1
+    print("%s 死记忆名下的脏行被全表 prune 清掉" % ("PASS" if ok else "FAIL"))
+    res.append(ok)
+
     print("\n%d/%d 通过" % (sum(res), len(res)))
     return 0 if all(res) else 1
 
