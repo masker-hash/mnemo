@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import logging
+import socket
 import time
 import urllib.error
 import urllib.request
@@ -142,6 +143,23 @@ def post(settings, payload: dict, timeout: float = 90.0) -> dict:
                 sec = note(last_wait)
                 raise RateLimited("候选全部被限流，冷却 %.1f 秒" % max(
                     0.0, sec - time.time())) from exc
+            raise
+        except (socket.timeout, TimeoutError) as exc:
+            # 2026-12-14：超时也算"这个模型现在不好使"。线上实测主模型判官一次要 24.6 秒，
+            # 而候选 group/never-stuck 1.3 秒就回；旧逻辑超时直接抛，等于短超时形同虚设。
+            last = exc
+            if i + 1 < len(models):
+                log.info("llm %s 超时（%.0f 秒），改试 %s（当前偏好=%s）",
+                         model, timeout, models[i + 1], preferred_model() or "-")
+                continue
+            raise
+        except urllib.error.URLError as exc:
+            # 连不上/连接被重置同属链路故障，换候选再试一次（真·配置错会在下一个候选上复现）
+            last = exc
+            if i + 1 < len(models):
+                log.info("llm %s 连接异常（%s），改试 %s", model, getattr(exc, "reason", exc),
+                         models[i + 1])
+                continue
             raise
     if last is not None:
         raise RateLimited("候选全部被限流") from last

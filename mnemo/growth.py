@@ -37,6 +37,8 @@ from typing import Any
 import numpy as np
 
 from .db import now_iso
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited
 from .embed import unpack
 from .text import content_hash, summarize_extract
 
@@ -74,26 +76,21 @@ class GrowthEngine:
             f"4) 先用一句主题句概括「{theme}」。只输出正文，不要重复小标题。\n\n"
             + "\n".join(f"- {t}" for t in seg)
         )
-        body = json.dumps(
-            {
-                "model": self.s.llm_model,
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.2,
-                "max_tokens": 400,
-            }
-        ).encode("utf-8")
-        url = self.s.llm_url.rstrip("/")
-        if not url.endswith("/chat/completions"):
-            url += "/chat/completions"
-        req = urllib.request.Request(url, data=body, method="POST")
-        req.add_header("Content-Type", "application/json")
-        if self.s.llm_key:
-            req.add_header("Authorization", "Bearer " + self.s.llm_key)
+        # 2026-12-14：走 llmfallback（429/503 换候选）。限流是临时状态，
+        # 不能像旧逻辑那样第二次失败就把 _llm_dead 立起来（那会让整轮巩固停摆）。
+        payload = {
+            "model": self.s.llm_model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.2,
+            "max_tokens": 400,
+        }
         for attempt in (1, 2):
             try:
-                with urllib.request.urlopen(req, timeout=60) as resp:
-                    data = json.loads(resp.read().decode("utf-8"))
+                data = llm_post(self.s, payload, timeout=60)
                 return (data["choices"][0]["message"]["content"] or "").strip() or None
+            except RateLimited as exc:
+                log.info("llm summary skipped (rate limited): %s", exc)
+                return None
             except Exception as exc:
                 log.warning("llm summary failed (%s) attempt %d", exc, attempt)
                 if attempt == 2:

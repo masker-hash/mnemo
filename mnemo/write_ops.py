@@ -11,6 +11,7 @@ import re
 import time  # noqa: F401
 from typing import Any, Iterable  # noqa: F401
 
+from .llmfallback import post as llm_post
 from .storekit import *  # noqa: F401,F403
 from .storekit import num_conflict  # T-429 P4-1
 
@@ -1611,16 +1612,10 @@ chatter 的 title 一律写空字符串。
         }
         # 注意：prompt 里有 JSON 花括号示例，不能用 str.format（会把 {"i":1} 当占位符），
         # 用 replace 填 {lines}。2026-11-29 首次部署就在这里炸过 KeyError: '"i"'。
-        req = urllib.request.Request(
-            url + "/chat/completions",
-            data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-            headers={"Content-Type": "application/json",
-                     **({"Authorization": "Bearer " + key} if key else {})},
-            method="POST",
-        )
         try:
-            with urllib.request.urlopen(req, timeout=_timeout) as resp:
-                body = json.loads(resp.read().decode("utf-8", "replace"))
+            # 2026-12-14：走 llmfallback。分诊是白板写入的必经环节，主模型 429 时
+            # 同轮换候选，别整批回落规则路径（那会把碎话全推进待审池）。
+            body = llm_post(self.s, payload, timeout=_timeout)
             text = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
             # 2026-12-05（B-174）：贪婪正则会把两段数组一起吞，改稳健提取。
             arr = _extract_json_array(text)

@@ -19,6 +19,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import types
 import unittest
 import urllib.error
 from types import SimpleNamespace
@@ -29,6 +30,7 @@ sys.path.insert(0, str(REPO))
 os.environ.setdefault("MNEMO_DATA_DIR", tempfile.mkdtemp(prefix="mnemo-rl-"))
 
 from mnemo import ratelimit as rl  # noqa: E402
+from mnemo import llmfallback as lf  # noqa: E402
 
 
 class GateTest(unittest.TestCase):
@@ -203,6 +205,49 @@ class FallbackTest(unittest.TestCase):
             self.ev._llm(settings, "p", "t")
         self.assertEqual(self.calls, ["primary"])
 
+    def test_timeout_falls_to_next_model(self):
+        """超时也要换候选：线上主模型判官一次 24.6 秒，候选 1.3 秒就回。"""
+        import json as _json
+        import socket as _s
+
+        class _Resp:
+            def read(self):
+                return _json.dumps({"choices": [{"message": {"content": "[]"}}]}).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        def _fake(req, timeout=None):
+            model = _json.loads(req.data.decode("utf-8"))["model"]
+            self.calls.append(model)
+            if model == "primary":
+                raise _s.timeout("timed out")
+            return _Resp()
+
+        self.ev.urllib.request.urlopen = _fake
+        settings = self._settings(["group/never-stuck"])
+        content, ms, toks = self.ev._llm(settings, "p", "t")
+        self.assertEqual(content, "[]")
+        self.assertEqual(self.calls, ["primary", "group/never-stuck"])
+
+    def test_all_timeout_raises(self):
+        import json as _json
+        import socket as _s
+
+        def _fake(req, timeout=None):
+            self.calls.append(_json.loads(req.data.decode("utf-8"))["model"])
+            raise _s.timeout("timed out")
+
+        self.ev.urllib.request.urlopen = _fake
+        settings = self._settings(["group/never-stuck"])
+        with self.assertRaises(_s.timeout):
+            self.ev._llm(settings, "p", "t")
+        # 全候选超时 → 抛给 _llm 的既有"非限流错误重试一次"，所以两轮各打两次
+        self.assertEqual(self.calls, ["primary", "group/never-stuck"] * 2)
+
     def test_fallback_is_sticky_for_a_while(self):
         """降级成功一次之后就记着它：别每次调用都先撞正在限流的主模型。"""
         self.ev.urllib.request.urlopen = self._fake({"primary"})
@@ -217,6 +262,96 @@ class FallbackTest(unittest.TestCase):
         self.ev._llm(settings, "p", "t")
         self.assertEqual(self.calls[-1], "primary")
         self.assertEqual(self.lf.preferred_model(), "")
+
+
+class CallSiteRoutingTest(unittest.TestCase):
+    """判官/absent/巩固这三处都该走 llm_post：限流时跳过，而不是当"模型坏了"。"""
+
+    def setUp(self):
+        rl.reset()
+        lf.reset_preference()
+
+    def _settings(self):
+        s = types.SimpleNamespace(
+            llm_url="http://gw/v1", llm_model="primary", llm_key="k",
+            judge_timeout_ms=6000,
+        )
+        return s
+
+    def test_judge_skips_on_rate_limit(self):
+        import mnemo.judge as judge
+        s = self._settings()
+
+        def _boom(*a, **kw):
+            raise rl.RateLimited("all limited")
+
+        old = judge.llm_post
+        judge.llm_post = _boom
+        try:
+            self.assertIsNone(judge.llm_verdict(s, "旧", "新"))
+            self.assertEqual(getattr(s, "_last_judge_fail", ""), "rate_limited")
+        finally:
+            judge.llm_post = old
+
+    def test_judge_parses_when_post_ok(self):
+        import mnemo.judge as judge
+        s = self._settings()
+        old = judge.llm_post
+        judge.llm_post = lambda *a, **kw: {
+            "choices": [{"message": {"content": '{"verdict":"complement","reason":"两侧面"}'}}]
+        }
+        try:
+            got = judge.llm_verdict(s, "旧", "新")
+            self.assertEqual(got["verdict"], "complement")
+        finally:
+            judge.llm_post = old
+
+    def test_absent_reports_rate_limited(self):
+        import mnemo.absent as absent
+        s = self._settings()
+
+        class _Store:
+            def __init__(self):
+                self.s = s
+
+            class db:
+                @staticmethod
+                def policy():
+                    return {}
+
+        def _boom(*a, **kw):
+            raise rl.RateLimited("all limited")
+
+        old = absent.llm_post
+        absent.llm_post = _boom
+        try:
+            got = absent.review(_Store(), "问法", [{"title": "t", "content": "c"}])
+            self.assertEqual(got["verdict"], "skip")
+            self.assertTrue(got["why"].startswith("rate_limited"))
+        finally:
+            absent.llm_post = old
+
+    def test_growth_does_not_mark_dead_on_rate_limit(self):
+        import mnemo.growth as growth
+        s = self._settings()
+
+        class _Store:
+            def __init__(self):
+                self.s = s
+                self.db = None
+
+        eng = growth.GrowthEngine(_Store())
+
+        def _boom(*a, **kw):
+            raise rl.RateLimited("all limited")
+
+        old = growth.llm_post
+        growth.llm_post = _boom
+        try:
+            self.assertIsNone(eng._llm_summary(["a", "b"], "主题"))
+            self.assertFalse(getattr(eng, "_llm_dead", False), "限流不该判死巩固")
+        finally:
+            growth.llm_post = old
 
 
 if __name__ == "__main__":

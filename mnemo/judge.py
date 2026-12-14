@@ -20,6 +20,8 @@ import uuid
 from typing import Any
 
 from .db import now_iso
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited
 from .embed import pack
 from .text import content_hash, normalize
 
@@ -162,27 +164,15 @@ def llm_verdict(settings, old_text: str, new_text: str, policy: dict[str, Any] |
             {"role": "user", "content": _PROMPT.format(old=old_text[:600], new=new_text[:600])},
         ],
     }
-    req = urllib.request.Request(
-        url + "/chat/completions",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {settings.llm_key}" if settings.llm_key else "",
-        },
-        method="POST",
-    )
-    # 2026-12-01：超时也改为可配（policy.judge.timeout_ms），与环境变量同因由 ——
-    # 容器环境变量创建时固定，改不了。实测换到固定后端后中位 3.0 秒，但 11 条重判里
-    # 仍有 1 条跑到 12.01 秒被 12 秒的旧上限掐掉，说明上限卡得太紧：判官是在"要写新条
-    # 且撞上高相似旧条"时才跑一次，多等几秒不会拖慢正常写入，超时反而会留下 unknown。
+    # 2026-12-14：走 llmfallback（429/503 同轮换候选、冷却期内不打网络）。
+    # 判官在"写新条且撞上高相似旧条"时才跑，限流时重试只会陪着等，直接跳过更划算。
     try:
         timeout_ms = int(pol.get("judge.timeout_ms") or 0) or int(settings.judge_timeout_ms)
     except Exception:
         timeout_ms = int(settings.judge_timeout_ms)
     timeout = max(0.3, timeout_ms / 1000.0)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            body = json.loads(resp.read().decode("utf-8", "replace"))
+        body = llm_post(settings, payload, timeout=timeout)
         text = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
         m = re.search(r"\{.*\}", text, re.S)
         obj = json.loads(m.group(0)) if m else {}
@@ -191,6 +181,10 @@ def llm_verdict(settings, old_text: str, new_text: str, policy: dict[str, Any] |
             setattr(settings, "_last_judge_fail", "low_conf")
             return None
         return {"verdict": verdict, "reason": str(obj.get("reason", ""))[:60]}
+    except RateLimited as exc:
+        setattr(settings, "_last_judge_fail", "rate_limited")
+        log.info("judge skipped (rate limited: %s)", exc)
+        return None
     except (socket.timeout, TimeoutError) as exc:
         setattr(settings, "_last_judge_fail", "timeout")
         log.info("judge timeout (%s)", exc)

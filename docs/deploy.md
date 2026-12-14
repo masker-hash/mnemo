@@ -384,3 +384,27 @@ python scripts/backfill_alias.py --apply   # 真写（先删后插，幂等）
 **CI 的端口预检（同批）**：`ci_local.ps1` 开跑前先看目标端口有没有 `LISTENING`。这台机上别的活
 会占 7791（实测是题库的 `collect_server`），原来照样起服务、再冒烟打到别人身上：health 回了个
 不相干的 JSON、write 404，报出来像"记忆库坏了"，还白跑 40 秒单测。现在 5 秒内失败并打印占用进程的命令行。
+## 四处 LLM 调用点收进降级链 + 超时也换候选（2026-12-14）
+
+**收口**：`judge.llm_verdict`（判官）、`absent.review`（缺席复核）、
+`GrowthEngine._llm_summary`（巩固/提炼）、`write_ops` 白板分诊，原来各自
+`urllib.request.Request` + `urlopen`，绕开冷却闸与候选切换。现在四处统一 `llmfallback.post`，
+`RateLimited` 单列一支：判官记 `_last_judge_fail="rate_limited"`、缺席返 `skip/rate_limited`、
+巩固只跳过本轮（**不再** `_llm_dead=True` 把整轮巩固打死）。
+分诊尤其重要：整批 429 会回落规则路径，碎话全推进待审池。
+
+**超时也必须换候选**：原逻辑只在 429/503 换，超时直接抛 → 短超时形同虚设。
+线上实测同一条判官提示词：主模型 `trae-cn/deepseek-v4.1-flash-max` 24.6 秒，
+候选 `group/never-stuck` 3.5 秒直接给出 `{"verdict":"duplicate"}`。现在 `llmfallback.post`
+对 `socket.timeout/TimeoutError` 与 `URLError` 同样换下一个候选。
+**坑**：`HTTPError` 是 `URLError` 的子类，分支顺序错了就会把 429 当"连接异常"处理，
+`Retry-After` 不再记冷却（单测 `test_429_raises_ratelimited_not_generic_retry` 会红）。
+
+**线上观测（当日实测，网关侧不稳）**：主模型同一条"只回一个 JSON"的极简提示词要 33.6 秒，
+另一次同模型 4.15 秒但返回空 content；候选 2.7–3.5 秒。也就是说限流不是唯一麻烦，
+"主模型慢/空回"同样常见，这正是必须保留候选的原因。判官默认 6 秒超时下，
+现在会由候选在 3 秒左右给出答案，比原来 6 秒必失、`judge_unknown` 记一笔要好。
+
+**验证口径**：`scripts/test_ratelimit.py`（17 条）新增 `CallSiteRoutingTest` 四条
+（判官/absent/巩固三处路由 + 限流语义）、FallbackTest 两条（超时换候选、全候选超时仍抛）。
+上线后容器内直调 `judge.llm_verdict` 应返回 verdict 或 `rate_limited`，不再出现裸 `timeout`。

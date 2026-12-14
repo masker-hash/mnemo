@@ -41,6 +41,9 @@ import socket
 import time
 import urllib.request
 
+from .llmfallback import post as llm_post
+from .ratelimit import RateLimited
+
 log = logging.getLogger("mnemo.absent")
 
 _SYSTEM = "你只判断片段能否回答问题，只输出 JSON。"
@@ -109,22 +112,17 @@ def review(store, query: str, results, policy: dict | None = None) -> dict | Non
             or int(getattr(s, "judge_timeout_ms", 6000) or 6000)
     except Exception:
         timeout_ms = 6000
-    req = urllib.request.Request(
-        url + "/chat/completions",
-        data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-        headers={"Content-Type": "application/json",
-                 "Authorization": "Bearer " + (getattr(s, "llm_key", "") or "")},
-        method="POST",
-    )
     try:
-        with urllib.request.urlopen(req, timeout=max(0.3, timeout_ms / 1000.0)) as resp:
-            body = json.loads(resp.read().decode("utf-8", "replace"))
+        # 2026-12-14：走 llmfallback（429/503 同轮换候选；冷却期内不打网络）
+        body = llm_post(s, payload, timeout=max(0.3, timeout_ms / 1000.0))
         text = (body.get("choices") or [{}])[0].get("message", {}).get("content", "") or ""
         m = re.search(r"\{.*?\}", text, re.S)
         v = str((json.loads(m.group(0)) if m else {}).get("verdict", "")).strip().lower()
         if v not in ("full", "partial", "absent"):
             return {"verdict": "skip", "why": "low_conf"}
         return {"verdict": v, "model": model}
+    except RateLimited as exc:
+        return {"verdict": "skip", "why": "rate_limited:" + str(exc)[:40]}
     except (socket.timeout, TimeoutError):
         return {"verdict": "skip", "why": "timeout"}
     except Exception as exc:
