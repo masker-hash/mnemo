@@ -8,6 +8,28 @@
 - `0.x` 表示接口还会变。次版本号标的是**能力阶段**，修订号留给修 bug；内部「第 N 层」是迭代序号，不当发布号。
 - 数据库结构是另一条线：`db.SCHEMA_VERSION`（当前 21，`scripts/test_doc_schema_version.py` 会核对这里写的数）只随迁移涨，不跟产品版本绑死。两个数都在 `/health` 里，核对线上跑的是哪一版时一起看。
 
+## 0.6.79 — 2026-12-14（记判官回了什么、最后怎么处置）
+
+灰区 0.62~0.96 的写入每次都要等判官 0.7~0.8 秒，但一路没人记**它到底回了什么**：如果九成是
+complement（"同类不同事"），这 0.8 秒就是在买一个已知答案；如果大量落在 guarded/shadow，
+说明灰区在空转。两边都只能猜。
+
+改法：`/health` 的 `dedupe` 新增两格（进程级，只计本进程生命周期）：
+
+```text
+dedupe.judge_verdicts  判官原始判决：duplicate / conflict / complement / unrelated / timeout
+dedupe.judge_actions   判官处置动作：resolved / split / merge / shadow / guarded / unrelated / …
+```
+
+- `timeout` 单列（= `llm_verdict` 回 None，超时/失败），不跟"回了 complement"混——前者是
+  要修的问题，后者是正常结论；
+- `judge_actions` 看的是**落地结果**：`guarded`（cooldown/doc/pinned 拦下）、`shadow`（影子
+  模式只记账）占比高，说明这一档的调用没有真正改变数据。
+
+单测 `test_dedupe_stats.py`：字段齐核对再补 `judge_verdicts` / `judge_actions` 两格必须是 dict。
+
+读法（下一轮据此定阈值）：`judge_verdicts` 里 complement 占比高 → 0.62 下界偏松，考虑上调；
+duplicate 占比高 → 0.96 那道闸漏得多，考虑下调 `dedupe_near`；timeout 非零 → 先修判官可用性。
 ## 0.6.78 — 2026-12-14（灰区判谁：同 scope 那一档单独记账）
 
 0.6.77 的判断有一半是错的，这里改回来：`_similar_cross` 是**按 kind 的全局 top4**（scope 早

@@ -36,6 +36,10 @@ _DEDUPE_STATS = {
 }
 _DEDUPE_EDGE: deque = deque(maxlen=5)   # edge 样本 (mid, cos)，只给 /health 看着用
 _DEDUPE_SAME: deque = deque(maxlen=5)   # same_zone 样本 (mid, cos)
+# 2026-12-14（0.6.79）：判官到底回了什么，一直没人记。灰区那 0.62~0.96 的写入每次都要等它
+# 0.7~0.8 秒，但如果它九成回 complement（"同类不同事"），这一档就是在烧延迟买安全。
+_JUDGE_VERDICTS: dict[str, int] = {}   # duplicate/conflict/complement/unrelated/timeout/…
+_JUDGE_ACTIONS: dict[str, int] = {}    # 判官处置动作：resolved/split/merge/shadow/guarded/…
 
 
 def dedupe_stats() -> dict[str, int]:
@@ -43,6 +47,8 @@ def dedupe_stats() -> dict[str, int]:
         d = dict(_DEDUPE_STATS)
         d["edge_samples"] = [{"mid": m, "cos": c} for m, c in _DEDUPE_EDGE]
         d["same_zone_samples"] = [{"mid": m, "cos": c} for m, c in _DEDUPE_SAME]
+        d["judge_verdicts"] = dict(_JUDGE_VERDICTS)
+        d["judge_actions"] = dict(_JUDGE_ACTIONS)
         return d
 
 
@@ -366,6 +372,17 @@ class WriteMixin:
                     except Exception as exc:  # 判定失败不能影响写入本身
                         log.warning("judge handle failed: %s", exc)
                         judged = {"action": "error", "reason": str(exc)[:80]}
+                # 判官回什么、最后怎么处置，各记一格（0.6.79）。回 None = 超时/失败，
+                # 单列 timeout，别和"回了 complement"混在一起——前者是该修的问题，后者是正常结论。
+                try:
+                    vtag = (verdict or {}).get("verdict") if isinstance(verdict, dict) else None
+                    vtag = str(vtag or "timeout").strip().lower() or "timeout"
+                    atag = str((judged or {}).get("action") or "none")
+                    with _DEDUPE_LOCK:
+                        _JUDGE_VERDICTS[vtag] = _JUDGE_VERDICTS.get(vtag, 0) + 1
+                        _JUDGE_ACTIONS[atag] = _JUDGE_ACTIONS.get(atag, 0) + 1
+                except Exception:  # 记账不许影响写入
+                    pass
 
         # ---- 3) 自我升级触发：写入累积到阈值就在后台跑一次"反思"
         if trigger_grow:

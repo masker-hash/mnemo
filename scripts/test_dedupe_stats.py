@@ -85,7 +85,8 @@ def main() -> int:
     d = dedupe_stats()
     ok = isinstance(d, dict) and {"writes", "exact", "near", "near_blocked", "judge", "below",
                                   "edge", "same_zone", "same_judge"} <= set(d)
-    print("%s dedupe_stats 返回副本、字段齐" % ("PASS" if ok else "FAIL"))
+    ok = ok and isinstance(d.get("judge_verdicts"), dict) and isinstance(d.get("judge_actions"), dict)
+    print("%s dedupe_stats 返回副本、字段齐（含判官判决/处置两格）" % ("PASS" if ok else "FAIL"))
     res.append(ok)
 
 

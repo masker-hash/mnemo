@@ -643,3 +643,13 @@ dedupe.same_zone_samples  最近 5 条 (mid, cos)
 ```
 
 日志里 `灰区判官候选：<mid> cos=… 同scope=…` 一行可直接复核。实测 90.5% 的同 scope 最近邻都在灰区、≥0.90 只 6.4%，所以不往 0.90 收紧：cross 那一路照旧 0.62，收紧只会把"同类不同事"从判官手里拿走。
+## 判官回了什么：两格计数（0.6.79）
+
+灰区每次付 0.7~0.8 秒给判官，却没人记它回什么。`/health` 的 `dedupe` 现在有两格：
+
+```text
+dedupe.judge_verdicts  duplicate / conflict / complement / unrelated / timeout
+dedupe.judge_actions   resolved / split / merge / shadow / guarded / unrelated / …
+```
+
+`timeout` = 判官没答上来（超时/失败），单列，不和正常判决混。读法：complement 占比高说明 0.62 下界偏松；duplicate 占比高说明 0.96 那道闸漏得多；`guarded`/`shadow` 高说明调用没真正改变数据。
