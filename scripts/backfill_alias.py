@@ -30,11 +30,17 @@ from mnemo.alias import plausible_phrase as _plausible   # 与写入路径共用
 
 def run(db, apply: bool = False) -> dict:
     res = {"scanned": 0, "with_phrases": 0, "mids": 0, "phrases": 0, "apply": apply}
-    rows = db.q("SELECT id, content FROM memory WHERE state!='deleted'")
+    rows = db.q("SELECT id, content, title, state FROM memory WHERE state!='deleted'")
     for r in rows:
         res["scanned"] += 1
         mid = str(r["id"] or "")
         phrases = [p for p in _declared_questions(str(r["content"] or "")) if _plausible(p)]
+        # 标题本身是最好的问法（写入路径同一条规矩），但只给活着的记忆加：
+        # 归档/冷库的条目进 alias 只是白占 hard 档的位子，后面还要被 state 过滤掉。
+        t = str(r["title"] or "").strip()
+        if str(r["state"] or "") == "active" and t and _plausible(t) and t not in phrases:
+            phrases.append(t)
+            res["titles"] = res.get("titles", 0) + 1
         if not mid:
             continue
         if phrases:

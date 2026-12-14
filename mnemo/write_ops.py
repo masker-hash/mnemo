@@ -1396,6 +1396,12 @@ class WriteMixin:
                 from .alias import plausible_phrase
                 aliases = [p for p in _declared_questions(r["content"] or "")
                            if plausible_phrase(p)]
+                # 2026-12-14：标题本身就是最好的问法。线上 2627 条活记忆里 772 条标题能过
+                # 尺子，但只有 3 条进了 mem_alias —— 等于 alias 通道覆盖不到 3% 的记忆。
+                # 标题一起落表（去重、过同一把尺子），hard 档才谈得上"拿原句直接比"。
+                _t = (r["title"] or "").strip()
+                if _t and plausible_phrase(_t) and _t not in aliases:
+                    aliases.append(_t)
         except Exception as exc:                     # 生成失败不影响索引本身
             log.warning("questions build failed: %s", exc)
         try:

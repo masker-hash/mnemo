@@ -539,3 +539,29 @@ alias `alias 脏词过滤器怎么验收？`，两条切片都被丢掉；验收
 `judge.timeout_ms` 从 8000 再收到 **4000**（仍是实测值的 5 倍余量）。改法同上，
 `PUT /v1/policy/judge.timeout_ms?value=4000`，回读 `{"judge.model": "agnes/agnes-3.0-flash",
 "judge.timeout_ms": 4000}`。worst case 从 8 秒压到 4 秒，正常写入 247ms 返回。
+
+## alias 覆盖扩展：标题也当问法（0.6.72，2026-12-14）
+
+前置体检：`active` 2627 条里 **772 条标题能过 `plausible_phrase`**，但只有 3 条在 `mem_alias`
+里——alias 通道覆盖不到 3% 的活记忆，hard 档基本空转。
+
+改法：写入路径 `write_ops._index_questions` 把标题（过同一把尺子、与声明问法去重）一起落表；
+`scripts/backfill_alias.py` 的扫描 SQL 加 `title, state`，只给 `state='active'` 的标题建 alias
+（归档条目进了也只会被 state 过滤掉，白占 hard 档）。
+
+回填结果：`mem_alias` 811 → **1583 行 / 928 mid / orphan 0 / 白名单外 0 行**。
+
+耗时核对：`alias.best()` 直接计时 1583 行是 **11.6~23.6ms**（五连均值 10.6ms），不是瓶颈；
+`/v1/search` 二次复测 188~738ms，与改前同档（个别 700ms+ 是「怎么样」这类问句走其它分支）。
+
+检索效果（标题当问句）：
+
+| 问句 | 首位命中 |
+|---|---|
+| 路由器型号 | 斐讯 K2P 与沛喆 PZ-L8 两台（score 3，alias 精确） |
+| 台式机配置是什么 | PC 硬件基线（2026-11-25 实测） |
+| NAS 硬件规格 | 威联通 QNAP TS-453Bmini |
+| 文风画像按样本提取 | 【提炼】按我贴在后面的样本提取文风画像 |
+
+端到端验收：`POST /v1/write` 带 `title="机箱风扇转速"` 写一条，回查该 mid 的 alias 就是
+`机箱风扇转速`；验收记忆随后置删并清 alias（行数回到 1583）。

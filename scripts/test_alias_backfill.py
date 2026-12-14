@@ -86,6 +86,23 @@ def main() -> int:
     print("%s 死记忆名下的脏行被全表 prune 清掉" % ("PASS" if ok else "FAIL"))
     res.append(ok)
 
+    # 标题当问法：活记忆收，归档记忆的标题不收（进了也只会被 state 过滤掉）
+    d.execute("INSERT INTO memory(id, title, content, content_norm, content_hash, state,"
+              " created_at, updated_at, stored_at) VALUES(?,?,?,?,?,?,?,?,?)",
+              ("m5", "路由器型号", "没有声明问法，只有标题", "x5", "h-m5", "active",
+               "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z"))
+    d.execute("INSERT INTO memory(id, title, content, content_norm, content_hash, state,"
+              " created_at, updated_at, stored_at) VALUES(?,?,?,?,?,?,?,?,?)",
+              ("m6", "旧笔记本内存条", "归档条目的标题不该进 alias", "x6", "h-m6", "archived",
+               "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z", "2026-12-14T00:00:00Z"))
+    d.commit()
+    r3 = bf.run(d, apply=True)
+    ok = ([r["phrase"] for r in _rows(d) if r["mid"] == "m5"] == ["路由器型号"]
+          and [r["phrase"] for r in _rows(d) if r["mid"] == "m6"] == []
+          and r3.get("titles", 0) == 1)
+    print("%s 标题当问法：活记忆收、归档不收" % ("PASS" if ok else "FAIL"))
+    res.append(ok)
+
     print("\n%d/%d 通过" % (sum(res), len(res)))
     return 0 if all(res) else 1
 
