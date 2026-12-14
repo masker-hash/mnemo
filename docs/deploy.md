@@ -471,3 +471,28 @@ python scripts/backfill_alias.py --apply   # 真写（先删后插，幂等）
 
 改完实测（用真实 settings 走整条链）：判官 1.04s 给出 `conflict`，stage1 1.15s 抽出 3 条；
 调度器的 distill 当轮 `made=3 skipped=0`（此前同类调用一律 429 跳过）。
+
+### 换模型前先量：`scripts/bench_models.py`
+
+凭感觉换模型会换错（同一模型 08:12 快、08:20 慢）。用这个脚本量"现在谁真能用"：
+
+```
+python scripts/bench_models.py --timeout 20                 # 内置候选池
+python scripts/bench_models.py --models a,b,c --task stage1 # 只测抽取
+python scripts/bench_models.py --json                       # 机读
+```
+
+容器里没有 `scripts/` 目录，cp 到 `/tmp` 再跑（`docker cp ... mnemo:/tmp/`）。
+判定：抽取要给合法 JSON 数组且 ≥2 条带原文，判官三情形（冲突/重复/无关）要全判对。
+
+2026-12-14 08:50 首轮结果：`agnes-3.0-flash` 抽取 2.3s/10 条、判官全对；`agnes-2.5-flash`
+抽取 1.8s/7 条、判官全对；`kiro/deepseek-3.2` 判官全对但抽取 35.4s（同一模型半小时前只有 4.6s，
+再次说明这个网关的抖动幅度）；`group/never-stuck` 判官判错一例。
+
+顺带把这轮的策略调整记在这里：`judge.model` 政策从早已配额打满的 `trae-cn/deepseek-v4.1-flash-max`
+改成 `agnes/agnes-3.0-flash`，`judge.timeout_ms` 从 20000 收到 **8000**（整轮预算同值）。
+改法不用碰环境变量：`PUT /v1/policy/{key}?value=...`（value 是查询参数，不是 body）。
+改完判官 0.74s 给出 `duplicate`。
+
+端到端验收（当日）：写一条含"70.8 MB / 版本 6de5441"的记忆 → 12 秒内 `profile` 表出现
+`mnemo 绿色包 / 内存 / 70.8 MB` 与 `mnemo 绿色包 / 版本 / 6de5441` 两行，`source_kind=extract`。
