@@ -15,13 +15,13 @@ tag 是 v0.0.1，三处手工同步必然出事）：
 """
 from __future__ import annotations
 
-VERSION = "0.6.73"
+VERSION = "0.6.74"
 
 # 短号：给空间紧张的地方用（面板角标、日志前缀、启动器标题）
 SHORT = "0.6"
 
 # 这一版的能力阶段一句话（面板「关于」和 /health 都能用上，避免翻 CHANGELOG）
-STAGE = "alias 通道有了自证计数器：/health 能看命中率"
+STAGE = "判官：同一属性值变了判冲突；判官回归 18/20"
 
 
 
