@@ -171,10 +171,11 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
             # 只加这一个条件，词表本身的判断不变（正常聊天照样排除 ext）。
             if not include_ext and self._ext_title_hit(q):
                 include_ext = True
+        _ops_plain = _truthy(policy.get("ops_gate_plain", 1))
         where, params = self._where(
             scope=scope, scopes=scopes, kinds=kinds, include_archived=include_archived,
             include_superseded=include_superseded, as_of=as_of, include_ext=include_ext,
-            include_ops=bool(include_ops)
+            include_ops=bool(include_ops), ops_plain=_ops_plain
         )
         # 后处理（画像置顶、分块父条）回捞源条时用的过滤：仍旧只管 state + 可见域，
         # 不继承 include_superseded / include_archived —— 那两条是给检索通道用的，
@@ -184,7 +185,7 @@ class SearchMixin(ChanMixin, ScoreMixin, TailMixin, RecallMixin, VecMixin, RowMi
         # 短变量名在这段 2600 行的函数里迟早再撞一次。
         where_promote, params_promote = self._where(scope=scope, scopes=scopes, include_archived=True,
                                                     include_superseded=True, include_ext=include_ext,
-                                                    include_ops=bool(include_ops))
+                                                    include_ops=bool(include_ops), ops_plain=_ops_plain)
         prefetch_where = where_promote + " AND state IN ('active','cold')"
         channels: dict[str, list[str]] = {}
         sim_of: dict[str, float] = {}

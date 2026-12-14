@@ -17,7 +17,7 @@
 from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_kind 的初值
 
 # ---- 域索引（自动生成，勿手改；改表后重跑 _pclab/tools/policy_index.py） ----
-# 共 229 键、142 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
+# 共 234 键、147 个前缀。表内顺序按历史批次，不是按域；找键请用前缀搜索。
 #   extract                 28 键   extract.utility_judge … extract.promote_kinds
 #   profile                 13 键   profile.mode … profile.extract_min_chars
 #   like                     8 键   like.title_weight … like.anchor_weight
@@ -36,28 +36,29 @@ from .storekit import KIND_HALF_LIFE, KIND_LIST  # kind_weight / half_life_by_ki
 #   dedupe                   2 键   dedupe.exact_always … dedupe.num_guard
 #   judge                    2 键   judge.model … judge.timeout_ms
 #   trace                    2 键   trace.keep_days … trace.keep_rows
-#   ---- 只有一个键的前缀（124 个）----
+#   ---- 只有一个键的前缀（129 个）----
 #   absent_mode, alias_boost, autocap_weight, ban_q_title_boost, channel_gate, channel_limit
 #   channel_weights, channels, chunk_parent_cap, chunk_recall_top, chunk_recall_weight, chunk_weight
-#   core_risk_alert_n, core_risk_days, coverage_boost, date_title_boost, debug, diary_cap
-#   diary_date_scope, diary_intent_boost, diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w, eval_meta_penalty
-#   event_short_penalty, evict_batch, explog_weight, ext_auto_gate, ext_titleless_penalty, ext_want_terms
-#   fixhow_q_title_boost, forget, fragment_penalty, fts_only_long_penalty, fts_only_long_title_cov, fts_only_short_len
-#   fts_only_short_penalty, fts_questions_weight, graph_bonus, graph_cap_ratio, graph_min_weight, graph_seeds
-#   grow_auto_consolidate, grow_cluster_max, grow_exclude_kinds, grow_min_chars, half_life_by_kind, hit_bump_scale
-#   identity_head_boost, identity_rule_penalty, idle_full_days, idle_immune_imp, idle_penalty, immunity_access_min_imp
-#   important_casual_weight, inbox_ttl_days, incident_title_penalty, inject_body_ratio, inject_fallback_cap, inject_port_aug
-#   inject_rel_floor, inject_rule_ask_wide, inject_rule_rescue, inject_typo_aug, kind_weight, length_penalty
-#   lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty, now_q_old_title_penalty
-#   old_gen_w, oplog, ops_gate_terms, opsd_rows, opsd_weight, owner_demote_w
-#   owner_in_important, owner_in_recent, path_q_title_boost, prewarm, proper_noun_boost, query
-#   raw_echo, raw_echo_n, raw_event_penalty, recency_discount, recency_enabled, recency_no_decay_kinds
-#   recency_unseen_factor, recover_intent_penalty, redact, rrf_k, rrf_score_weight, rule_core_weight
-#   rule_value_q_penalty, scene_open_w, scope_weight, short_vague_cov, short_vague_len, short_vague_penalty
-#   source_weight, stale_weight, state_audit, title_boost, title_cover_boost, title_exact_boost
-#   title_exact_channel, title_rare_boost, title_rare_df_max, touch_on_inject, touch_skip_clients, tune_auto_apply
-#   uncertain_mean_sim, uncertain_sim, value_q_meta_penalty, vec, verbatim_meta_penalty, verbatim_query_penalty
-#   weak_match_mean_sim, weak_match_sim, weak_match_sim_cap, when_q_title_boost
+#   clue_title_boost, core_risk_alert_n, core_risk_days, coverage_boost, date_title_boost, debug
+#   diary_cap, diary_date_scope, diary_intent_boost, diary_offtopic_penalty, echo_dedupe_cov, echo_dedupe_w
+#   eval_meta_penalty, event_short_penalty, evict_batch, explog_weight, ext_auto_gate, ext_titleless_penalty
+#   ext_want_terms, fixhow_q_title_boost, forget, fragment_penalty, fts_only_long_penalty, fts_only_long_title_cov
+#   fts_only_short_len, fts_only_short_penalty, fts_questions_weight, graph_bonus, graph_cap_ratio, graph_min_weight
+#   graph_seeds, grow_auto_consolidate, grow_cluster_max, grow_exclude_kinds, grow_min_chars, half_life_by_kind
+#   hit_bump_scale, identity_head_boost, identity_rule_penalty, idle_full_days, idle_immune_imp, idle_penalty
+#   immunity_access_min_imp, important_casual_weight, inbox_ttl_days, incident_title_penalty, inject_body_ratio, inject_fallback_cap
+#   inject_port_aug, inject_rel_floor, inject_rule_ask_wide, inject_rule_rescue, inject_typo_aug, kind_weight
+#   length_penalty, lowinfo_cont_w, lowinfo_fts_w, lowinfo_like_w, lowinfo_vector_w, meta_note_value_penalty
+#   now_q_old_title_penalty, old_gen_w, oplog, ops_gate_plain, ops_gate_terms, opsd_rows
+#   opsd_weight, owner_demote_w, owner_in_important, owner_in_recent, path_q_title_boost, prewarm
+#   proper_noun_boost, query, raw_echo, raw_echo_n, raw_event_penalty, recency_discount
+#   recency_enabled, recency_no_decay_kinds, recency_raw_floor, recency_unseen_factor, recover_intent_penalty, redact
+#   rrf_k, rrf_score_weight, rule_core_weight, rule_value_q_penalty, scene_open_w, scope_weight
+#   short_vague_cov, short_vague_len, short_vague_penalty, source_weight, stale_weight, state_audit
+#   subject_head_boost, title_boost, title_contain_boost, title_cover_boost, title_exact_boost, title_exact_channel
+#   title_rare_boost, title_rare_df_max, touch_on_inject, touch_skip_clients, tune_auto_apply, uncertain_mean_sim
+#   uncertain_sim, value_q_meta_penalty, vec, verbatim_meta_penalty, verbatim_query_penalty, weak_match_mean_sim
+#   weak_match_sim, weak_match_sim_cap, when_q_title_boost
 # ---- 域索引结束 ----
 
 DEFAULT_POLICY: dict[str, object] = {
@@ -292,6 +293,11 @@ DEFAULT_POLICY: dict[str, object] = {
     # 2026-12-06（T-1205-164）：ops 运维问句词表。空 = 用源码 _OPS_GATE_TERMS 默认词表；
     # 只影响 include_ops=None 时的自动判定，不影响显式传参的调用。
     "ops_gate_terms": [],
+    # 2026-12-14：裸 `ops`（没有冒号的）要不要跟 `ops:*` 一样过门。1＝过门（默认），0＝回到旧行为。
+    # 起因见 search_recall._where：GLOB 'ops:*' 不匹配 scope='ops' 本身，365 条运维产物
+    # 一直没被门挡住、混在私人口语问句的答案里；而门盯着的 ops:mnemo 只剩 3 条，
+    # 体检因此长期误报「运维问句带不出 ops 经验」。
+    "ops_gate_plain": 1,
     # 2026-12-05（T-1205-97）：遗忘曲线接进排序的三个开关。
     # 必须先在这里登记，PUT /v1/policy 才认；未登记的新键会被服务端直接拒：
     #   unknown policy key: xxx（新键须先在 store._init_policy 默认表定义）
@@ -302,6 +308,8 @@ DEFAULT_POLICY: dict[str, object] = {
     # 2026-12-05（T-1205-125）：从没被访问过的条目固定给这个温和折价，不随时间加深。
     # 记账只覆盖注入 Top N（5.4% 有值），拿这么稀疏的信号给全库判「被冷落」是没证据下判决。
     "recency_unseen_factor": 0.95,
+    # 2026-12-14（T-1214A）：带原话的条时近折价地板。0.9=只削最狠的折价；1.0=原话完全不折；0=关掉
+    "recency_raw_floor": 0.9,
     # 2026-12-05（T-1205-128）：注入里零字面重合的规矩条每轮还留几条。
     # 实测 3396 轮注入里 rule 占 47.6% 位子、每轮中位 3 条，
     # 而其中 89.9% 与问句一个 2-gram 都不沾（问「光猫型号」注「陆则改名财神爷」）。
@@ -380,6 +388,19 @@ DEFAULT_POLICY: dict[str, object] = {
     # 2026-12-06（T-201）：标题命中 query 词的加成强度（0＝关闭）。
     "title_boost": 0.0,
     "title_exact_boost": 1.0,
+    # 2026-12-14（T-1214C）：问句和标题共用「同一类线索词」时的标题加成（1.0＝关）。
+    # 只认两组：问「备注」→ 标题带「备注/昵称」；问「怎么算/口径」→ 标题带「怎么算/口径」。
+    # 起因见 search_score._score_params 里的 Q47 / Q10 两例。
+    "clue_title_boost": 1.0,
+    # 2026-12-14（T-1214D）：问句主语（我/我的/老婆/家人/某人…）就是标题开头那个主语时的加成
+    # （1.0＝关）。治"同一件事只有主语不同"的近似重复条互抢，起因见 storekit.subject_head_mult。
+    "subject_head_boost": 1.0,
+    # 2026-12-14（T-1214E）：问句原文整串出现在标题里（任意位置）时的加成（1.0＝关）。
+    # 起因：问「记忆库的只读端口」，真答案标题第一句就是「记忆库的只读端口 = 7790…」，
+    # 却输给两条只有「只读」两字沾边的长条——title_boost/title_cover_boost 都按词占比算，
+    # 长标题沾的词更多，反倒把短而精确的事实条压下去。这里只认「整串原话」，
+    # 长条蹭不到，代价是一次 str.find。
+    "title_contain_boost": 1.0,
     "date_title_boost": 1.0,
     "diary_intent_boost": 1.0,
     # 2026-12-07（T-275）：问句点了「日记」时，日期加成只给日记类标题。

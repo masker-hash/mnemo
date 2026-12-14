@@ -241,7 +241,7 @@ DEFAULT_RECENCY = {"d7": 1.0, "d30": 0.95, "d90": 0.85, "d180": 0.7, "old": 0.5}
 EXEMPT_SCOPES = ("owner", "persona", "family")
 
 
-def recency_factor(row: dict, policy: dict, now: datetime | None = None) -> float:
+def _recency_base(row: dict, policy: dict, now: datetime | None = None) -> float:
     """2026-12-05（T-1205-97）：把「多久没被用到」显式折进检索排序。
 
     为什么不复用 retention：R 走半衰期（fact 120 天），实测全库均值 0.996，
@@ -299,3 +299,36 @@ def recency_factor(row: dict, policy: dict, now: datetime | None = None) -> floa
         return float(table.get("old", 0.5))
     except Exception:
         return 1.0
+
+
+def recency_factor(row: dict, policy: dict, now: datetime | None = None) -> float:
+    """时近折价 + **原话豁免地板**（2026-12-14，T-1214A）。
+
+    为什么加这层地板：`_recency_base` 的档位是"多久没被读到就折多少"，
+    它假定"越久没被用到越不重要"。这对**提炼稿**成立，对**带原话的条**不成立——
+    主人三个月前亲口说的那句话，不会因为没人问就变得没那么真；把它折到 0.5，
+    一条昨天写的泛泛之谈就能把它顶下去，尺子里"早年的具体事实"那几道就是这么丢的。
+
+    参考做法（不是抄代码）：anima-brain 的原始证据层显式不按新近度降权，时近只作用于
+    事实/摘要那一路。我们不拆两层（代价太大），先用**地板**逼近：凡 `raw` 非空的条目，
+    时近折价不低于 `policy.recency_raw_floor`（默认 0.9）。
+    为什么是地板不是 1.0：完全没有时近信号也不行——一条原话可能属于早年的琐事，
+    让它在"今天问的这件事"上压过刚写进去的答案同样不对。0.9 只削掉最狠的 30~50% 折价。
+
+    回滚：`policy` 里把 `recency_raw_floor` 置 1.0 = 原话完全不折；置 0 = 关掉这层地板，
+    回到 12-05 的纯档位行为。两侧都能用 `/v1/policy/{key}` 直接改，不用发版。
+    """
+    f = _recency_base(row, policy, now)
+    try:
+        has_raw = isinstance(row, dict) and bool(str(row.get("raw") or "").strip())
+    except Exception:                              # noqa: BLE001
+        has_raw = False
+    if not has_raw:
+        return f
+    try:
+        floor = float(policy.get("recency_raw_floor", 0.9))
+    except Exception:                              # noqa: BLE001
+        floor = 0.9
+    if floor > 0 and f < floor:
+        return floor
+    return f

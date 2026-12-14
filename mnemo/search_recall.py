@@ -304,6 +304,7 @@ class RecallMixin:
         as_of: str | None = None,
         include_ext: bool = True,
         include_ops: bool = False,
+        ops_plain: bool = True,
     ) -> tuple[str, list[Any]]:
         clauses = ["state != 'deleted'"]
         params: list[Any] = []
@@ -338,8 +339,18 @@ class RecallMixin:
             # 补块后它一家就有 638 个块躺在同一个池子里，污染面只会更大。
             # 63 题 gold 指向运维文档的有 0 条，排除不影响任何尺子。
             _base = "scope != 'short' AND scope NOT GLOB 'bench:*' AND scope != 'bench'"
+            # 2026-12-14：裸 `ops`（没有冒号）也是运维产物域，必须同样过门。
+            # 病灶：GLOB 'ops:*' 只匹配 "ops:" 开头的串，**不匹配** scope='ops' 本身。
+            # 实测库里 scope='ops' 有 365 条活跃（运维决策、项目基线、跨端接入记录），
+            # 一条都没被门挡住——问「我多重」照样能把它们召回，占掉答案槽；
+            # 而门自己盯着的那 56 条 ops:xxx 里，ops:mnemo 只剩 3 条（还有 1 条是状态条）。
+            # 这就是体检「域门控：运维问句只 0/3 带出 ops:mnemo」一直红的真因：
+            # 不是检索坏了，是**真经验根本不在被检查的那个域里**。
+            # 门开着时不用改：`scope NOT GLOB 'ops:*'` 对裸 'ops' 本来就成立，天然放行。
             if include_ops:
                 _base += " AND (scope NOT GLOB 'ops:*' OR scope GLOB 'ops:mnemo')"
+            elif ops_plain:
+                _base += " AND scope NOT GLOB 'ops:*' AND scope != 'ops'"
             else:
                 _base += " AND scope NOT GLOB 'ops:*'"
             clauses.append(_base)

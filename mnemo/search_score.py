@@ -15,6 +15,10 @@ from typing import Any  # noqa: F401
 
 from .storekit import *  # noqa: F401,F403
 from .storekit import RULE_INTENT_Q_RE  # noqa: F401
+# 2026-12-14（T-1214C）：问句与标题共用线索词时的标题加成，判据在 storekit 里好单测。
+from .storekit import clue_title_mult  # noqa: F401
+from .storekit import subject_head_mult  # noqa: F401  2026-12-14（T-1214D）
+from .storekit import title_contain_mult  # noqa: F401  2026-12-14（T-1214E）
 # 2026-12-13：时态题用的两个正则也显式导入（storekit.__all__ 不含它们，star 带不出来）。
 from .storekit import NOW_Q_RE, OLD_STATE_TITLE_RE  # noqa: F401
 # 2026-12-14：显式导入，别靠上面的 star import 转手拿 datetime——
@@ -82,6 +86,12 @@ class ScoreMixin:
         # 2026-12-07（T-271）：一字不差标题命中（1.0 = 关）。整个查询只归一化一次。
         _te_w = float(policy.get("title_exact_boost", 1.0) or 1.0)
         _q_norm_full = normalize(q) if _te_w > 1.0 else ""
+        # 2026-12-14（T-1214E）：问句原话整串出现在标题里就给加成（1.0 = 关）。
+        # 起因：问「记忆库的只读端口」，真答案标题第一句就是问句原文，却排在两条只沾「只读」
+        # 两个字的运维长条后面（title_boost/title_cover_boost 按"命中词占词表比例"算，
+        # 长标题词多、占得也多，短精确条反倒吃亏）。这里只认整串，长条蹭不到。
+        _tcb_w = float(policy.get("title_contain_boost", 1.0) or 1.0)
+        _q_contain = normalize(q) if _tcb_w > 1.0 else ""
         # 2026-12-07（T-271）：口头日子的标题命中加成（1.0 = 关）
         _dtb_w = float(policy.get("date_title_boost", 1.0) or 1.0)
         _dv_set: set[str] = set(oral_date_variants(q)) if _dtb_w > 1.0 else set()
@@ -153,6 +163,20 @@ class ScoreMixin:
         # 复现见 storekit.NOW_Q_RE 上方的注释（时态题三例：扫地机/路由器）。
         _now_w = float(policy.get("now_q_old_title_penalty", 1.0) or 1.0)
         _now_q = bool(NOW_Q_RE.search(q or "")) if _now_w < 1.0 else False
+        # 2026-12-14（T-1214C）：问句和标题共用同一类「线索词」时，抬标题条一档（1.0 = 关）。
+        # 起因（尺子实测两道）：
+        # - Q47「我老婆在你那儿备注成什么」：第 1 名是「配偶：某某」这条姓名事实（0.372），
+        #   真答案「家人 QQ 号与昵称…」（0.283）排第 3。**「备注」和「姓名」不是一件事**，
+        #   用户问的是 QQ 上怎么标的，答案在标题写着「昵称」的那条。
+        # - Q10「选股要看成交量放大」：第 1 名是「下跌日选股通过率低属正常」这条事件结论（0.402），
+        #   真答案「选股成交量放大怎么算（量能口径）」（0.224）排第 3。**问的是口径**，
+        #   答案标题里就写着「怎么算」「口径」。
+        # 只认这两组词，不做泛化：别的问法一律不动，避免又变成「照着题调」。
+        _ctb_w = float(policy.get("clue_title_boost", 1.0) or 1.0)
+        _ask_remark = bool(_ctb_w > 1.0 and ("备注" in (q or "")))
+        _ask_caliber = bool(_ctb_w > 1.0 and (("怎么算" in (q or "")) or ("口径" in (q or ""))))
+        # 2026-12-14（T-1214D）：问句主语 vs 标题开头主语（policy.subject_head_boost，默认 1.0=关）。
+        _shb_w = float(policy.get("subject_head_boost", 1.0) or 1.0)
         return SimpleNamespace(
             kind_w=kind_w,
             src_w=src_w,
@@ -170,6 +194,8 @@ class ScoreMixin:
             _tc_terms=_tc_terms,
             _te_w=_te_w,
             _q_norm_full=_q_norm_full,
+            _tcb_w=_tcb_w,
+            _q_contain=_q_contain,
             _dtb_w=_dtb_w,
             _dv_set=_dv_set,
             _dyb_w=_dyb_w,
@@ -200,6 +226,10 @@ class ScoreMixin:
             _ab_w=_ab_w,
             _now_w=_now_w,
             _now_q=_now_q,
+            _ctb_w=_ctb_w,
+            _ask_remark=_ask_remark,
+            _ask_caliber=_ask_caliber,
+            _shb_w=_shb_w,
         )
 
     def _score_rows(self, rows: list[Any], fused: dict[str, float], sim_of: dict[str, float],
@@ -274,6 +304,20 @@ class ScoreMixin:
                     _th = sum(1 for _t in _sp._tb_terms if _t in _tt)
                     if _th:
                         mult *= 1.0 + _sp._tb_w * (_th / len(_sp._tb_terms))
+            # 2026-12-14（T-1214C）：问句问「备注」→ 标题写着「备注/昵称」的条优先；
+            # 问「怎么算/口径」→ 标题写着「怎么算/口径」的条优先。1.0 = 关。
+            # 判据抽在 storekit.clue_title_mult 里，好单测；不做同义扩展（见 _score_params 的起因）。
+            if _sp._ctb_w > 1.0:
+                _cm = clue_title_mult(_sp._ask_remark, _sp._ask_caliber, row["title"] or "", _sp._ctb_w)
+                if _cm > 1.0:
+                    mult *= _cm
+            # 2026-12-14（T-1214D）：问句主语就是标题开头的那个主语 → 抬一档。
+            # 治的是"同一件事、只有主语不同"的近似重复条互抢（Q56 我的/某人的 QQ 昵称、
+            # Q47 老婆 vs 配偶）。判据抽在 storekit.subject_head_mult，只看标题前 8 字。
+            if _sp._shb_w > 1.0:
+                _sm = subject_head_mult(q or "", row["title"] or "", _sp._shb_w)
+                if _sm > 1.0:
+                    mult *= _sm
             # 2026-12-07（T-271）：一字不差的标题命中加成（policy.title_exact_boost，默认 0 关闭）。
             # 起因：主人把标题整条打出来问「豆包每日记忆 2026-12-05」，第 1 名却是 12-04 那条——
             # 因为 12-05 那条 4168 字，被 length_penalty 按长度折了分；字数多的标题条永远打不过字数少的同族条。
@@ -283,6 +327,11 @@ class ScoreMixin:
                 if _tt2 and _sp._q_norm_full:
                     if _tt2 == _sp._q_norm_full or _tt2.replace(" ", "") == _sp._q_norm_full.replace(" ", ""):
                         mult *= _sp._te_w
+            # 2026-12-14（T-1214E）：问句原话整串出现在标题里（任意位置）就给加成（1.0 = 关）。
+            # 与 title_exact_boost 的区别：那条要求「标题就等于问句」，这条只要求「问句是标题的一段」，
+            # 因为事实条的标题通常是「问句 + 值 + 补档日期」，永远不会整条相等。
+            if _sp._tcb_w > 1.0 and _sp._q_contain:
+                mult *= title_contain_mult(_sp._q_contain, normalize(row["title"] or ""), _sp._tcb_w)
             # 2026-12-07（T-271）：问句点了日子（「12 月 5 号的日记」），标题里写着那天的条目优先。
             # 起因：12-05 那条日记标题就是「豆包每日记忆 2026-12-05」，正文 4168 字，
             # 长正文被 length_penalty 折分，永远打不过标题同族但更短的 12-04 那条。

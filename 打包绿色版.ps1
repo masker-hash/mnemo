@@ -47,7 +47,9 @@ param(
     # 2026-12-14 加：组装目录每个约 179MB，打包十几次就堆到 GB 级（实测 18 个 / 3.6GB）。
     # 不传这个参数 = 一个都不删（脚本从不在没被要求时动磁盘）；传 2 = 只留最新 2 个，
     # 并且只删名字匹配 mnemo-win64-build-YYYYMMDD-HHMMSS 的目录，删前逐个打印大小。
-    [int]$PruneBuilds = 0
+    [int]$PruneBuilds = 0,
+    # 2026-12-14 加：跳过发行脱敏。只在「自己机器上试包」时用，产物禁止外发。
+    [switch]$SkipRedact
 )
 
 $ErrorActionPreference = "Stop"
@@ -649,6 +651,68 @@ Remove-Item (Join-Path $pkg "诊断报告.txt") -Force -ErrorAction SilentlyCont
 Remove-Item (Join-Path $pkg "logs\*") -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item (Join-Path $Out "_smoke_out.log"), (Join-Path $Out "_smoke_err.log") -Force -ErrorAction SilentlyContinue
 Say "  冒烟产物已清理"
+
+# ---------- 4.5 发行脱敏 ----------
+# 2026-12-14 加。起因：准备把绿色包挂到 GitHub Release 时先扫了一遍，包里有真名
+# （配偶姓名、人格名）、家里内网 IP（192.0.2.10）、Tailscale 地址（还写在启动.bat 里）、
+# 本机路径 <repo>。源码仓那边有一套脱敏流程，绿色包这条腿一直没有，
+# 一挂就是把这些东西跟着 97MB 一起公开出去。
+# 这里在「冒烟完、压缩前」这一道做替换：只改包里的副本，主仓保持真实值。
+# 替换完必须复扫，有残留就直接失败——宁可这一版打不出来，也不出一个半脱敏的包。
+if ($SkipRedact) {
+    Say "  -SkipRedact：跳过（出的是**未脱敏**包，禁止外发）" -ForegroundColor Yellow
+} else {
+    Step "4.5/6" "发行脱敏"
+    # 2026-12-14：规则表从 _secrets\redact.json 读，不写在脚本里。
+    # 原因：脚本本身会被同步进开源仓，规则里如果写着真名，等于用「脱敏表」把真名又发了一遍
+    # （第一版就是这么翻车的：开源仓扫描报「家里人称呼 ×1」，命中位置是打包脚本自己的规则表）。
+    $redactFile = Join-Path (Split-Path $PSScriptRoot -Parent) '_secrets\redact.json'
+    if (-not (Test-Path $redactFile)) {
+        Say "  [失败] 找不到脱敏表 $redactFile" -ForegroundColor Red
+        Say "         没有这张表就不知道该脱什么，宁可不打包也不出未脱敏的包。" -ForegroundColor Red
+        exit 1
+    }
+    $redact = @()
+    $rj = Get-Content $redactFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($r in $rj.rules) { $redact += , @([string]$r.from, [string]$r.to) }
+    Say "  规则 $($redact.Count) 条（来自 _secrets\redact.json）"
+    # 只处理要给人看的文本；runtime\ 是 Python 自带依赖（jieba 词典里天然有各种词）、
+    # models\ 是二进制，都不能动。
+    $scanFiles = Get-ChildItem $pkg -Recurse -File -Include *.py, *.md, *.txt, *.bat, *.json, *.ps1, *.yml, *.yaml, *.toml -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -notmatch '\\runtime\\|\\models\\' }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    # 2026-12-14：启动.bat / 停止.bat 是 GBK（cmd 默认代码页 936）写的，按 UTF-8 强读会
+    # 一路出替换符，上一版的做法是「跳过」，结果启动.bat 注释里那句 Tailscale 地址原样留了下来，
+    # 复扫当场逮住（这条闸的价值就在这：跳过一个文件就等于没脱敏）。按扩展名分编码。
+    $gbk = [System.Text.Encoding]::GetEncoding(936)
+    $touched = 0
+    $skipped = @()
+    foreach ($f in $scanFiles) {
+        $isBat = $f.Extension -in @('.bat', '.cmd')
+        $enc = if ($isBat) { $gbk } else { [System.Text.Encoding]::UTF8 }
+        $raw = [System.IO.File]::ReadAllText($f.FullName, $enc)
+        if ((-not $isBat) -and $raw.Contains([char]0xFFFD)) { $skipped += $f.FullName.Replace($pkg, ''); continue }
+        $new = $raw
+        foreach ($r in $redact) { if ($new.Contains($r[0])) { $new = $new.Replace($r[0], $r[1]) } }
+        if ($new -ne $raw) {
+            [System.IO.File]::WriteAllText($f.FullName, $new, $(if ($isBat) { $gbk } else { $utf8NoBom }))
+            $touched++
+        }
+    }
+    Say "  替换 $touched 个文件" + $(if ($skipped.Count) { "（$($skipped.Count) 个非 UTF-8 跳过：$($skipped -join ', ')）" } else { "" })
+    # 复扫：残留一个都不许留
+    $left = @()
+    foreach ($r in $redact) {
+        $hit = $scanFiles | Select-String -SimpleMatch -Pattern $r[0] -List -ErrorAction SilentlyContinue
+        foreach ($h in $hit) { $left += "$($h.Path.Replace($pkg,'')) 含「$($r[0])」" }
+    }
+    if ($left.Count -gt 0) {
+        Say "  [失败] 发行包仍有 $($left.Count) 处未脱敏：" -ForegroundColor Red
+        $left | Select-Object -First 10 | ForEach-Object { Say "      $_" }
+        exit 1
+    }
+    Say "  复扫通过：私人姓名 / 内网 IP / 本机路径 0 残留"
+}
 
 # ---------- 5. 压缩 ----------
 Step "5/6" "压缩"

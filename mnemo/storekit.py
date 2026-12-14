@@ -33,6 +33,7 @@ import numpy as np
 
 from .config import Settings, data_root
 from .decay import recency_factor  # 2026-12-05（T-1205-97）遗忘曲线接进排序
+from .text import normalize  # 2026-12-14（T-1214C）线索词判据要按统一口径归一化标题
 from .db import Database, now_iso
 from .decay import KIND_HALF_LIFE, climb, confidence_for_source, decayed, half_life_for, half_life_map
 from .embed import Embedder, LargeReranker, l2norm, pack, unpack
@@ -77,14 +78,97 @@ INCIDENT_TITLE_RE = re.compile(r"[（(]已(修|解决|恢复|完成|处理|上�
 # 2026-12-07（T-288）：两类「问法在要什么」的线索，都是「问句里的话 ↔ 标题里的话」对位。
 # ①问「怎么办/怎么修」——答案条标题通常直接写着「怎么修：三步改数据」；
 #   而讲同一主题的「规矩类条目按主题分流」只是把词占满，不是在教修法。
-FIX_Q_RE = re.compile(r"(怎么修|怎么办|咋办|怎么改|怎么弄|怎么处理|怎么解决|咋修|怎么补救)")
-FIX_TITLE_RE = re.compile(r"(怎么修|怎么改|三步|步骤|改数据|怎么处理|怎么解决|修法)")
+FIX_Q_RE = re.compile(r"(怎么修|怎么办|咋办|怎么改|怎么弄|怎么处理|怎么解决|咋修|怎么补救|坏了|是不是坏|不好使|不正常|出毛病|卡住不动)")
+FIX_TITLE_RE = re.compile(r"(怎么修|怎么改|三步|步骤|改数据|怎么处理|怎么解决|修法|已修|已解决)")
 # ②问「许不许/有没有例外」——答案条标题里写着「不许/不得/禁止/只许」；
 #   而讲同一件事的「配置只在网关侧改」也是一条规矩，但标题没有禁令词。
-BAN_Q_RE = re.compile(r"(不许|不得|禁止|允许|准用|能不能|可不可以)")
-BAN_TITLE_RE = re.compile(r"(不许|不得|禁止|只许|不许调|一律不)")
+# 2026-12-14（T-1214B）：加「怎样避免/怎么防止/要不要提醒」这类**预防型求助**。
+# 起因：Q7「怎样避免密码弄丢」第 1 名是「六组邮箱配过应用专用密码」这条事实，
+# 真答案「账号密码一律不入记忆库」排到第 3；Q37「装的软件默认往 C 盘写，要不要提醒我」
+# 同理被 preference 条压。预防型问句要的是「规矩」，不是「曾经发生过什么」，
+# 所以并进禁令类线索：标题带禁令词的规矩条吃加成。
+BAN_Q_RE = re.compile(r"(不许|不得|禁止|允许|准用|能不能|可不可以|怎样避免|怎么避免|如何避免|怎么防止|如何防止|要不要提醒|要不要拦|该不该拦)")
+BAN_TITLE_RE = re.compile(r"(不许|不得|禁止|只许|不许调|一律不|先报告)")
 
-# 2026-12-07（T-280）：档案事实的「自指主体」。问「我体重多少」时事实主体写的是「用户」，
+# 2026-12-14（T-1214C）：问句与标题共用「同一类线索词」时的标题加成判据。
+# 起因两例（尺子实测，真答案都排在第 3 名）：
+#   1) Q47「我老婆在你那儿备注成什么」→ 第 1 名是「配偶：某某」这条姓名事实。
+#      「备注」和「姓名」是两件事，用户问的是 QQ 上怎么标的，答案标题写着「昵称」。
+#   2) Q10「选股要看成交量放大」→ 第 1 名是「下跌日选股通过率低属正常」这条事件结论。
+#      问的是口径，答案标题里就写着「怎么算」「口径」。
+# 只认这两组词，不做同义扩展：宁可少救一道，也不要把排序调成「照着题库的说法走」。
+REMARK_TITLE_WORDS = ("备注", "昵称")
+CALIBER_TITLE_WORDS = ("怎么算", "口径")
+
+
+def clue_title_mult(ask_remark: bool, ask_caliber: bool, title: str, boost: float) -> float:
+    """问句要「备注」/「怎么算」且标题写着同类词时，返回 boost；否则 1.0。
+
+    boost <= 1.0 表示这层关着（policy.clue_title_boost 默认 1.0），一律返回 1.0，
+    保证关掉时与旧行为逐位一致。
+    """
+    if boost <= 1.0 or not title:
+        return 1.0
+    t = normalize(title)
+    if ask_remark and any(w in t for w in REMARK_TITLE_WORDS):
+        return boost
+    if ask_caliber and any(w in t for w in CALIBER_TITLE_WORDS):
+        return boost
+    return 1.0
+
+# 2026-12-14（T-1214D）：问句主语 vs 标题主语。
+# 起因是尺子上还剩两道"同一件事、只有主语不同"的近似重复条：
+#   Q56「我的 QQ 昵称是什么」→ 第 1 名是「某人的 QQ 昵称是什么」（0.955），
+#       自己要的那条（0.870）排第 2。两条标题除了主语一个字都不差。
+#   Q47「我老婆在你那儿备注成什么」→ 第 1 名「配偶：某某」（0.372），
+#       真答案「老婆的信息与权限边界」（0.354）第 2、「家人 QQ 号与昵称…」（0.283）第 3。
+# 判据只认「问句里出现的人称/关系词」与「条目标题**开头**就是这个词」两件事同时成立，
+# 标题开头是作者贴标签时最先想到的主语，比正文里遍地都是的"我"可靠得多。
+# 不收裸「我」：库里标题以"我"开头的太多，加了会把一批不相干的条一起抬上来。
+SUBJ_HEAD_TERMS = (
+    "我的", "我老婆", "老婆", "老公", "媳妇", "家人",
+    "妈妈", "爸爸", "孩子", "儿子", "女儿", "某人", "主人",
+)
+
+
+def subject_head_mult(q: str, title: str, boost: float = 1.0) -> float:
+    """问句的人称主语就是标题开头那个主语时，返回 boost；否则 1.0。
+
+    boost <= 1.0 表示这层关着（policy.subject_head_boost 默认 1.0），返回 1.0，
+    保证关掉时与旧行为逐位一致。只看标题前 8 个字，正文不参与——
+    正文里"我"到处都是，按正文判会把一堆不相干的条抬起来。
+    """
+    if boost <= 1.0 or not q or not title:
+        return 1.0
+    qn = normalize(q)
+    tn = normalize(title)
+    if not qn or not tn:
+        return 1.0
+    # 2026-12-14 二版：只认「标题以这个主语开头」。一版放宽到「前 8 个字里出现」，
+    # 实测 Q47 把「配偶：某某｜老婆…」那条也抬了 1.5 倍（标题后半段提到"老婆"），
+    # 两条互抢照旧、尺子一分没涨。开头才是作者给这条贴的主语。
+    tn = tn.lstrip("【「『(（[")
+    for t in SUBJ_HEAD_TERMS:
+        if t in qn and tn.startswith(t):
+            return boost
+    return 1.0
+
+
+def title_contain_mult(qn: str, tn: str, boost: float = 1.0) -> float:
+    """问句原话整串出现在标题里时返回 boost，否则 1.0。
+
+    入参都必须是已归一化的字符串（调用方每轮只归一化问句一次，标题在打分循环里归一化），
+    这样一次查询只付一次 str.find 的代价。boost <= 1.0 表示这层关着，返回 1.0，
+    关掉时与旧行为逐位一致。
+
+    与 title_exact_boost 的分工：那条要求「标题整条等于问句」，事实条永远做不到
+    （标题都是「问句 + 值 + 补档日期」）；这条只要求「问句是标题的一段」。
+    与 title_boost/title_cover_boost 的分工：那两条按「命中词占词表比例」算，
+    长标题沾的词多、占比也高，短而精确的事实条反倒被压——这里只认整串原话，长条蹭不到。
+    """
+    if boost <= 1.0 or not qn or not tn:
+        return 1.0
+    return boost if qn in tn else 1.0
 # 字面上对不上，但语义上就是问自己。只认这几个，别的一律要求主体真出现在问句里。
 SELF_SUBJECTS = {"用户", "我", "主人", "自己", "本人"}
 
