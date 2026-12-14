@@ -532,3 +532,10 @@ alias `alias 脏词过滤器怎么验收？`，两条切片都被丢掉；验收
 并清掉它自己的 alias（alias 回到 810）。
 
 提交：`c3a9e2b`（尺子共享 + 写入过滤）、`46ca39e`（全表 prune）。
+
+### 判官超时收到 4000ms（同日）
+
+`bench_models.py --task judge` 连测三天情形：`agnes/agnes-3.0-flash` 稳定 0.7~0.8 秒。
+`judge.timeout_ms` 从 8000 再收到 **4000**（仍是实测值的 5 倍余量）。改法同上，
+`PUT /v1/policy/judge.timeout_ms?value=4000`，回读 `{"judge.model": "agnes/agnes-3.0-flash",
+"judge.timeout_ms": 4000}`。worst case 从 8 秒压到 4 秒，正常写入 247ms 返回。
