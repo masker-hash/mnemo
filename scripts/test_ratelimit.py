@@ -310,6 +310,30 @@ class FallbackTest(unittest.TestCase):
         self.assertEqual(self.calls, ["primary"], "预算用完了还在打候选")
         self.assertLess(time.time() - t0, 1.6)
 
+    def test_primary_override_from_file(self):
+        """文件里的 primary 接管第一顺位；环境变量那个模型顺延成候选（不丢）。"""
+        import json as _json
+        import urllib.error as _ue
+
+        (self.tmp / "llm_models.json").write_text(_json.dumps(
+            {"primary": "good", "models": ["backup"]}), encoding="utf-8")
+        settings = self._settings()          # llm_model=primary（环境里那个）
+
+        def _fake(req, timeout=None):
+            self.calls.append(_json.loads(req.data.decode("utf-8"))["model"])
+            raise _ue.HTTPError("u", 429, "Too Many Requests", {"Retry-After": "5"}, None)
+
+        self.ev.urllib.request.urlopen = _fake
+        with self.assertRaises(rl.RateLimited):
+            self.lf.post(settings, {"model": "primary", "messages": []}, timeout=1)
+        self.assertEqual(self.calls, ["good", "primary", "backup"], "覆盖后的顺序不对")
+        rl.reset()
+
+    def test_plain_list_file_has_no_override(self):
+        settings = self._settings(["group/never-stuck"])
+        self.assertEqual(self.lf.primary_override(settings), "")
+        self.assertEqual(self.lf.fallback_models(settings), ["group/never-stuck"])
+
     def test_fallback_is_sticky_for_a_while(self):
         """降级成功一次之后就记着它：别每次调用都先撞正在限流的主模型。"""
         self.ev.urllib.request.urlopen = self._fake({"primary"})

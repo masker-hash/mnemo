@@ -116,30 +116,45 @@ def _path(settings):
         return None
 
 
-def fallback_models(settings) -> list[str]:
-    """主模型之后要试的候选。文件不存在就是空列表（等于原来的单模型行为）。"""
+def _load(settings) -> tuple[list[str], str]:
+    """读 llm_models.json，返回 (候选列表, 主模型覆盖)。文件不存在就是 ([], "")。"""
     p = _path(settings)
     if p is None:
-        return []
+        return [], ""
     try:
         mtime = p.stat().st_mtime
     except OSError:
-        return []
+        return [], ""
     hit = _CACHE.get(str(p))
     if hit and hit[0] == mtime:
-        return hit[1]
+        return hit[1], hit[2]
     models: list[str] = []
+    primary = ""
     try:
         raw = json.loads(p.read_text(encoding="utf-8"))
         if isinstance(raw, dict):
+            # 2026-12-14：新增 "primary" 覆盖。主模型来自容器环境变量，改不了就得重建容器；
+            # 实测 trae-cn/deepseek-v4.1-flash-max 配额打满后整天 429，
+            # 让这个文件把"第一顺位"也接管，改文件即生效、不用重启。
+            primary = str(raw.get("primary") or "").strip()
             raw = raw.get("models") or []
         if isinstance(raw, list):
             models = [str(m).strip() for m in raw if str(m).strip()]
     except Exception as exc:  # noqa: BLE001
         log.warning("llm_models.json 解析失败，按单模型跑：%s", exc)
-        models = []
-    _CACHE[str(p)] = (mtime, models)
-    return models
+        models, primary = [], ""
+    _CACHE[str(p)] = (mtime, models, primary)
+    return models, primary
+
+
+def fallback_models(settings) -> list[str]:
+    """主模型之后要试的候选。文件不存在就是空列表（等于原来的单模型行为）。"""
+    return _load(settings)[0]
+
+
+def primary_override(settings) -> str:
+    """文件里的 "primary"：把第一顺位也交给这个热加载文件。"""
+    return _load(settings)[1]
 
 
 def post(settings, payload: dict, timeout: float = 90.0,
@@ -151,11 +166,13 @@ def post(settings, payload: dict, timeout: float = 90.0,
     写路径上这种"陪等"比拿不到判决更伤，所以调用方可以给总预算，到点就停。
     """
     url = (getattr(settings, "llm_url", "") or "").rstrip("/")
-    primary = str((payload or {}).get("model") or getattr(settings, "llm_model", "") or "")
+    base = str((payload or {}).get("model") or getattr(settings, "llm_model", "") or "")
+    primary = primary_override(settings) or base
     if not url or not primary:
         raise RuntimeError("没有配置 LLM（llm_url / llm_model 为空）")
     guard()
-    models = _ordered(primary, fallback_models(settings))
+    extra = [base] if base and base != primary else []
+    models = _ordered(primary, extra + fallback_models(settings))
     key = getattr(settings, "llm_key", "") or ""
     deadline = (time.time() + budget) if budget else 0.0
     last: Exception | None = None

@@ -427,3 +427,47 @@ python scripts/backfill_alias.py --apply   # 真写（先删后插，幂等）
 而多等一个完整的超时时长。
 抽取（90 秒/候选）与巩固（60 秒）没加 budget：那是要产出的活，宁可等也不丢数据，
 靠沉底惩罚把重复等待消掉（连续两次失败后就不再先撞它）。
+
+## 根因：不是"网关限流"，是两个模型各有各的病（2026-12-14 第三批）
+
+看 `docker logs ai-magpie`（网关容器）才看清：那批"失败"里有一半是我们自己掐的。
+
+```
+08:12 trae-cn/deepseek-v4.1-flash-max 429 after 449ms: Trae CN: requests have exceeded the quota
+08:16 group/never-stuck on ark-cn-beijing-volces failed: 499 after 1m0.059s: the agent canceled the request
+08:19 group/never-stuck on ark-cn-beijing-volces failed: 499 after 30.023s
+```
+
+- 主模型 `trae-cn/deepseek-v4.1-flash-max`：**配额打满**，持久 429，几毫秒就回，不是"慢"。
+- 候选 `group/never-stuck`：实际落到 `ark-cn-beijing-volces`，**长提示词要 11~60 秒**；
+  我们一超时断开，网关就记 499 "the agent canceled the request"。所以那批 499 全是本地超时造成的，
+  不是网关坏了。
+
+**换模型的依据是实测，不是猜**（容器内跑真任务：stage1 真抽取 + 判官冲突/重复/无关三情形）：
+
+| 模型 | 真抽取 | 判官 |
+|---|---|---|
+| `agnes/agnes-3.0-flash` | 2.0s / 6 条 | 0.83 / 0.76 / 0.67s，三例全对 |
+| `agnes/agnes-2.5-flash` | 2.6s / 7 条 | — |
+| `kiro/deepseek-3.2` | 4.6s / 4 条 | 4.6s 可用（输出带 ``` 围栏） |
+| `group/never-stuck` | **181s 超时** | 8.1 / 2.3(low_conf) / 3.2s |
+| `joyclaw/DeepSeek-V4-Flash` | 18.9s 报错 | 1.7s 可用 |
+| `zhipu/glm-5.3-flash`、`modelscope/Qwen3.8-Flash-Next` | 截断 / 11.5s | — |
+
+### primary 覆盖（`/data/llm_models.json`）
+
+主模型来自容器环境变量 `MNEMO_LLM_MODEL`，改它必须重建容器。现在同一份热加载文件也能接管第一顺位：
+
+```json
+{"primary": "agnes/agnes-3.0-flash",
+ "models": ["agnes/agnes-2.5-flash", "kiro/deepseek-3.2"]}
+```
+
+- 环境变量那个模型不会丢，自动顺延到第二位（万一配额恢复还能用）。
+- 写文件即生效（按 mtime 缓存），**不用重启**；`/health` 的 `llm_primary` 显示当前接管者。
+- 纯数组格式仍然照旧（没有覆盖），老写法不用改。
+- **坑**：`/health` 里 `st` 是 store 不是 settings，`store.data_dir` 是字符串、取不到路径，
+  一开始 `llm_primary` 一直回空串，改成传 `settings` 才对。
+
+改完实测（用真实 settings 走整条链）：判官 1.04s 给出 `conflict`，stage1 1.15s 抽出 3 条；
+调度器的 distill 当轮 `made=3 skipped=0`（此前同类调用一律 429 跳过）。

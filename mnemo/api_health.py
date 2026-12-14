@@ -114,6 +114,8 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             # 降级链当前优先用哪个模型（空串＝主模型；非空＝主模型刚被限流过，
             # 这 10 分钟先走这个候选，省掉每次调用陪一次 429）。
             "llm_preferred": _lf.preferred_model() or "",
-            # 连续两次超时/连不上的模型（10 分钟内排到最后）。空列表＝没有模型在挨罚。
+            # llm_models.json 里的 "primary"：把第一顺位从容器环境变量接管过来（热加载，不用重启）。
+            "llm_primary": _lf.primary_override(settings) or "",
+            # 连续两次超时/连不上的模型（3 分钟内排到最后）。空列表＝没有模型在挨罚。
             "llm_demoted": _lf.demoted_models(),
         }
