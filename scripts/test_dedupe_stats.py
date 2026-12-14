@@ -60,11 +60,34 @@ def main() -> int:
     print("%s 不相关问句只涨 below，不涨 edge" % ("PASS" if ok else "FAIL"))
     res.append(ok)
 
+    # edge 样本：擦边的写入要留下 mid+cos，且最多 5 条（调阈值时要能看见具体例子）
+    _mid = None
+    for i in range(3):
+        r = st.remember("茶几上放着一只白色的陶瓷杯子，杯口有一圈金边 %d" % i,
+                        scope="home", source="t")
+        _mid = r.get("id", _mid)
+    s5 = dedupe_stats()
+    smp = s5.get("edge_samples") or []
+    ok = (s5["edge"] >= s4["edge"] and isinstance(smp, list) and len(smp) <= 5
+          and all(set(x) == {"mid", "cos"} and 0.0 <= x["cos"] <= 1.0 for x in smp))
+    print("%s edge 样本带 mid+cos、最多 5 条" % ("PASS" if ok else "FAIL"))
+    res.append(ok)
+
+    # 同 scope 灰区（0.62~0.96）原先没人管：记账在 same_zone，样本记的是"相似的那条"
+    st.remember("茶几上放着一只白色的陶瓷杯子，杯口有一圈细细的金边", scope="home", source="t")
+    s6 = dedupe_stats()
+    ok = (s6["same_zone"] >= s5["same_zone"]
+          and isinstance(s6.get("same_zone_samples"), list)
+          and all(set(x) == {"mid", "cos"} for x in (s6["same_zone_samples"] or [])))
+    print("%s 同 scope 灰区记账在 same_zone（默认不改行为）" % ("PASS" if ok else "FAIL"))
+    res.append(ok)
+
     d = dedupe_stats()
     ok = isinstance(d, dict) and {"writes", "exact", "near", "near_blocked", "judge", "below",
-                                  "edge"} <= set(d)
+                                  "edge", "same_zone", "same_judge"} <= set(d)
     print("%s dedupe_stats 返回副本、字段齐" % ("PASS" if ok else "FAIL"))
     res.append(ok)
+
 
     print("\n%d/%d 通过" % (sum(res), len(res)))
     return 0 if all(res) else 1

@@ -61,15 +61,23 @@ class WaitReadyTest(unittest.TestCase):
         )
         return p.returncode, time.perf_counter() - t0
 
+    def _spawn_cost(self) -> float:
+        """起一个 python 子进程要多久——这台机器跑并行任务时能到几百毫秒，
+        所以"快不快"必须按相对量判，不能钉死秒数。"""
+        t0 = time.perf_counter()
+        subprocess.run([sys.executable, "-c", "pass"], capture_output=True)
+        return time.perf_counter() - t0
+
     def test_ready_fast(self):
         port = self._serve({"ok": True, "schema": 21, "version": "0.6.71"})
         rc, dt = self._run(port)
         self.assertEqual(rc, 0, "就绪的服务应该返回 0")
         # 老循环最快也要 1 秒（timeout /t 1 先行）；这里必须明显更快。
-        # 2026-12-14：阈值从 0.9 放到 1.2。这台机会跑并行任务（实测同一段单测
-        # 从 41 秒拖到 101 秒），起子进程的被调度延迟能到几百毫秒——
-        # 0.9 会偶发假红，1.2 仍能钉住"0.2 秒一拍"这件事。
-        self.assertLess(dt, 1.2, "轮询太慢（应该 0.2 秒一拍）：%.2fs" % dt)
+        # 2026-12-14：原来钉 0.9，后来放到 1.2，仍偶发假红（并行任务把子进程调度拖到 1.9 秒）。
+        # 改成相对量：扣掉"起一个 python 子进程"本身的成本，剩下的才是轮询开销。
+        base = self._spawn_cost()
+        self.assertLess(dt - base, 1.0,
+                        "轮询太慢（应该 0.2 秒一拍）：总 %.2fs，起进程 %.2fs" % (dt, base))
 
     def test_not_mnemo(self):
         port = self._serve({"hello": "not mnemo"})

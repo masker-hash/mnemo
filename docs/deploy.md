@@ -629,3 +629,17 @@ hit 不涨 / `alias.on=0` 不计数 / `alias_stats()` 返回副本且字段固�
 线上验收（重启后）：`POST /v1/write` 写一条「客厅落地灯的灯泡是 4000K 暖白」→
 `dedupe` 变 `{writes:1, below:1, edge:1}`；再写一遍几乎一样的句子 → 返回**同一个 id**、
 `reason=near-duplicate-merged`，`near` 变 1。验收记忆随后置删（`alias` 仍 1583 行，`active` 2630）。
+
+## 灰区判的是谁：同 scope 单独记账（0.6.78）
+
+`_similar_cross` 是按 kind 的**全局** top4，scope 早就是来源标签，所以同 scope 的 0.62~0.96 配对一直也在灰区判定里——别再按"同 scope 只过 0.96 那道闸"理解。
+
+这一版不改阈值，只让计数说人话：
+
+```text
+dedupe.same_zone    同 scope 最近邻落在 0.62~0.96 的写入数
+dedupe.same_judge   其中判官实际看到的就是这条同 scope 记忆的次数
+dedupe.same_zone_samples  最近 5 条 (mid, cos)
+```
+
+日志里 `灰区判官候选：<mid> cos=… 同scope=…` 一行可直接复核。实测 90.5% 的同 scope 最近邻都在灰区、≥0.90 只 6.4%，所以不往 0.90 收紧：cross 那一路照旧 0.62，收紧只会把"同类不同事"从判官手里拿走。

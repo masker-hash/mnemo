@@ -12,6 +12,8 @@ import threading
 import time  # noqa: F401
 from typing import Any, Iterable  # noqa: F401
 
+from collections import deque
+
 from .llmfallback import post as llm_post
 from .storekit import *  # noqa: F401,F403
 from .storekit import num_conflict  # T-429 P4-1
@@ -29,12 +31,19 @@ _DEDUPE_STATS = {
     "judge": 0,         # 落进灰区，交给判官
     "below": 0,         # 余弦不到灰区下界，直接当新条
     "edge": 0,          # 其中余弦 0.45~灰区下界：最可疑的一档
+    "same_zone": 0,     # 同 scope 里 0.62~0.96 的配对：原先没人管，直接当新条
+    "same_judge": 0,    # 其中真的送去判官的（>= dedupe.same_scope_min）
 }
+_DEDUPE_EDGE: deque = deque(maxlen=5)   # edge 样本 (mid, cos)，只给 /health 看着用
+_DEDUPE_SAME: deque = deque(maxlen=5)   # same_zone 样本 (mid, cos)
 
 
 def dedupe_stats() -> dict[str, int]:
     with _DEDUPE_LOCK:
-        return dict(_DEDUPE_STATS)
+        d = dict(_DEDUPE_STATS)
+        d["edge_samples"] = [{"mid": m, "cos": c} for m, c in _DEDUPE_EDGE]
+        d["same_zone_samples"] = [{"mid": m, "cos": c} for m, c in _DEDUPE_SAME]
+        return d
 
 
 def _norm_tags(tags: Any) -> list[str]:
@@ -433,8 +442,13 @@ class WriteMixin:
             ctx.mark("embed")
 
             # ---- 2) 近似去重：余弦 >= 阈值视为同一记忆，合并而不是叠加噪音
+            same_top = 0.0
+            same_id = ""
             if ctx.dedupe and vec is not None:
                 cand = self._similar_in_scope(vec, ctx.scope, limit=1)
+                if cand:
+                    same_top = float(cand[0][1])
+                    same_id = cand[0][0]
                 if cand and cand[0][1] >= self.s.dedupe_near:
                     # T-429 P4-1：过门槛还要过数值守卫——同一天两次体重（68.2 / 68.5）余弦 0.96，
                     # 但不是同一条事实，合并会把"那天量了几次"压成最后一条。
@@ -462,30 +476,70 @@ class WriteMixin:
             # ---- 2b) 灰区候选：跨 scope、同 kind，留给锁外语义判定（P1）
             #     模型调用必须放在写锁之外，否则每次写入都会拖住全库 1–2 秒。
             judge_pair: tuple[str, float] | None = None
+            same_judge = False   # 这次判官调用是不是"同 scope 灰区"这一档
             cross_top = 0.0
             if ctx.dedupe and vec is not None:
                 cross = self._similar_cross(vec, ctx.kind, limit=4)
                 if cross:
                     cross_top = max(float(c) for _, c in cross)
+                # 2026-12-14（0.6.78 二次修）：跨 scope 与同 scope 各可能有一个"该判"的候选，
+                # 一次写入只付一次判官调用，所以取**更近**的那一对，别让先扫到的跨 scope
+                # 候选把更近的同 scope 候选顶掉。线上实测过这个坑：同 scope 余弦 0.924，
+                # 跨 scope 有一对 0.66 先占住 judge_pair，判官回来是 complement，0.924 那条
+                # 根本没被看过，直接落成第二份。
+                cross_cand: tuple[str, float] | None = None
                 for cid_, csim in cross:
                     if self.s.merge_zone_min_sim <= csim < self.s.dedupe_near:
-                        if _num_guard and num_conflict(ctx.content, self._content_of(cid_)):
-                            log.info("灰区跳过（数值不同）：%s", cid_)
-                            continue
-                        judge_pair = (cid_, csim)
-                        break
+                        if cross_cand is None or csim > cross_cand[1]:
+                            cross_cand = (cid_, csim)
+                # 2026-12-14（0.6.77/0.6.78）：**同一个 scope** 里 0.62~0.96 的配对原先根本没人管——
+                # 跨 scope 的有灰区判定，同 scope 的只过 0.96 那道闸，于是"同一个房间换句话再说
+                # 一遍"直接当新条进库，这是重复条目最直接的来源。
+                # 但全底下界不能直接用：拿库里现成向量算，2635 条 active 里 90.5% 的同 scope
+                # 最近邻都在 0.62~0.96（日记、银行流水、同类工具天然相似），把 0.62 当"该判"
+                # 只会白烧调用；>=0.90 的只有 6.4%（168 条），那才是"换句话再说一遍"。
+                # 所以对同 scope 再补一个门槛 dedupe.same_scope_min(0.90)；跨 scope 那一路
+                # 仍按 merge_zone_min_sim(0.62) 走，不收紧。
+                same_cand: tuple[str, float] | None = None
+                if same_top >= self.s.merge_zone_min_sim:
+                    with _DEDUPE_LOCK:
+                        _DEDUPE_STATS["same_zone"] += 1
+                        _DEDUPE_SAME.append((same_id, round(same_top, 3)))
+                if same_top >= max(self.s.merge_zone_min_sim,
+                                   float(ctx.pol.get("dedupe.same_scope_min") or 0.90)):
+                    same_cand = (same_id, same_top)
+                cands = [("cross", cross_cand), ("same", same_cand)]
+                cands = [c for c in cands if c[1]]
+                cands.sort(key=lambda c: -c[1][1])
+                for tag, pair in cands:
+                    if _num_guard and num_conflict(ctx.content, self._content_of(pair[0])):
+                        log.info("灰区跳过（数值不同）：%s", pair[0])
+                        continue
+                    judge_pair = pair
+                    same_judge = bool(same_id) and pair[0] == same_id
+                    log.info("灰区判官候选：%s cos=%.3f 同scope=%s", pair[0], pair[1], same_judge)
+                    break
             # 分档计数（见文件头 _DEDUPE_STATS）：近重复合并那条已经在上面 return 了，
             # 走到这里的只有「灰区交给判官」和「直接当新条」两种，后者里 0.45~下界才是重点。
+            edge_hit = False
             with _DEDUPE_LOCK:
                 _DEDUPE_STATS["writes"] += 1
                 if judge_pair:
                     _DEDUPE_STATS["judge"] += 1
+                    if same_judge:
+                        _DEDUPE_STATS["same_judge"] += 1
                 else:
                     _DEDUPE_STATS["below"] += 1
                     if cross_top >= 0.45:
                         _DEDUPE_STATS["edge"] += 1
+                        edge_hit = True
 
             mid = "mem_" + uuid.uuid4().hex[:16]
+            # edge 样本：调 merge_zone_min_sim 的时候要能看见"具体是哪类写入擦边"，
+            # 光有计数只能知道多不多，不知道是不是误伤。只留最近 5 条，不带正文。
+            if edge_hit:
+                with _DEDUPE_LOCK:
+                    _DEDUPE_EDGE.append((mid, round(float(cross_top), 3)))
             blob = pack(vec) if vec is not None else None
             cur = self.db.execute(
                 "INSERT INTO memory(id, kind, scope, title, content, content_norm, content_hash, tags, entities,"

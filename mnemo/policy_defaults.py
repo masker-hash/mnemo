@@ -274,6 +274,9 @@ DEFAULT_POLICY: dict[str, object] = {
     "lowinfo_fts_w": 1.4,                      # 低信息问句时 fts 通道乘数
     "lowinfo_cont_w": 1.3,                     # 推进语问句时 cont 通道乘数
     "dedupe.exact_always": "on",               # 正文精确重复一律合并（与 dedupe 参数无关）
+    # 同 scope 里余弦 0.62~0.96 的配对要不要交判官（2026-12-14，0.6.77）。
+    # 默认 off：先只看 /health 的 dedupe.same_zone 有多少，量够了再打开——
+    # 打开后每次擦边写入多一次判官调用（实测 0.7~0.8 秒），不能默认背这个成本。
     "extract.promote_min_chars": 8,            # 晋升时最短正文（太短的候选不升）
     "grow_cluster_max": 10,                    # 成长聚簇的成员上限，超过整簇跳过
     "ingest.enabled": False,
