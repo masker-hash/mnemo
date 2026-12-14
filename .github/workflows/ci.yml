@@ -22,6 +22,10 @@ jobs:
       MNEMO_TOKEN: ci0000000000000000000000000000001
       MNEMO_SCHEDULER: "0"
       PYTHONUNBUFFERED: "1"
+      # 2026-12-14：windows runner 的 stdout 是 cp1252，测试脚本一 print 中文就
+      # UnicodeEncodeError（首跑 45 个里挂 38 个，全是这一条），看着像产品挂了。
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
 
@@ -97,6 +101,8 @@ jobs:
       MNEMO_TOKEN: ci0000000000000000000000000000001
       MNEMO_SCHEDULER: "0"
       PYTHONUNBUFFERED: "1"
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: "utf-8"
     steps:
       - uses: actions/checkout@v4
 

@@ -19,6 +19,13 @@ $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $root = Split-Path -Parent $here
 
+# 2026-12-14：Windows 上给子进程钉死 UTF-8。GitHub 的 windows-latest runner 控制台是
+# cp1252，测试脚本 print 中文就 UnicodeEncodeError（首跑挂 38/45，全败在这），而本机控制台
+# 是 65001 所以一直看不出来。环境变量设一次，比在每个测试里加 reconfigure 稳。
+$env:PYTHONUTF8 = '1'
+$env:PYTHONIOENCODING = 'utf-8'
+try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
+
 # 解释器：显式传 > 环境变量 > 同目录 venv > PATH 上的 python
 if (-not $Python) { $Python = $env:MNEMO_PY }
 if (-not $Python) {
