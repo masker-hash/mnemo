@@ -611,3 +611,21 @@ hit 不涨 / `alias.on=0` 不计数 / `alias_stats()` 返回副本且字段固�
 
 线上直调生产 `judge.llm_verdict` 四条验收：数值变更三条都 conflict（体重 / 版本 / 字数进度），
 「NAS 装在机柜」对「NAS 管理地址」仍判 complement（位置+访问方式互补，没被误伤）。
+
+### 写入去重分档计数（0.6.75，2026-12-14）
+
+`/health` 新增 `dedupe` 段：`writes / exact / near / near_blocked / judge / below / edge`。
+分档口径就是写入端原来的控制流，一条不少：
+
+- 指纹相同 → `exact`（直接复用旧条）
+- 余弦 ≥ `dedupe_near`(0.96) → `near`（合并进旧条）；被数值守卫或「同原话不同正文」守卫
+  拦下的记 `near_blocked`（另存新条）
+- 余弦落进 `[merge_zone_min_sim(0.62), 0.96)` → `judge`（灰区交判官，**跨 scope 同 kind**）
+- 其余 → `below`；其中余弦 ≥0.45 的另记 `edge`
+
+`edge` 是这次要盯的数：这批写入"像同一条但不够像"，现在无声无息进库，是重复条目慢慢长出来的
+地方。等它跑出量，再决定 `merge_zone_min_sim` 要不要往下挪。
+
+线上验收（重启后）：`POST /v1/write` 写一条「客厅落地灯的灯泡是 4000K 暖白」→
+`dedupe` 变 `{writes:1, below:1, edge:1}`；再写一遍几乎一样的句子 → 返回**同一个 id**、
+`reason=near-duplicate-merged`，`near` 变 1。验收记忆随后置删（`alias` 仍 1583 行，`active` 2630）。

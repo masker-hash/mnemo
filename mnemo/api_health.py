@@ -26,6 +26,7 @@ from . import ratelimit as _rl
 from . import profile_backlog as _bl
 from . import llmfallback as _lf
 from .search_chan import alias_stats as _alias_stats
+from .write_ops import dedupe_stats as _dedupe_stats
 
 log = logging.getLogger("mnemo.api_health")
 
@@ -106,6 +107,10 @@ def register_health(app, *, store, settings, auth, panel_agg_impl, lat_snapshot,
             # alias 通道累计（0.6.73）：calls/hit/hard/soft/max_score。
             # hard 涨得动＝真有一字不差或整段包含的问法在命中；一直 0 就是白建表。
             "alias_channel": _alias_stats(),
+            # 写入去重分档（0.6.75）：writes/exact/near/near_blocked/judge/below/edge。
+            # `edge` 是余弦 0.45~merge_zone_min_sim 的写入——像但不够像、现在直接当新条进库，
+            # 重复条目就是从这里长出来的。数够了再决定要不要把下界往下挪。
+            "dedupe": _dedupe_stats(),
             # 事实抽取体检：ok/zero/fail 计数与最后一次成功/失败时间。
             # 这条管线曾静默停摆 8 天（开关被切 shadow + 超时全失败），扫一眼这里就能发现。
             "profile_extract": _profile.extract_stats(),

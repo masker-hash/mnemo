@@ -8,12 +8,33 @@ from __future__ import annotations
 # 2026-12-11（R2）：显式声明最常用的 stdlib 名（原靠 storekit 的 star import 带进来）
 import json  # noqa: F401
 import re
+import threading
 import time  # noqa: F401
 from typing import Any, Iterable  # noqa: F401
 
 from .llmfallback import post as llm_post
 from .storekit import *  # noqa: F401,F403
 from .storekit import num_conflict  # T-429 P4-1
+
+
+# 写入去重的分档计数（进程级，重启清零）。只为回答一个长期没人量的问题：
+# 「像但不够像」（余弦 0.45~0.62）的写入到底有多少——它们现在直接当新条进库，
+# 是重复条目慢慢长出来的地方。数够了再决定要不要把 merge_zone_min_sim 往下挪。
+_DEDUPE_LOCK = threading.Lock()
+_DEDUPE_STATS = {
+    "writes": 0,        # 走完去重流程的写入次数
+    "exact": 0,         # 指纹相同，直接复用
+    "near": 0,          # 余弦 ≥ dedupe_near，合并进旧条
+    "near_blocked": 0,  # 过了 0.96 但被数值守卫/同原话守卫拦下，另存新条
+    "judge": 0,         # 落进灰区，交给判官
+    "below": 0,         # 余弦不到灰区下界，直接当新条
+    "edge": 0,          # 其中余弦 0.45~灰区下界：最可疑的一档
+}
+
+
+def dedupe_stats() -> dict[str, int]:
+    with _DEDUPE_LOCK:
+        return dict(_DEDUPE_STATS)
 
 
 def _norm_tags(tags: Any) -> list[str]:
@@ -382,6 +403,8 @@ class WriteMixin:
                 )
                 if row:
                     self._touch(row["id"], source=ctx.source)
+                    with _DEDUPE_LOCK:
+                        _DEDUPE_STATS["exact"] += 1
                     return {
                         "id": row["id"],
                         "created": False,
@@ -418,6 +441,8 @@ class WriteMixin:
                     if _num_guard and num_conflict(ctx.content, self._content_of(cand[0][0])):
                         log.info("near-dup 不合并（数值不同）：新=%s | 旧=%s",
                                  ctx.content[:40], self._content_of(cand[0][0])[:40])
+                        with _DEDUPE_LOCK:
+                            _DEDUPE_STATS["near_blocked"] += 1
                     elif self._same_raw_other_body(cand[0][0], ctx.content, ctx.meta):
                         # 2026-12-10（S-1230）：同原话、不同正文 → 不许合并。
                         # 病根：调用方传了 raw（用户原话）时，索引向量用的是 raw 的向量，
@@ -425,22 +450,40 @@ class WriteMixin:
                         # 必然过 0.96 门槛、被合并成一条，后写的那条正文直接消失（只并了 tags）。
                         # 实测全库 212 种 raw 被 ≥2 条共用、覆盖 488 条，最多的一句挂了 16 条。
                         log.info("near-dup 不合并（同原话不同正文）：%s", cand[0][0])
+                        with _DEDUPE_LOCK:
+                            _DEDUPE_STATS["near_blocked"] += 1
                     else:
                         merged = self._merge_into(cand[0][0], ctx.content, ctx.imp, ctx.tags_l, ctx.source, ctx.meta)
                         if merged:
+                            with _DEDUPE_LOCK:
+                                _DEDUPE_STATS["near"] += 1
                             return merged
 
             # ---- 2b) 灰区候选：跨 scope、同 kind，留给锁外语义判定（P1）
             #     模型调用必须放在写锁之外，否则每次写入都会拖住全库 1–2 秒。
             judge_pair: tuple[str, float] | None = None
+            cross_top = 0.0
             if ctx.dedupe and vec is not None:
-                for cid_, csim in self._similar_cross(vec, ctx.kind, limit=4):
+                cross = self._similar_cross(vec, ctx.kind, limit=4)
+                if cross:
+                    cross_top = max(float(c) for _, c in cross)
+                for cid_, csim in cross:
                     if self.s.merge_zone_min_sim <= csim < self.s.dedupe_near:
                         if _num_guard and num_conflict(ctx.content, self._content_of(cid_)):
                             log.info("灰区跳过（数值不同）：%s", cid_)
                             continue
                         judge_pair = (cid_, csim)
                         break
+            # 分档计数（见文件头 _DEDUPE_STATS）：近重复合并那条已经在上面 return 了，
+            # 走到这里的只有「灰区交给判官」和「直接当新条」两种，后者里 0.45~下界才是重点。
+            with _DEDUPE_LOCK:
+                _DEDUPE_STATS["writes"] += 1
+                if judge_pair:
+                    _DEDUPE_STATS["judge"] += 1
+                else:
+                    _DEDUPE_STATS["below"] += 1
+                    if cross_top >= 0.45:
+                        _DEDUPE_STATS["edge"] += 1
 
             mid = "mem_" + uuid.uuid4().hex[:16]
             blob = pack(vec) if vec is not None else None
